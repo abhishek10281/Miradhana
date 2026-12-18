@@ -1,0 +1,195 @@
+# Self-hosting Miradhana
+
+Miradhana runs with nothing configured, then grows with you. Pick the level you
+need; each one adds to the one before. Nothing in the code is tied to one owner:
+owners, domains and keys come from environment variables.
+
+| Level | What you get | What you set |
+| --- | --- | --- |
+| 0. Demo | The whole app with made-up data, in memory, no sign-in | nothing |
+| 1. Personal, on your machine | Your own data kept on disk, no sign-in | `MIRADHANA_DATA_DIR`, `MIRADHANA_DATA_SOURCES` |
+| 2. Live from Kite | Holdings, SIPs and fund orders from Zerodha | `MIRADHANA_ENCRYPTION_KEY`, add `kite` and/or `kite-mcp` to the sources |
+| 3. Hosted, for several people | Supabase, Google sign-in, invites, deploy on Vercel | the Supabase and `AUTH_*` variables, `MIRADHANA_OWNER_EMAILS` |
+
+## 0. Demo
+
+```bash
+git clone https://github.com/<you>/miradhana.git && cd miradhana
+npm install
+npm run dev          # http://localhost:3000
+```
+
+The built-in database (PGlite, Postgres compiled to WebAssembly) starts inside
+the server with every migration applied and the demo data loaded. A restart
+starts over.
+
+## 1. Personal, on your machine
+
+```bash
+cp .env.example .env.local
+```
+
+In `.env.local`:
+
+```bash
+MIRADHANA_DATA_DIR=.miradhana-data       # any folder; created on first start
+MIRADHANA_DATA_SOURCES=manual            # drop "demo" to start empty
+# MIRADHANA_MODULES=overview,plan,insights,history   # only what you use
+```
+
+Then `npm run build && npm start` (or `npm run dev`). Add your holdings in
+**Settings → Your holdings** (paste or upload a CSV; there's a template), and import a
+Console tradebook, statements and salary slips in their modules. Back up the
+data folder like any other file. Only one server process may open it at a time.
+
+Anyone who can reach the port can use the app, so keep it on your machine or
+private network, or add Google sign-in (level 3).
+
+## 2. Live from Kite
+
+```bash
+MIRADHANA_DATA_SOURCES=manual,kite-mcp,kite
+MIRADHANA_ENCRYPTION_KEY=<openssl rand -base64 32>
+```
+
+- **Quick connect** (`kite-mcp`): nothing else to configure. Each person clicks
+  "Connect with Kite" and signs in on Zerodha's page. No SIP list.
+- **Own app** (`kite`): each person creates a free Kite Connect **Personal** app
+  at developers.kite.trade with Redirect URL `https://<your-domain>/api/kite/callback`
+  (shown on `/setup`), then pastes the API key and secret in Settings → Kite.
+  The secret is encrypted (AES-256-GCM) before it is stored.
+
+Keep the encryption key safe: lose it and people re-enter their Kite secrets.
+Miradhana only reads from Kite; it never places orders.
+
+## 3. Hosted, for several people
+
+### Create a database
+
+
+A hosted deployment (Vercel, or several server processes) needs a database that
+outlives the server. Miradhana talks to it through Supabase's API from the
+server only, so use a **Supabase** project (free tier is enough).
+
+**Supabase (recommended)**
+
+1. Create a project at supabase.com. Pick a region near you.
+2. Project settings → API: copy the **Project URL** (`SUPABASE_URL`) and the
+   **service_role** key (`SUPABASE_SERVICE_ROLE_KEY`). The service role key
+   bypasses row-level security: keep it server-side, never prefix it with
+   `NEXT_PUBLIC_`.
+3. Project settings → Database → Connection string: copy the URI (session
+   pooler or direct). This is `DATABASE_URL`, used only by `npm run db:migrate`.
+
+**Postgres in Docker (for local work)**
+
+```bash
+docker run -d --name miradhana-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=miradhana -p 5432:5432 postgres:16
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/miradhana npm run db:migrate
+```
+
+`npm run db:migrate` works against plain Postgres too: it creates the role
+names Supabase has (`anon`, `authenticated`, `service_role`) from
+`supabase/plain-postgres-roles.sql` first. The Next.js app still needs a Supabase
+URL; plain Postgres is for testing the migrations.
+
+### Apply the migrations
+
+```bash
+DATABASE_URL='postgresql://postgres:<password>@<host>:5432/postgres' npm run db:migrate
+```
+
+- Applies every file in `supabase/migrations/` in order, each in its own
+  transaction, and records it in `schema_migrations`. Run it again after
+  every update: files already applied are skipped.
+- `npm run db:migrate -- --dry-run` shows what would run.
+- Set up by hand in the SQL editor before? Record what's there without running
+  it again: `npm run db:migrate -- --mark-applied=0004` (up to that number), or
+  `--mark-applied` for all.
+- If a file fails, it's rolled back and nothing after it runs; the message
+  says which file and why. The connection string is never printed.
+
+Every table has row-level security on with no policies, so only the service
+role key (the server) can read or write.
+
+### Set up Google sign-in
+
+1. Google Cloud Console → APIs & Services → **OAuth consent screen**: External,
+   app name "Miradhana", your email as support contact.
+2. **Credentials** → Create credentials → OAuth client ID → **Web application**.
+3. Authorized redirect URIs:
+   - `https://<your-domain>/api/auth/callback/google`
+   - `http://localhost:3000/api/auth/callback/google` (local development)
+4. Copy the client ID (`AUTH_GOOGLE_ID`, ends in `.apps.googleusercontent.com`)
+   and secret (`AUTH_GOOGLE_SECRET`).
+5. While the consent screen is in **Testing**, only listed test users can sign
+   in: add each person you invite, or publish the app.
+
+Then generate the session secret: `openssl rand -base64 33` → `AUTH_SECRET`.
+
+### Deploy
+
+**Vercel**
+
+1. Import your repository at vercel.com → Add New → Project. The defaults work
+   (the build includes the built-in database's files, so a preview with no
+   variables runs the demo).
+2. Settings → Environment Variables: add the Supabase, sign-in and
+   encryption variables below, plus `MIRADHANA_DATA_SOURCES` (e.g.
+   `manual,kite-mcp`) and, if you like, `MIRADHANA_MODULES`. Production and Preview.
+3. Deploy. Your domain is the one in the Google redirect URI; add it there if
+   it changed.
+
+**Any Node host, or Docker**
+
+```bash
+npm ci && npm run build
+npm start            # port 3000; set PORT to change it
+```
+
+Put it behind HTTPS (Caddy, nginx, a platform's proxy). Any Node 22 image
+works for Docker: copy the repo, `npm ci && npm run build`, run `npm start`
+with the environment variables set. Keep `supabase/migrations/` in the image:
+the setup check and account export read it.
+
+With Supabase set and sign-in missing, Miradhana answers 503 to everything
+instead of opening a shared database to anyone (`MIRADHANA_ALLOW_OPEN=true`
+overrides this, for private networks only).
+
+### Sign in as the first owner
+
+1. Set `MIRADHANA_OWNER_EMAILS` to your Google email (comma-separate several
+   owners) and redeploy.
+2. Sign in. Open the account menu (your name, bottom of the side menu) →
+   **Setup check**. Every line is green, "Optional" or shows its fix.
+3. Settings → People: invite others by Google email. Each person sees only
+   their own data, connects their own Kite and can hide modules from their menu.
+
+## Every environment variable
+
+All optional. Sign-in needs its four together.
+
+| Variable | What it is |
+| --- | --- |
+| `MIRADHANA_MODULES` | Comma-separated module keys on for this install: `overview`, `plan`, `insights`, `budget`, `tax`, `stocks`, `history`. Default: all. |
+| `MIRADHANA_DATA_SOURCES` | Comma-separated data sources: `demo`, `manual`, `kite`, `kite-mcp`; or `all` / `none`. Default: `demo,manual`. |
+| `MIRADHANA_DATA_DIR` | Folder for the built-in database. Unset: in memory. Ignored with Supabase. |
+| `SUPABASE_URL` | Supabase project URL. `NEXT_PUBLIC_SUPABASE_URL` (set by Vercel's Supabase integration) also works. Replaces the built-in database. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key. Server only. |
+| `AUTH_SECRET` | Signs session cookies. `openssl rand -base64 33`. Changing it signs everyone out (and, without `MIRADHANA_ENCRYPTION_KEY`, makes saved Kite secrets unreadable). |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google OAuth client. |
+| `MIRADHANA_OWNER_EMAILS` | Comma-separated owner Google emails. Owners invite people, see everyone's activity and open `/setup`. |
+| `MIRADHANA_ENCRYPTION_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`): encrypts Kite secrets and tokens. Unset, a key is derived from `AUTH_SECRET`; with neither, Kite can't be connected. |
+| `MIRADHANA_ALLOW_OPEN` | `true` lets Supabase run without sign-in (one shared local user). Private networks only. |
+| `KITE_MCP_URL` | Your own Kite MCP server for quick connect, instead of `https://mcp.kite.trade`. |
+| `MFAPI_URL` | Fund NAV data instead of `https://api.mfapi.in`. |
+| `DATABASE_URL` | Postgres connection string, used only by `npm run db:migrate`. The app doesn't read it. |
+
+`/setup` checks each of these (present or missing, never the value) and says
+how to fix what's wrong.
+
+## Updating
+
+Pull the latest code. The built-in database applies new migrations on start;
+with Supabase, run `npm run db:migrate` against it, then deploy. `/setup` shows any migration that isn't
+applied yet.

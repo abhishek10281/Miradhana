@@ -1,0 +1,91 @@
+"use client";
+
+import { fmtDate } from "@/lib/format";
+import { usePortfolio, usePortfolioStore } from "@/lib/portfolio";
+import { useToast } from "@/components/Toast";
+import Link from "next/link";
+import { kiteLoginHref, useMe } from "@/lib/me";
+
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+
+/** One line saying where the numbers come from, with a refresh button. */
+export function DataStatus() {
+  const portfolio = usePortfolio();
+  const { refreshing, load, error } = usePortfolioStore();
+  const toast = useToast();
+  const me = useMe((state) => state.me);
+  const here = typeof window !== "undefined" ? window.location.pathname : "/";
+  const refetch = async () => {
+    await load();
+    const portfolioState = usePortfolioStore.getState();
+    if (portfolioState.error) return;
+    const data = portfolioState.data;
+    toast({ message: data?.source === "live" ? `Updated from Kite at ${time(data.asOf!)}` : data?.kite === "expired" ? "Kite session ended. Log in with Kite for fresh numbers." : data?.kite === "unavailable" ? "Refreshed from your saved data." : "Refreshed. Connect Kite for live numbers." });
+  };
+  if (!portfolio.ready) return <p className="data-status mute small">Loading your portfolio…</p>;
+
+  let text: React.ReactNode;
+  let tone = "";
+  if (portfolio.source === "live") {
+    text = <>Live from Kite · updated {time(portfolio.asOf!)}</>;
+    tone = "live";
+  } else if (portfolio.kite === "expired") {
+    text = (
+      <>
+        Kite session ended (they reset daily at 6 AM).{" "}
+        {portfolio.asOf && <>Showing {fmtDate(portfolio.asOf, false)}. </>}
+        <a href={kiteLoginHref(me, here)}>Log in with Kite</a>
+      </>
+    );
+    tone = "warn";
+  } else if (portfolio.kite === "error") {
+    text = <>Kite didn&apos;t respond{portfolio.asOf ? `, showing ${fmtDate(portfolio.asOf, false)}` : ""}.</>;
+    tone = "warn";
+  } else if (portfolio.kite === "no-keys") {
+    text = (
+      <>
+        {portfolio.asOf ? `Saved snapshot from ${fmtDate(portfolio.asOf, false)}. ` : ""}
+        <a href={kiteLoginHref(me, here)}>Connect Kite</a> for live numbers.
+      </>
+    );
+  } else {
+    text = portfolio.asOf ? <>Saved snapshot from {fmtDate(portfolio.asOf, false)}.</> : <>No holdings yet.</>;
+  }
+
+  return (
+    <p className={`data-status small ${tone}`} role="status">
+      <i aria-hidden />
+      <span>{text}</span>
+      {error && <span className="loss"> {error}</span>}
+      <button type="button" className="btn refetch" onClick={refetch} disabled={refreshing} aria-label="Refetch portfolio from Kite">
+        <svg viewBox="0 0 24 24" aria-hidden className={refreshing ? "spin" : ""}>
+          <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+          <path d="M20 4v5h-5" />
+        </svg>
+        {refreshing ? "Refetching…" : portfolio.kite === "live" || portfolio.source === "live" ? "Refetch from Kite" : "Refetch"}
+      </button>
+    </p>
+  );
+}
+
+/** Shown in place of money panels until the person has any holdings: where holdings can come from on this install. */
+export function EmptyPortfolio() {
+  const portfolio = usePortfolio();
+  const me = useMe((state) => state.me);
+  if (!portfolio.ready) return <div className="panel"><p className="mute">Loading your portfolio…</p></div>;
+  const sources = me?.dataSources ?? [];
+  const kite = sources.includes("kite") || sources.includes("kite-mcp");
+  return (
+    <section className="panel empty-portfolio" aria-labelledby="empty-pf-h">
+      <h2 id="empty-pf-h">Your money shows up here once you add your holdings</h2>
+      <p className="mute">
+        Miradhana projects your mutual funds, SIPs and stocks forward from what you&apos;ve put in. Plug in a data source to start:
+        {sources.includes("manual") && " paste or upload your holdings as CSV,"}
+        {kite && " connect Kite (read-only, it never places orders),"} or switch on demo data to look around.
+      </p>
+      <Link href="/settings#data-sources" className="btn primary">
+        Open data sources
+      </Link>
+    </section>
+  );
+}
