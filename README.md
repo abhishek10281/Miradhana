@@ -115,10 +115,10 @@ Serverless functions don't keep files, so a deployment needs a hosted database:
 1. Push this repo to your GitHub account and create a Supabase project.
 2. Apply the migrations: `DATABASE_URL=<Supabase connection string> npm run db:migrate` (re-run after updates; applied files are skipped).
 3. Create a Google OAuth client with redirect URI `https://<your-domain>/api/auth/callback/google`.
-4. Import the repo in Vercel (framework: Next.js, no build settings to change) and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `MIRADHANA_OWNER_EMAILS`, `MIRADHANA_ENCRYPTION_KEY` and `MIRADHANA_DATA_SOURCES` (e.g. `manual,kite-mcp`). Vercel's Supabase integration sets `NEXT_PUBLIC_SUPABASE_URL`, which also works.
+4. Import the repo in Vercel (`vercel.json` pins the framework to Next.js, so there are no build settings to change) and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `MIRADHANA_OWNER_EMAILS`, `MIRADHANA_ENCRYPTION_KEY` and `MIRADHANA_DATA_SOURCES` (e.g. `manual,kite-mcp`). Vercel's Supabase integration sets `NEXT_PUBLIC_SUPABASE_URL`, which also works.
 5. Deploy, sign in with an owner email and open **Setup check** from the account menu.
 
-A Vercel preview with no environment variables also works: it runs the demo in memory on each serverless instance (data doesn't persist).
+A Vercel deployment with no database also works as a public demo: set `MIRADHANA_DATA_SOURCES=demo` and it runs the made-up demo in memory on each serverless instance (data doesn't persist, and visitors share it).
 
 | Migration | Adds |
 | --- | --- |
