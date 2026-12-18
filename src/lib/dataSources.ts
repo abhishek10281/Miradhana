@@ -1,0 +1,91 @@
+/**
+ * Data sources are plugins too: where holdings and orders come from. None is
+ * required; demo data and manual entry work without any account. The server
+ * switches them on with `MIRADHANA_DATA_SOURCES` (see src/lib/config.ts).
+ * Pure and shared by the server and the browser. Tested in scripts/test-modules.ts.
+ */
+
+/** The key of a data source plugin. */
+export type DataSourceKey = "demo" | "manual" | "kite" | "kite-mcp";
+
+/** One data source: what it brings and what it needs. */
+export interface DataSourceDefinition {
+  key: DataSourceKey;
+  label: string;
+  description: string;
+  needs: string;
+}
+
+/** Every data source, in the order Settings lists them. */
+export const DATA_SOURCES: readonly DataSourceDefinition[] = [
+  {
+    key: "demo",
+    label: "Demo data",
+    description: "A made-up portfolio with five months of history, SIPs, a budget, trades and SWP/STP plans, loaded into the built-in database on first start.",
+    needs: "Nothing. Only used with the built-in database.",
+  },
+  {
+    key: "manual",
+    label: "Manual entry and CSV import",
+    description: "Paste or upload your holdings as CSV, import Console tradebooks for funds and stocks, bank and card statements, and type in assets and salary slips.",
+    needs: "A database (the built-in one works).",
+  },
+  {
+    key: "kite",
+    label: "Kite (your own app keys)",
+    description: "Live mutual funds, SIPs, stocks and fund orders from your own free Kite Connect Personal app. The secret is encrypted before it's stored.",
+    needs: "A Kite Connect app, a database and HTTPS for the redirect URL.",
+  },
+  {
+    key: "kite-mcp",
+    label: "Kite quick connect (Kite MCP)",
+    description: "One-click sign-in on Zerodha's page; funds and stocks through Zerodha's hosted Kite MCP service. No API keys, no SIP list.",
+    needs: "A database. Optional: KITE_MCP_URL for a self-hosted Kite MCP server.",
+  },
+];
+
+const SOURCE_KEYS = new Set<string>(DATA_SOURCES.map((source) => source.key));
+
+/** The sources on when `MIRADHANA_DATA_SOURCES` isn't set: demo data and manual entry, nothing that needs an account. */
+export const DEFAULT_DATA_SOURCES: readonly DataSourceKey[] = ["demo", "manual"];
+
+/** True for a known data source key. */
+const isDataSourceKey = (value: string): value is DataSourceKey => SOURCE_KEYS.has(value);
+
+/**
+ * The data sources a comma-separated list switches on, in Settings order.
+ * Unset or empty means the defaults; `all` means every source; `none` means
+ * none (the app then only shows what's already in the database). Unknown
+ * names are ignored.
+ */
+export function parseDataSources(value: string | undefined | null): DataSourceKey[] {
+  const wanted = (value ?? "")
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .filter(Boolean);
+  if (!wanted.length) return [...DEFAULT_DATA_SOURCES];
+  if (wanted.includes("none")) return [];
+  if (wanted.includes("all")) return DATA_SOURCES.map((source) => source.key);
+  return DATA_SOURCES.filter((source) => wanted.includes(source.key)).map((source) => source.key);
+}
+
+/** Names in a data source list that aren't sources, for the setup check. */
+export function unknownDataSources(value: string | undefined | null): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .filter((part) => part && part !== "all" && part !== "none" && !isDataSourceKey(part));
+}
+
+/** API prefixes that belong to one data source: they answer 404 while it's off. */
+const SOURCE_ROUTES: { key: DataSourceKey; api: string[] }[] = [
+  { key: "manual", api: ["/api/portfolio/import"] },
+  { key: "kite", api: ["/api/kite"] },
+  { key: "kite-mcp", api: ["/api/kite-mcp"] },
+];
+
+/** The data source an API path belongs to, or null for routes every source shares. */
+export function dataSourceForPath(path: string): DataSourceKey | null {
+  for (const route of SOURCE_ROUTES) if (route.api.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return route.key;
+  return null;
+}

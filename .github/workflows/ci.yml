@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Type-check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type-check and lint
+        run: npm run lint
+      - name: Unused files, exports and dependencies
+        run: npm run knip
+      - name: Unused CSS classes
+        run: npm run unused:css
+      - name: Unit tests
+        run: npm test
+      - name: Database doc matches the migrations
+        run: npm run docs:schema -- --check
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  migrations:
+    name: Database migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply every migration to plain Postgres
+        run: npm run db:migrate
+      - name: Run again (must apply nothing)
+        run: npm run db:migrate | tee /tmp/second-run.txt && grep -q "Up to date" /tmp/second-run.txt
+
+  smoke:
+    name: Demo-mode smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - name: Install Playwright for Python and Chromium
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Every page at desktop and phone width, with no configuration at all
+        run: |
+          npx next start -p 3200 > /tmp/app.log 2>&1 &
+          sleep 8
+          python scripts/agents/smoke.py 3200 /tmp/screens
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-screens
+          path: /tmp/screens
+          retention-days: 7
+
+  commits:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Conventional Commits, no AI co-author lines
+        run: |
+          fail=0
+          for sha in $(git rev-list origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}); do
+            git log -1 --format=%B "$sha" > /tmp/msg
+            .githooks/commit-msg /tmp/msg || { echo "  ^ in $sha"; fail=1; }
+          done
+          exit $fail
+      - name: Architecture doc kept current
+        run: |
+          base=origin/${{ github.base_ref }}
+          changed=$(git diff --name-only "$base"...${{ github.event.pull_request.head.sha }})
+          if echo "$changed" | grep -qE '^(src/app/api/|supabase/migrations/|src/middleware\.ts|src/lib/modules\\.ts|src/lib/dataSources\\.ts)'; then
+            if ! echo "$changed" | grep -q '^docs/architecture.md$'; then
+              echo "::error::This pull request changes API routes, migrations, middleware or the module and data source registries. Update docs/architecture.md in the same pull request."
+              exit 1
+            fi
+          fi
+      - name: API doc kept current
+        run: |
+          base=origin/${{ github.base_ref }}
+          changed=$(git diff --name-only "$base"...${{ github.event.pull_request.head.sha }})
+          if echo "$changed" | grep -q '^src/app/api/'; then
+            if ! echo "$changed" | grep -q '^docs/api.md$'; then
+              echo "::error::This pull request changes API routes. Record them in docs/api.md (the route tables and its Change log) and in the pull request's API changes section."
+              exit 1
+            fi
+          fi

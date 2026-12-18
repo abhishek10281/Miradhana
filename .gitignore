@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+.env*
+.DS_Store
+.vercel
+!.env.example
+
+
+# Playwright output
+test-results/
+playwright-report/
+# The built-in database when MIRADHANA_DATA_DIR points inside the repo
+.miradhana-data/

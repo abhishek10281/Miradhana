@@ -1,0 +1,24 @@
+# Architecture decisions
+
+Short records of choices that shape Miradhana, newest last. Add one when a change
+picks between real alternatives (a service, a data store, an auth route, a
+workflow). Copy `0000-template.md`, take the next number, keep it to a page.
+Never edit an accepted decision's reasoning afterwards; write a new one that
+supersedes it.
+
+Decisions 0001–0009 were made before Miradhana was split out as its own app
+and are kept for their reasoning; where they mention sign-in or Supabase as
+required, 0010 makes those optional.
+
+| # | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-supabase-server-only.md) | Supabase Postgres, reached only from the server | Accepted |
+| [0002](0002-kite-per-user-app.md) | Each user brings their own Kite Connect app | Accepted, extended by 0003 |
+| [0003](0003-kite-mcp-quick-connect.md) | Kite quick connect through Kite MCP (no API keys) | Accepted |
+| [0004](0004-pull-request-workflow.md) | Pull requests into main; no direct pushes | Accepted |
+| [0005](0005-sip-history-sources.md) | SIP history from saved orders and tradebook imports | Accepted |
+| [0006](0006-python-backend.md) | A Python (FastAPI) backend for the data APIs, behind Next.js | Superseded by 0007 |
+| [0007](0007-next-js-only.md) | Everything in Next.js; the Python backend kept on a branch | Accepted |
+| [0008](0008-python-optimizer-service.md) | A Python service for the portfolio optimizer (partly reverses 0007) | Proposed |
+| [0009](0009-fund-data-database.md) | Public fund data in its own Postgres database | Proposed |
+| [0010](0010-plug-and-play.md) | Plug and play: modules, data sources and a built-in database | Accepted |
