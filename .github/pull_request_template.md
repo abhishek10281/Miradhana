@@ -10,7 +10,7 @@
 Required when the pull request changes anything you can see. Desktop (1440 px)
 and phone (390 px) of each changed screen, plus "before" when an existing screen
 is reworked. Taken against the demo database only, never production
-(`npm run verify -- <app port> <database port>` saves them in /tmp/verify-<port>/screens).
+(`npm run verify -- <app port>` saves them in /tmp/verify-<port>/screens and /features).
 Paste or drop the images here so GitHub uploads them as attachments; never commit them.
 Write "No UI changes" otherwise.
 -->
@@ -36,7 +36,9 @@ Then the matching entry in docs/api.md, including its "Change log".
 
 ## How I checked it
 
-- [ ] `npm run verify` passes (lint, knip, unit tests, build, smoke at desktop and phone)
+- [ ] `npm run verify` passes (lint, knip, unit tests, docs check, build, smoke and feature checks at desktop and phone)
+- [ ] Design record in `docs/specs/` written or updated, and listed in `docs/README.md`
+- [ ] Feature check in `scripts/agents/features/` added or updated (money figures also in `finance_money.py`)
 - [ ] Screenshots attached for every visible change, from the demo database
 - [ ] Database changes recorded above and `docs/database.md` regenerated (`npm run docs:schema`)
 - [ ] API changes recorded above and in `docs/api.md`
