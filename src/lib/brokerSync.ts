@@ -10,6 +10,7 @@ import { categoryOverrides, knownSips, maybeSnapshot, savedHoldings } from "@/li
 import { brokerConnections, updateConnection, type StoredConnection } from "@/lib/brokerStore";
 import {
   BROKERS,
+  brokerParts,
   brokerDefinition,
   brokerSplit,
   consolidate,
@@ -201,16 +202,20 @@ async function keptBrokers(userId: string, connections: StoredConnection[]): Pro
 
 /**
  * Saves fresh reads as one consolidated snapshot (only when something
- * changed): `reads` replace their brokers' holdings, connected brokers keep
- * theirs, and brokers in `drop` lose theirs (a disconnect). Used by the
- * live sync, CSV imports and uploads, the Kite sync token ingest and
- * disconnecting a broker.
+ * changed): `reads` replace their brokers' holdings, every other broker keeps
+ * its last saved holdings (connected or not: holdings pushed with the Kite
+ * sync token or seeded by the demo have no stored connection, and a broker
+ * that is signed out never looks sold), and brokers in `drop` lose theirs (a
+ * disconnect). Used by the live sync, CSV imports and uploads, the Kite sync
+ * token ingest and disconnecting a broker.
  */
 export async function saveConsolidated(userId: string, options: { reads: BrokerRead[]; sips: Record<string, SipInfo> | null; drop?: BrokerId[]; now?: Date }) {
   const connections = (await brokerConnections(userId).catch(() => null)) ?? [];
   const keep = await keptBrokers(userId, connections);
+  const saved = await savedHoldings(userId);
+  for (const holding of [...saved.funds, ...saved.stocks]) for (const part of brokerParts(holding)) keep.add(part.broker);
   for (const broker of options.drop ?? []) keep.delete(broker);
-  const merged = consolidate(await savedHoldings(userId), options.reads, keep);
+  const merged = consolidate(saved, options.reads, keep);
   const result = await maybeSnapshot(userId, options.now ?? new Date(), merged.funds, merged.stocks, options.sips, options.reads.length ? snapshotSource(options.reads) : "brokers");
   return { ...result, funds: merged.funds, stocks: merged.stocks };
 }
@@ -295,7 +300,7 @@ export async function connectionViews(userId: string): Promise<{ connections: Br
   for (const connection of stored ?? []) {
     const label = brokerDefinition(connection.broker).label;
     if (connection.method === "upload") {
-      views.push({ id: connection.id, broker: connection.broker, via: "CSV upload", status: "uploaded", detail: null, account: null, lastSyncedAt: connection.lastSyncedAt, ...held(connection.broker), canSync: false, canDisconnect: true });
+      views.push({ id: connection.id, broker: connection.broker, via: connection.broker === "cas" ? "CAS statement" : "CSV upload", status: "uploaded", detail: connection.broker === "cas" ? "Funds no connected broker holds, from your last statement." : null, account: null, lastSyncedAt: connection.lastSyncedAt, ...held(connection.broker), canSync: false, canDisconnect: true });
       continue;
     }
     const refreshable = Boolean(connection.refreshToken && connection.clientId);

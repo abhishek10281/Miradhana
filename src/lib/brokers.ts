@@ -30,8 +30,6 @@ export interface BrokerDefinition {
   method: ConnectMethod | null;
   /** the data sources that offer it (any one on is enough) */
   dataSources: readonly DataSourceKey[];
-  /** registered so holdings can carry it, but it can't be connected yet */
-  planned: boolean;
   /** one line for Settings → Brokers */
   description: string;
 }
@@ -44,7 +42,6 @@ export const BROKERS: readonly BrokerDefinition[] = [
     label: "Zerodha",
     method: "mcp-oauth",
     dataSources: ["kite-mcp", "kite"],
-    planned: false,
     description: "Sign in on Zerodha's Kite page: funds and stocks through Kite MCP. Your own Kite app (Kite settings) adds SIPs.",
   },
   {
@@ -53,7 +50,6 @@ export const BROKERS: readonly BrokerDefinition[] = [
     label: "Groww",
     method: "mcp-oauth",
     dataSources: ["groww-mcp"],
-    planned: false,
     description: "Sign in on Groww's page: stocks through Groww's official MCP server. Mutual funds once Groww adds them there.",
   },
   {
@@ -62,7 +58,6 @@ export const BROKERS: readonly BrokerDefinition[] = [
     label: "Angel One",
     method: "upload",
     dataSources: ["manual"],
-    planned: false,
     description: "Upload the holdings CSV you download from Angel One. A live connection is planned.",
   },
   {
@@ -71,11 +66,10 @@ export const BROKERS: readonly BrokerDefinition[] = [
     label: "CAS",
     method: "upload",
     dataSources: ["manual"],
-    planned: true,
-    description: "Consolidated account statement from CAMS or KFintech (planned).",
+    description: "Your consolidated account statement (CAS) from CAMS or KFintech: every mutual fund folio you hold, wherever you bought it. Read in your browser; only fund rows are saved.",
   },
-  { id: "manual", label: "Manual", color: "var(--b-manual)", method: null, dataSources: ["manual"], planned: false, description: "Holdings typed in or imported as CSV in Your holdings." },
-  { id: "demo", label: "Demo", color: "var(--b-demo)", method: null, dataSources: ["demo"], planned: false, description: "Made-up holdings." },
+  { id: "manual", label: "Manual", color: "var(--b-manual)", method: null, dataSources: ["manual"], description: "Holdings typed in or imported as CSV in Your holdings." },
+  { id: "demo", label: "Demo", color: "var(--b-demo)", method: null, dataSources: ["demo"], description: "Made-up holdings." },
 ];
 
 const MANUAL = BROKERS.find((broker) => broker.id === "manual")!;
@@ -335,16 +329,17 @@ export interface AddOption {
 /**
  * The brokers someone can add: those whose data source is on. On a demo-only
  * install (the public demo) every broker is listed with its button disabled,
- * to show what a real install offers.
+ * to show what a real install offers, except the CAS statement: it is read in
+ * the browser, so the demo lets people try it (saving stays off).
  */
 export function addOptions(sources: readonly DataSourceKey[]): AddOption[] {
   const demo = demoOnly(sources);
-  return BROKERS.filter((broker) => broker.method && !broker.planned && (demo || broker.dataSources.some((source) => sources.includes(source)))).map((broker) => ({
+  return BROKERS.filter((broker) => broker.method && (demo || broker.dataSources.some((source) => sources.includes(source)))).map((broker) => ({
     broker: broker.id,
     label: broker.label,
     method: broker.method!,
     description: broker.description,
-    disabled: demo,
+    disabled: demo && broker.id !== "cas",
   }));
 }
 

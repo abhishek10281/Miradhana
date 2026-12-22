@@ -2,7 +2,7 @@
 
 - Status: Shipped (PR #3)
 - Owner agent: finance-brokers
-- Last updated: 2026-12-22
+- Last updated: 2026-12-22 (kept holdings fixed with the CAS import)
 
 ## Problem
 
@@ -57,8 +57,9 @@ Migration `0010_brokers.sql`:
 
 - `src/lib/brokers.ts`: the registry, pills data, `mergeFunds`/`mergeStocks`
   (one row per scheme or symbol, parts per broker), `consolidate` (brokers read
-  now replace their holdings; other connected brokers keep their last saved
-  holdings, so a signed-out broker never looks sold), `brokerSplit`.
+  now replace their holdings; every other broker keeps its last saved
+  holdings until it is disconnected, so a signed-out broker never looks sold
+  and holdings pushed with the sync token survive an upload), `brokerSplit`.
 - `src/lib/mcpClient.ts`: OAuth 2.1 with PKCE and dynamic client registration,
   MCP over streamable HTTP.
 - `src/lib/brokerMcp.ts`: `READ_ONLY_TOOLS`, `assertReadOnlyCall`, picking the
