@@ -388,6 +388,19 @@ zero line; small moves still show as short bars.
 
 ## Overview and app-wide
 
+### ✅ Ask box: find a page, an answer, a fund or a stock from anywhere
+
+On top of every page (Ctrl or ⌘ K), with common questions as chips on
+Overview. It jumps to what Miradhana already shows; free-form questions are the
+planned Ask page. What you type stays in the browser. Design record:
+[specs/redesign.md](specs/redesign.md).
+
+### ✅ Two themes: white by day, pitch black by night
+
+Violet and cyan accents, rounded cards, and small trend lines of worth and
+gain on Overview and Stocks. Green and red are used for profit and loss alone,
+and a test keeps it that way. See [DESIGN.md](../DESIGN.md).
+
 ### ✅ Morning card: today's numbers and one thing to do
 
 A **Today** card at the top of Overview (logic in `src/lib/overview.ts`, tested in

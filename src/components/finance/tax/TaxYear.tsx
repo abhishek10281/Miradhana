@@ -106,7 +106,7 @@ export function TaxYear() {
         <div className="figs" style={{ marginTop: 12 }}>
           <Stat lead label={`Tax for the year (${regimeShown} regime)`} value={inrFull(estimate.chosen.total)} sub={`on ${inr(estimate.chosen.totalIncome)} total income`} />
           <Stat label="Paid so far" value={inrFull(estimate.paid)} sub={`TDS ${inr(inputs.tdsPaid)} · advance ${inr(inputs.advanceTaxPaid)}`} />
-          <Stat label={estimate.balance >= 0 ? "Still to pay" : "Refund due"} value={<span className={estimate.balance > 0 ? "loss" : "gain"}>{inrFull(Math.abs(estimate.balance))}</span>} sub={estimate.balance > 0 ? "advance or self-assessment tax" : "when you file"} />
+          <Stat label={estimate.balance >= 0 ? "Still to pay" : "Refund due"} value={<span className={estimate.balance > 0 ? "warn" : "good"}>{inrFull(Math.abs(estimate.balance))}</span>} sub={estimate.balance > 0 ? "advance or self-assessment tax" : "when you file"} />
           <Stat
             label="Next advance tax"
             value={!estimate.advanceTaxApplies ? "Not needed" : nextInstalment ? inrFull(nextInstalment.short) : "All dates passed"}

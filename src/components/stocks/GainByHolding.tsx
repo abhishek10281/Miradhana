@@ -36,7 +36,7 @@ export function GainByHolding({ holdings }: { holdings: StockHolding[] }) {
             <div className="hbar diverge-row" key={holding.symbol}>
               <span className="small diverge-label">{holding.symbol}</span>
               <span className="diverge" aria-hidden>
-                <i style={{ left: `${bar.left}%`, width: `${bar.width}%`, background: percent >= 0 ? "var(--gain)" : "var(--loss)" }} />
+                <i style={{ left: `${bar.left}%`, width: `${bar.width}%`, background: percent >= 0 ? "var(--gain-line)" : "var(--loss-line)" }} />
               </span>
               <span className="v diverge-value">
                 <span style={toneOf(percent)}>{signedPct(percent)}</span>

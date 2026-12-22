@@ -1,0 +1,76 @@
+"""
+Redesign check: the ask box finds a page, an answer and a holding by keyboard
+and by chip; Night is pitch black and Day is white; the trend lines are drawn;
+profit is green and loss is red; and no page scrolls sideways in either theme.
+"""
+
+import re
+
+from feature_checks import FeatureRun  # type: ignore[import-not-found]
+
+PAGES = ["/", "/plan", "/insights", "/budget", "/tax", "/stocks", "/history", "/settings", "/setup"]
+BACKGROUND = {"dark": "rgb(0, 0, 0)", "light": "rgb(255, 255, 255)"}
+
+
+def channels(color: str) -> list[int]:
+    """Red, green and blue of a computed `rgb(...)` colour."""
+    return [int(value) for value in re.findall(r"\d+", color)[:3]]
+
+
+async def check_ask_box(run: FeatureRun) -> None:
+    """Typing, arrow keys, Enter, Escape and the chips all work."""
+    await run.open("/")
+    box = run.page.get_by_role("combobox", name="Find an answer")
+    await run.page.keyboard.press("Control+k")
+    if not await box.evaluate("element => element === document.activeElement"):
+        run.problem("Ctrl K doesn't focus the ask box")
+    await box.fill("infy")
+    first = run.page.get_by_role("option").first
+    if "INFY" not in await first.inner_text():
+        run.problem("typing infy doesn't offer the INFY stock first")
+    await run.shot("ask-open")
+    await box.press("Enter")
+    await run.page.wait_for_url("**/stocks*")
+    await box.fill("purple elephant")
+    if not await run.page.get_by_text("Nothing matches").count():
+        run.problem("the ask box doesn't say when nothing matches")
+    if "elephant" in run.page.url:
+        run.problem("what was typed ended up in the address")
+    await box.press("Escape")
+    if await run.page.get_by_role("listbox", name="Matches").count():
+        run.problem("Escape doesn't close the ask box's list")
+    await run.open("/")
+    await run.page.get_by_role("navigation", name="Common questions").get_by_role("link", name="What SIP do I need?").click()
+    await run.page.wait_for_url("**/plan")
+
+
+async def check_profit_colors(run: FeatureRun, theme: str) -> None:
+    """On Stocks, what's up is green, what's down is red, and the trend lines are there."""
+    await run.open("/stocks")
+    if await run.page.locator(".spark").count() < 2:
+        run.problem(f"{theme}: Stocks doesn't draw its trend lines")
+    for tone, leading in (("gain", 1), ("loss", 0)):
+        pills = run.page.locator(f".delta.{tone}")
+        if not await pills.count():
+            run.problem(f"{theme}: Stocks has no {tone} pill")
+            continue
+        color = channels(await pills.first.evaluate("element => getComputedStyle(element).color"))
+        if color[leading] != max(color):
+            run.problem(f"{theme}: the {tone} colour is {color}")
+
+
+async def check(run: FeatureRun) -> None:
+    """The ask box, then every page in both themes."""
+    await check_ask_box(run)
+    for theme, background in BACKGROUND.items():
+        await run.page.evaluate("theme => localStorage.setItem('miradhana-theme', theme)", theme)
+        for path in PAGES:
+            await run.open(path)
+            shown = await run.page.evaluate("getComputedStyle(document.body).backgroundColor")
+            if shown != background:
+                run.problem(f"{theme}: {path} has a {shown} background")
+            sideways = await run.page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            if sideways > 0:
+                run.problem(f"{theme}: {path} scrolls {sideways}px sideways")
+            await run.shot(f"{theme}{path.replace('/', '-') if path != '/' else '-overview'}")
+        await check_profit_colors(run, theme)
