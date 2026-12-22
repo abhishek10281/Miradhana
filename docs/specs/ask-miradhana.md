@@ -1,6 +1,6 @@
 # Ask Miradhana: typed and spoken questions
 
-- Status: Planned (nothing is built; decisions [0013](../decisions/0013-ask-tool-calling.md) and [0014](../decisions/0014-voice-on-device.md) are Proposed)
+- Status: Typed questions shipped (slices 1 and 2 without goals, tax and rebalancing); voice, goals and the ask box on other pages planned. Decisions [0013](../decisions/0013-ask-tool-calling.md) and [0014](../decisions/0014-voice-on-device.md)
 - Owner agent: architect (this plan), then platform (route, engines, screen) with finance (tools and their figures)
 - Last updated: 2026-12-22
 
@@ -127,6 +127,9 @@ sequenceDiagram
    thousand", "half", "doubled"). That includes numbers from the person's own
    question: a goal's target comes back from the tool as a figure, and any
    other amount isn't repeated.
+   A value or name copied exactly as the tool wrote it counts as that figure,
+   because small models do that instead of writing the id. Sentences that tell
+   someone to buy or sell fail too.
 4. A failed sentence is left out. If the answer has none left, the person sees
    the figures with "Here is what I found" instead of prose.
 
@@ -190,7 +193,8 @@ bar under Checks. Token counts are guesses until slice 2 measures them.
 **Limits per question**, enforced by the server: body 16 KB, question 500
 characters, 6 earlier pairs with each answer cut to 1,000 characters, 4
 requests to the model, 8 tool calls, 6,000 characters per tool result, 2,000
-output tokens per request, 60 seconds. Worst case by estimate: 4 requests of
+output tokens per request, 60 seconds (`local`: 1,000 tokens and 180 seconds,
+because the first question may wait for the model to load). Worst case by estimate: 4 requests of
 about 29,000 input tokens plus 8,000 output, or **about $0.016 with Haiku
 5.5**. At the default 200 questions a day that is about $3 a day, so the
 owner should also set a monthly limit in the Claude Console.
@@ -245,7 +249,7 @@ they answer `404` and the page goes home, as for every module.
 
 | Method and path | Request | Response | Auth |
 | --- | --- | --- | --- |
-| GET `/api/ask` | none | `{ engine, provider, model, agreed, left, suggestions: [{ id, text }] }` | signed-in user |
+| GET `/api/ask` | none | `{ engine, model, problem, suggestions: [{ id, text }] }`; `claude` adds `agreed` and `left` | signed-in user |
 | POST `/api/ask` | `{ question }` or `{ suggestion }`, plus `history: [{ question, answer }]` (6 at most) | a `text/event-stream`: `status` `{ text }`, `sentence` `{ text }`, `figures` `[{ id, label, value, unit, asOf, href }]`, `done` `{ left }`, `error` `{ code }` | signed-in user |
 | PUT / DELETE `/api/ask/consent` | `{ version }` / none | `{ agreed }`: agree to the version shown, or withdraw | signed-in user |
 
@@ -259,7 +263,7 @@ limit reached. A model that doesn't answer ends the stream with
 New: `src/lib/ask.ts` (pure: suggestions, scrubbing, figure check, sentence
 splitting), `src/lib/askTools.ts` (server: tool list and runners),
 `src/lib/askLoop.ts` (server: the loop), `src/lib/askOllama.ts` and
-`src/lib/askClaude.ts` (adapters), `src/lib/askUsageDb.ts`,
+`src/lib/askClaude.ts` (adapters), `src/lib/askClient.ts` (browser), `src/lib/askUsageDb.ts`,
 `src/lib/speech.ts` (browser), `src/components/ask/`.
 
 Each tool has a strict argument schema and takes the person from the session,
@@ -327,7 +331,8 @@ tools see the same SIP amounts (with the person's own edits) as the pages.
 | Statement lines, payees, salary slips | never in a tool's output | never in a tool's output |
 | Voice recording | never reaches Miradhana | never reaches Miradhana |
 
-The scrubbing and labels below apply to both, so the tools are the same.
+Scrubbing applies to both. With `local` the person's own asset names stay as they
+are, because nothing leaves; the labels below come with `claude`.
 
 - **Retention** (checked 22 December 2026): Anthropic deletes API inputs and
   outputs within 30 days, but keeps those flagged for breaking its usage policy

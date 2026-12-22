@@ -7,7 +7,7 @@
  */
 
 /** The key of a pluggable module. */
-export type ModuleKey = "overview" | "plan" | "insights" | "budget" | "tax" | "stocks" | "history";
+export type ModuleKey = "overview" | "plan" | "insights" | "budget" | "tax" | "stocks" | "history" | "ask";
 
 /** One pluggable module: where it lives, what it does and what it needs to be useful. */
 export interface ModuleDefinition {
@@ -81,6 +81,14 @@ export const MODULES: readonly ModuleDefinition[] = [
     description: "SIPs by financial year with missed instalments, money in and out, SIP changes over time, redemptions and switches.",
     needs: "Snapshots (saved automatically) and fund orders or a tradebook import.",
     api: ["/api/finance/sip-history"],
+  },
+  {
+    key: "ask",
+    label: "Ask",
+    href: "/ask",
+    description: "Ask about your own money and get the answer from your own data, with the figures behind it.",
+    needs: "Nothing for the suggested questions; a model run with Ollama to type your own.",
+    api: ["/api/ask"],
   },
 ];
 

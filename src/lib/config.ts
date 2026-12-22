@@ -5,6 +5,7 @@
  * no sign-in.
  */
 import { parseModuleList, type ModuleKey } from "./modules";
+import { readAskSettings } from "./ask";
 import { parseDataSources, type DataSourceKey } from "./dataSources";
 
 /** Who the app serves when Google sign-in isn't configured. */
@@ -53,3 +54,6 @@ export function accessMode(): AccessMode {
 
 /** Groww's MCP server: `GROWW_MCP_URL`, or Groww's hosted one. */
 export const growwMcpUrl = () => (process.env.GROWW_MCP_URL?.trim() || "https://mcp.groww.in/mcp").replace(/\/$/, "");
+
+/** How Ask answers free-form questions: `MIRADHANA_ASK_ENGINE`, `MIRADHANA_ASK_MODEL` and `MIRADHANA_OLLAMA_URL`. */
+export const askSettings = () => readAskSettings(process.env);

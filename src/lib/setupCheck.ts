@@ -4,6 +4,7 @@
  * environment object it is given and never returns a variable's value, only
  * whether it is there and looks right.
  */
+import { readAskSettings } from "./ask";
 import type { MigrationState } from "./migrations";
 import { MODULES, parseModuleList, unknownModules } from "./modules";
 import { DATA_SOURCES, parseDataSources, unknownDataSources } from "./dataSources";
@@ -89,6 +90,14 @@ export function environmentChecks(env: Environment): SetupCheck[] {
       : isBase64Key(encryptionKey)
         ? { id: "MIRADHANA_ENCRYPTION_KEY", label: "MIRADHANA_ENCRYPTION_KEY", status: "ok", detail: "Set (32 bytes)." }
         : { id: "MIRADHANA_ENCRYPTION_KEY", label: "MIRADHANA_ENCRYPTION_KEY", status: "missing", detail: "Set, but not 32 bytes in base64, so Kite secrets can't be encrypted.", fix: "Replace it with the output of `openssl rand -base64 32`." },
+  );
+  const ask = readAskSettings(env);
+  checks.push(
+    ask.problem
+      ? { id: "MIRADHANA_ASK_ENGINE", label: "MIRADHANA_ASK_ENGINE", status: "warn", detail: ask.problem, fix: "Until it's fixed, Ask answers only the suggested questions. See docs/self-hosting.md." }
+      : ask.engine === "local"
+        ? { id: "MIRADHANA_ASK_ENGINE", label: "MIRADHANA_ASK_ENGINE", status: "ok", detail: `Ask uses ${ask.model} through Ollama; nothing leaves your network.` }
+        : { id: "MIRADHANA_ASK_ENGINE", label: "MIRADHANA_ASK_ENGINE", status: "info", detail: "Not set to local: Ask answers only the suggested questions." },
   );
   checks.push({ id: "DATABASE_URL", label: "DATABASE_URL", status: "info", detail: "Only `npm run db:migrate` uses it, on your own machine or in CI; the app doesn't need it." });
   return checks;

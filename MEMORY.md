@@ -32,7 +32,8 @@ file under 100 lines and delete what stops being true.
 ## In flight
 
 - 22 Dec 2026, **Ask Miradhana**: a chat screen for typed and spoken questions.
-  Planned, not built: [specs/ask-miradhana.md](docs/specs/ask-miradhana.md),
+  Typed questions are built (suggested ones everywhere, free-form with Ollama);
+  goals, voice and the ask box on other pages are next: [specs/ask-miradhana.md](docs/specs/ask-miradhana.md),
   decisions [0013](docs/decisions/0013-ask-tool-calling.md) and
   [0014](docs/decisions/0014-voice-on-device.md). The owner chose a model run
   locally with Ollama (22 Dec); a paid hosted model is the last, optional slice.

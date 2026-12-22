@@ -45,6 +45,44 @@ data folder like any other file. Only one server process may open it at a time.
 Anyone who can reach the port can use the app, so keep it on your machine or
 private network, or add Google sign-in (level 3).
 
+### Everything local: your own database and model
+
+Nothing here leaves your computer. Tried on a Mac with 24 GB of memory.
+
+**Model.** Install [Ollama](https://ollama.com), then `ollama pull qwen3:14b`
+(9 GB; `qwen3:8b` with 16 GB of memory). In `.env.local`:
+
+```bash
+MIRADHANA_ASK_ENGINE=local
+MIRADHANA_ASK_MODEL=qwen3:14b
+```
+
+**Database.** The built-in one (`MIRADHANA_DATA_DIR`) is the simplest. For a
+local Supabase instead, install Docker and the
+[Supabase CLI](https://supabase.com/docs/guides/local-development), then in a
+folder outside this one:
+
+```bash
+supabase init
+docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 miradhana-local
+supabase start --network-id miradhana-local
+```
+
+Keep `--network-id`: without it the database listens on your whole network
+with a well-known password. `supabase status` prints the values for
+`.env.local`; sign-in is off, so say so on purpose:
+
+```bash
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_SERVICE_ROLE_KEY=<service role key from supabase status>
+MIRADHANA_ALLOW_OPEN=true
+```
+
+Apply the migrations with
+`DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres npm run db:migrate`,
+then `npm run build && npx next start -H 127.0.0.1`. Demo data loads only into the
+built-in database.
+
 ## 2. Live from Kite
 
 ```bash
@@ -171,7 +209,7 @@ All optional. Sign-in needs its four together.
 
 | Variable | What it is |
 | --- | --- |
-| `MIRADHANA_MODULES` | Comma-separated module keys on for this install: `overview`, `plan`, `insights`, `budget`, `tax`, `stocks`, `history`. Default: all. |
+| `MIRADHANA_MODULES` | Comma-separated module keys on for this install: `overview`, `plan`, `insights`, `budget`, `tax`, `stocks`, `history`, `ask`. Default: all. |
 | `MIRADHANA_DATA_SOURCES` | Comma-separated data sources: `demo`, `manual`, `kite`, `kite-mcp`; or `all` / `none`. Default: `demo,manual`. |
 | `MIRADHANA_DATA_DIR` | Folder for the built-in database. Unset: in memory. Ignored with Supabase. |
 | `SUPABASE_URL` | Supabase project URL. `NEXT_PUBLIC_SUPABASE_URL` (set by Vercel's Supabase integration) also works. Replaces the built-in database. |
@@ -183,6 +221,9 @@ All optional. Sign-in needs its four together.
 | `MIRADHANA_ALLOW_OPEN` | `true` lets Supabase run without sign-in (one shared local user). Private networks only. |
 | `KITE_MCP_URL` | Your own Kite MCP server for quick connect, instead of `https://mcp.kite.trade`. |
 | `MFAPI_URL` | Fund NAV data instead of `https://api.mfapi.in`. |
+| `MIRADHANA_ASK_ENGINE` | `local` lets people type their own questions in Ask, answered by a model in Ollama. Default: `builtin`, suggested questions only |
+| `MIRADHANA_ASK_MODEL` | the Ollama model, e.g. `qwen3:14b`. Default: `qwen3:8b` |
+| `MIRADHANA_OLLAMA_URL` | where Ollama listens: this machine or a private network only. Default: `http://127.0.0.1:11434` |
 | `DATABASE_URL` | Postgres connection string, used only by `npm run db:migrate`. The app doesn't read it. |
 
 `/setup` checks each of these (present or missing, never the value) and says
