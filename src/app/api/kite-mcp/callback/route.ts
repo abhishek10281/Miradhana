@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 /** Kite MCP sends the user back here with an authorization code after they sign in on Kite. */
 export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
-  const saved = request.cookies.get("kmcp_next")?.value ?? "/settings";
-  const next = /^\/(?!\/)[\w\-/]*$/.test(saved) ? saved : "/settings";
+  const saved = request.cookies.get("kmcp_next")?.value ?? "/settings/brokers";
+  const next = /^\/(?!\/)[\w\-/]*$/.test(saved) ? saved : "/settings/brokers";
   const back = (query: string) => {
     const response = NextResponse.redirect(`${origin}${next}?kite=${query}`);
     for (const name of ["kmcp_state", "kmcp_verifier", "kmcp_next"]) response.cookies.delete({ name, path: "/api/kite-mcp" });

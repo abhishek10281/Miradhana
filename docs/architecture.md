@@ -228,8 +228,8 @@ mistake "no SIP data" for "every SIP was cancelled".
 
 **Kite sync without the browser.** The `finance-kite-sync` agent (or any
 script) pulls holdings from Kite and sends them, as Kite returned them, to
-`POST /api/portfolio/ingest` with a personal Kite sync token (Settings → Kite
-sync token; only its SHA-256 hash is stored in `kite_sync_tokens`, migration
+`POST /api/portfolio/ingest` with a personal Kite sync token (Settings → Brokers →
+Kite sync token; only its SHA-256 hash is stored in `kite_sync_tokens`, migration
 0007). The route checks the token and the invite, then runs
 the same `maybeSnapshot`, so it too writes only when something changed. Kite
 data is never written to files.
@@ -642,6 +642,12 @@ every other broker until it is disconnected in Settings (holdings pushed with
 the Kite sync token or seeded by the demo have no stored connection, and still
 stay). A broker that is slow or signed out never looks sold. Snapshots are saved only when something changed, as before.
 
+Everything about brokers lives on its own page, **Settings → Brokers**
+(`/settings/brokers`, tabs General | Brokers): the connections, then **All
+connectors**, one card per connector from `connectorCatalog` (on, off on this
+install with the data source that switches it on, or connected), then your own
+Kite app, the Kite sync token and manual holdings. Every sign-in returns there.
+
 ```mermaid
 sequenceDiagram
   autonumber
@@ -871,7 +877,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/middleware.ts`, `src/auth.config.ts` | access mode (open, google, locked) and module / data-source gate for every request (the ingest routes check their own token) |
 | `src/lib/config.ts`, `src/lib/modules.ts`, `src/lib/dataSources.ts`, `src/lib/useModules.ts` | configuration from the environment: access and storage mode, modules and data sources on for the install; module and source registries |
 | `src/lib/embeddedDb.ts`, `src/lib/postgrest.ts`, `src/lib/demoSeed.ts` | built-in database: PGlite with the migrations, a PostgREST subset for supabase-js, the demo data |
-| `src/lib/holdingsCsv.ts`, `src/app/api/portfolio/import`, `src/components/settings/` | manual data source: holdings CSV; Settings sections for modules, data sources and holdings import |
+| `src/lib/holdingsCsv.ts`, `src/app/api/portfolio/import`, `src/components/settings/`, `src/app/settings/`, `src/app/settings/brokers/` | manual data source: holdings CSV; Settings → General (modules, data sources, alerts, people, account) and Settings → Brokers (`SettingsTabs` switches between them) |
 | `src/auth.ts`, `src/lib/access.ts`, `src/lib/apiAuth.ts` | Auth.js config, owner/member checks, API guards |
 | `src/lib/db.ts` | server-only database client: Supabase (10 s timeout) or the built-in database |
 | `src/lib/crypto.ts` | AES-256-GCM encrypt/decrypt and key derivation |
@@ -900,7 +906,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `scripts/test-*.ts` | unit tests (`npm test`, run in CI) |
 | `scripts/dev/fake-supabase.ts` | the built-in database with demo data behind a Supabase-compatible API (`npm run db:fake`) |
 | `scripts/agents/smoke.py`, `verify.sh` | demo-mode smoke test of every page; the full local gate |
-| `src/components/KiteConnect.tsx` | dashboard Kite banner and Settings Kite widget |
+| `src/components/KiteConnect.tsx` | dashboard Kite banner and the Kite widget on Settings → Brokers |
 | `src/components/StateSync.tsx`, `PortfolioLoader.tsx` | browser ↔ server sync |
 | `supabase/migrations/` | database schema and `ingest_snapshot` |
 | `src/lib/sipHistory.ts`, `mfOrdersDb.ts`, `src/components/finance/SipHistory.tsx` | SIP history by financial year: tradebook parsing, fund × month grid, saved orders |

@@ -157,7 +157,7 @@ How every number is worked out: [projections.md](projections.md).
   session and sent to `POST /api/finance/coin-ingest` with the Kite sync token (steps in
   [api.md](api.md) and `.claude/agents/finance-kite-sync.md`), or typed in, or pasted as a table. Each
   order is saved once; recording again adds nothing. They're tied to their plan and also listed in History.
-- Needs migration `0012_mf_swp_stp.sql`; until then the section says so and the rest of the page works.
+- Needs migration `0009_mf_swp_stp.sql`; until then the section says so and the rest of the page works.
 
 ### ✅ Net worth: everything you own minus what you owe
 
@@ -204,7 +204,7 @@ Budget, plus a "This month" card on Overview
   - **Salary − fixed costs = what's left for spending and saving**, with
     fixed costs as a share of salary.
   - Categories include Home loan, Family, Insurance and Subscriptions.
-  - Needs migration `0011_budget_setup.sql` for the fixed salary and empty
+  - Needs migration `0008_budget_setup.sql` for the fixed salary and empty
     groups; before it's applied the salary is saved month by month.
 - **The balance the month started with** comes from the statement's balance
   column, or by hand for that month.
@@ -270,7 +270,7 @@ worker and a table, so they wait for a pull request of their own:
 1. `npx web-push generate-vapid-keys`; set `VAPID_PUBLIC_KEY`,
    `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:you@example.com`) and
    `CRON_SECRET` in Vercel (Production and Preview).
-2. Migration `0013_alerts.sql`: `push_subscriptions (user_id, endpoint primary
+2. A migration with the next free number (MEMORY.md lists it), `<number>_alerts.sql`: `push_subscriptions (user_id, endpoint primary
    key, p256dh, auth, created_at)`, re-runnable, RLS on with no policies.
 3. `public/sw.js` with a `push` handler (show the notification) and a
    `notificationclick` handler (open `/`); register it from the layout.
@@ -306,7 +306,7 @@ Ranked by how much they'd change decisions. 🔌 = needs an outside data source.
 | Fund overlap from SEBI's monthly data 🔌 | Overlap between the funds you hold from the monthly overlap figures AMCs must publish under SEBI's 2026 categorisation rules (no start date yet), instead of parsing each fund's holdings. Waits on the data. | 📋 |
 | SWP and STP on demat units | Track SWP and STP set up on fund units held in demat (SEBI: unit-based mandates by 31 Jan 2027, amount-based by 30 Apr 2027), next to the Coin plans already tracked. Waits on Zerodha supporting it. | 📋 |
 | Funds outside Zerodha | CAS import (Settings → Brokers → CAS statement): a CAMS or KFintech detailed CAS is read in the browser, and the funds no connected broker holds are added under a CAS pill. Only fund rows leave the device; strict security policy on every page. Design record: docs/specs/cas-import.md. | ✅ · 📋 summary and demat CAS |
-| More brokers | Settings → Brokers: Zerodha (Kite MCP or own app), Groww (Groww MCP, stocks; funds when Groww adds them) and Angel One (holdings file upload), merged into one portfolio with a broker pill on every fund and stock, a broker filter and a By-broker card on Overview. Read-only. A live Angel One connection (SmartAPI) is still open. | ✅ · 📋 Angel One live |
+| More brokers | Settings → Brokers (its own page: connections, then every connector, on or off on this install): Zerodha (Kite MCP or own app), Groww (Groww MCP, stocks; funds when Groww adds them) and Angel One (holdings file upload), merged into one portfolio with a broker pill on every fund and stock, a broker filter and a By-broker card on Overview. Read-only. A live Angel One connection (SmartAPI) is still open. | ✅ · 📋 Angel One live |
 | Family view | Combine your and a partner's portfolios (each signs in separately and opts in). | 📋 |
 
 ### 📋 Roadmap: fund data, optimizer and Kite Order Assistant (phases 3–8)

@@ -18,7 +18,7 @@ without connecting anything new.
 1. The person downloads a detailed CAS (CAMS: "CAS - CAMS+KFintech", or
    KFintech / MF Central) as a PDF. It is protected with a password they set
    when asking for it.
-2. Settings → Brokers → Add a broker → **CAS statement** → **Read a CAS
+2. Settings → Brokers → All connectors → **CAS statement** → **Read a CAS
    statement**, and choose the PDF.
 3. Miradhana asks for the PDF's password and reads it **in the browser**.
 4. A preview lists each fund found: name, folio, units and value, and marks
@@ -32,8 +32,7 @@ your own copy to save").
 
 ## Screens
 
-- **Settings → Brokers**, "Add a broker": the CAS option ("Read a PDF
-  statement") with a **Read a CAS statement** button. It stays enabled on the demo.
+- **Settings → Brokers**, "All connectors": the CAS statement card with a **Read a CAS statement** button. It stays enabled on the demo.
 - **CasUpload** (new, `src/components/settings/CasUpload.tsx`), opened under
   the list like the CSV upload:
   - choose file → "Reading…" → password field (type password, no autofill)

@@ -38,7 +38,7 @@ Every feature is a module. All are on by default; `MIRADHANA_MODULES` picks a su
 | History (`history`) `/history` | SIPs by financial year with missed instalments, money in and out, SIP changes over time, redemptions and switches | Snapshots (saved automatically) and fund orders or a tradebook import |
 | Ask (`ask`) `/ask` | Questions about your own money, answered from your own data with the figures behind each answer | Nothing for the suggested questions; a model in [Ollama](https://ollama.com) to type your own |
 
-Settings (`/settings`) and the setup check (`/setup`) are always there.
+Settings (`/settings`, with Brokers at `/settings/brokers`) and the setup check (`/setup`) are always there.
 
 ### Data sources
 
@@ -52,7 +52,7 @@ Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual`) 
 | Kite quick connect (`kite-mcp`) | One click: sign in on Zerodha's page; funds and stocks through Zerodha's hosted Kite MCP service (OAuth with PKCE). No API keys, no SIP list | An encryption key; optional `KITE_MCP_URL` for a self-hosted Kite MCP server |
 | Groww (`groww-mcp`) | Sign in on Groww's own page; stocks through Groww's official MCP server (`mcp.groww.in`). Groww says mutual funds are coming there | A database and an encryption key; optional `GROWW_MCP_URL` |
 
-**Brokers.** Connect as many as you like in **Settings → Brokers**: Zerodha (either Kite source), Groww, Angel One by uploading the holdings file you download from Angel One, and a CAS statement from CAMS or KFintech for funds bought anywhere else (both part of `manual`). The CAS PDF is read in your browser; only fund rows are saved, never your PAN or contact details. Miradhana merges them into one portfolio: every fund and stock carries a pill for each broker it sits at, lists filter by broker, and Overview shows a "By broker" split.
+**Brokers.** Connect as many as you like in **Settings → Brokers**, which lists every connector and says which ones your install switches on: Zerodha (either Kite source), Groww, Angel One by uploading the holdings file you download from Angel One, and a CAS statement from CAMS or KFintech for funds bought anywhere else (both part of `manual`). The CAS PDF is read in your browser; only fund rows are saved, never your PAN or contact details. Miradhana merges them into one portfolio: every fund and stock carries a pill for each broker it sits at, lists filter by broker, and Overview shows a "By broker" split.
 
 Miradhana only reads from brokers; it never places orders. Groww's and Kite's MCP servers can place orders, so every tool call is checked against a list of read tools before it is sent. Kite ends every session at 6 AM IST, so it's one sign-in a day.
 
