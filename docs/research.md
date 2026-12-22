@@ -16,37 +16,15 @@ Status: 🔍 researching · 🧪 experiment planned · ❓ needs the owner's dec
 
 ## Ask Miradhana: questions in plain English
 
-Status: 🔍 researched December 2026; the build route is ❓ (paid API or free connector).
+Status: ✔️ designed, December 2026: [specs/ask-miradhana.md](specs/ask-miradhana.md),
+with decisions [0013](decisions/0013-ask-tool-calling.md) (read-only tools
+called by a model inside the app) and [0014](decisions/0014-voice-on-device.md)
+(speech becomes text on the device). The model runs locally with Ollama; a
+hosted one is optional and still ❓ for the owner.
 
-Questions such as "how much did I spend on food in November?" or "when do I
-reach ₹1 Cr?" answered from the owner's own data, with the figures used
-shown under each answer.
-
-- **No vector database or RAG for numbers.** Miradhana's data is tables (holdings,
-  SIPs, budget, tax, trades). Questions about tables need exact sums and
-  filters, which retrieving similar text can't give. Research on financial data
-  ([FinAI, arXiv 2510.14162](https://arxiv.org/abs/2510.14162)) found that
-  letting the model call well-defined functions beats both RAG and having it
-  write SQL.
-- **Tool calling over Miradhana's own code.** A `POST /api/ask` route behind
-  `requireUser()` sends the question to the Claude API with a short list of
-  read-only tools, for example `getSpending(month, category)`, `getHoldings()`,
-  `getSipPlan(target, date)`, `getTaxEstimate()` and `getNetWorth()`.
-  Each tool calls the existing `src/lib/<area>.ts` functions for the signed-in
-  user only. No raw SQL, no service-role queries from the model, and about 6
-  tool calls at most per question.
-- **Answers show their working:** which tools ran and the numbers they returned.
-- **Cost.** Claude Haiku 5.5 is $0.10 per million input tokens and $0.50 per
-  million output tokens for prompts under 100,000 tokens
-  ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)), so a
-  question costs well under ₹1. The API has no free tier (the smallest top-up is
-  $5), which breaks the free-tier-only rule. `ANTHROPIC_API_KEY` would live in
-  Vercel's settings only, with a monthly spend cap in the Claude Console.
-- **Free route.** Expose the same read-only tools as a remote MCP server
-  (`/api/mcp`, with OAuth) and add Miradhana as a custom connector in the Claude
-  app, so questions are asked from Claude itself on the owner's plan.
-- **Privacy.** Only the figures a tool returns go to the model, never whole
-  tables, and nothing is written to files.
+Research on financial data ([FinAI, arXiv 2510.14162](https://arxiv.org/abs/2510.14162))
+found that calling well-defined functions beats both RAG and having the model
+write SQL, which is why numbers don't go through the vector search below.
 
 ---
 
@@ -83,7 +61,7 @@ hold real free text, in build order:
   each should find and checks the top 5 (recall@5), comparing keyword-only,
   vector-only and hybrid.
 - **Answering:** retrieval becomes a `searchMiradhana(query)` tool, used through
-  the free MCP connector or the paid `/api/ask` route.
+  the `/api/ask` route (decision 0013).
 
 ---
 
@@ -91,7 +69,7 @@ hold real free text, in build order:
 
 | Question | Why it matters | Status |
 | --- | --- | --- |
-| Paid `/api/ask` or the free MCP connector for Ask Miradhana? | The API is the only paid piece; the connector needs OAuth on Miradhana | ❓ |
+| Also pay for a hosted model for Ask Miradhana? | The live site can't reach a local model; it is the only paid piece, and figures would go to the provider (decision 0013) | ❓ |
 | Does all-MiniLM-L6-v2 fit Vercel's function size and cold start? | The model and runtime must load inside a free-tier function | 🧪 measure during case 1 |
 | English-only model, or a multilingual one (e5-small) for statement lines in Indian languages? | Changes the model and the vector size | ❓ |
 | Fund search: is keyword plus trigram (`pg_trgm`) already enough? | Vectors may add little for short scheme names; case 3 measures it | 🧪 |
