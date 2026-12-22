@@ -130,7 +130,8 @@ sequenceDiagram
    A value or name copied exactly as the tool wrote it counts as that figure,
    because small models do that instead of writing the id. Sentences that tell
    someone to buy or sell fail too.
-4. A failed sentence is left out. If the answer has none left, the person sees
+4. A failed sentence is left out, with a following one that leans on it ("It
+   includes..."). If the answer has none left, the person sees
    the figures with "Here is what I found" instead of prose.
 
 Answers are in English at first, because the number-word check is per language;

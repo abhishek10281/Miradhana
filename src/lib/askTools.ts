@@ -8,6 +8,7 @@ import { fmtMonth } from "@/lib/format";
 import type { ModuleKey } from "@/lib/modules";
 import type { Figure, FigureUnit } from "@/lib/askAnswers";
 import type { AskTool } from "@/lib/askLoop";
+import type { TrackedReturn } from "@/lib/insights";
 
 /**
  * The read-only tools behind Ask Miradhana. Each runs for the signed-in
@@ -25,13 +26,16 @@ export const indiaToday = (now = new Date()) => new Intl.DateTimeFormat("en-CA",
 /** Builds figures that share a date and a page. */
 const figureMaker = (asOf: string | null, href: string) => (id: string, label: string, value: number | string, unit: FigureUnit = "rupees"): Figure => ({ id, label, value, unit, asOf, href });
 
+/** A gold ETF held as a stock (GOLDBEES and the like). */
+const isGoldEtf = (stock: { kind: string }) => /gold/i.test(stock.kind);
+
 const NO_HOLDINGS = "There are no holdings yet. Add them in Settings, under Brokers or Your holdings.";
 const noArguments = { type: "object" as const, properties: {} };
 
 const portfolioTool = (userId: string): AskTool => ({
   name: "get_portfolio",
   description: "What the person holds: money put in, value today and gain, in total and for each fund and stock. Use it for the portfolio, investments, or one fund.",
-  parameters: { type: "object", properties: { category: { type: "string", enum: ["all", "Equity", "Debt", "Gold", "Stocks"], description: "Only this kind of holding. Default all." } } },
+  parameters: { type: "object", properties: { category: { type: "string", enum: ["all", "Equity", "Debt", "Gold", "Stocks"], description: "Only this kind of holding. Gold covers gold funds and gold ETFs. Default all." } } },
   check: (input) => {
     const category = String(input.category ?? "all");
     return ["all", "Equity", "Debt", "Gold", "Stocks"].includes(category) ? { category } : "category must be all, Equity, Debt, Gold or Stocks.";
@@ -40,7 +44,7 @@ const portfolioTool = (userId: string): AskTool => ({
   run: async ({ category }) => {
     const portfolio = await loadPortfolio(userId);
     const funds = category === "Stocks" ? [] : portfolio.funds.filter((fund) => category === "all" || fund.category === category);
-    const stocks = category === "all" || category === "Stocks" ? portfolio.stocks : [];
+    const stocks = category === "all" || category === "Stocks" ? portfolio.stocks : category === "Gold" ? portfolio.stocks.filter(isGoldEtf) : [];
     const holdings = [...funds.map((fund) => ({ name: fund.name, invested: fund.invested, current: fund.current })), ...stocks.map((stock) => ({ name: stock.symbol, invested: stock.invested, current: stock.current }))].sort((left, right) => right.current - left.current);
     if (!holdings.length) return { figures: [], note: portfolio.asOf ? "There are no holdings of that kind." : NO_HOLDINGS };
     const figure = figureMaker(portfolio.asOf, "/");
@@ -86,9 +90,27 @@ const netWorthTool = (userId: string): AskTool => ({
   },
 });
 
+/** Best and weakest of one kind of holding, by yearly return and by rupees gained, then each holding. Funds and stocks are never ranked together. */
+function rankedReturns(kind: "fund" | "stock", holdings: readonly TrackedReturn[], figure: ReturnType<typeof figureMaker>): Figure[] {
+  if (!holdings.length) return [];
+  const byGain = [...holdings].sort((left, right) => right.gain - left.gain);
+  const byReturn = holdings.filter((holding) => holding.xirr != null).sort((left, right) => right.xirr! - left.xirr!);
+  const pick = (id: string, words: string, holding: TrackedReturn | undefined) =>
+    holding ? [figure(`${id}_name`, `${words}: name`, holding.name, "name"), figure(`${id}_gain`, `${words}: gain in rupees`, holding.gain), ...(holding.xirr == null ? [] : [figure(`${id}_xirr`, `${words}: yearly return`, holding.xirr * 100, "percent")])] : [];
+  return [
+    ...pick(`best_${kind}_by_return`, `Best performing ${kind}, by yearly return`, byReturn[0]),
+    ...pick(`weakest_${kind}_by_return`, `Weakest ${kind}, by yearly return`, byReturn.at(-1)),
+    ...pick(`best_${kind}_by_gain`, `${kind === "fund" ? "Fund" : "Stock"} with the largest gain in rupees`, byGain[0]),
+    ...byGain.slice(0, LISTED).flatMap((holding, index) => [
+      figure(`${kind}_${index + 1}_gain`, `${holding.name} (${kind}): gain since tracking began`, holding.gain),
+      ...(holding.xirr == null ? [] : [figure(`${kind}_${index + 1}_xirr`, `${holding.name} (${kind}): yearly return`, holding.xirr * 100, "percent")]),
+    ]),
+  ];
+}
+
 const returnsTool = (userId: string): AskTool => ({
   name: "get_returns",
-  description: "Returns since Miradhana began tracking: gain in rupees and yearly return (XIRR), overall and for each holding. Use it for performance, best or worst holding.",
+  description: "Returns since Miradhana began tracking: gain in rupees and yearly return (XIRR), overall, the best and weakest fund and stock, and each holding. Best or weakest means by yearly return unless the person asks about rupees.",
   parameters: noArguments,
   check: () => ({}),
   status: () => "Working out your returns",
@@ -96,25 +118,27 @@ const returnsTool = (userId: string): AskTool => ({
     const { returns, asOf } = await financeInsights(userId);
     if (!returns.portfolio) return { figures: [], note: NO_HOLDINGS };
     const figure = figureMaker(asOf, "/insights");
-    const ranked = [...returns.holdings].sort((left, right) => right.gain - left.gain);
-    const listed = ranked.length > LISTED ? [...ranked.slice(0, LISTED / 2), ...ranked.slice(-LISTED / 2)] : ranked;
     return {
       note: returns.portfolio.xirr == null ? "The yearly return (XIRR) needs a longer history first." : undefined,
       figures: [
         figure("returns_since", "Tracked since", returns.portfolio.since, "date"),
         figure("returns_gain", "Gain since tracking began", returns.portfolio.gain),
         ...(returns.portfolio.xirr == null ? [] : [figure("returns_xirr", "Yearly return (XIRR)", returns.portfolio.xirr * 100, "percent")]),
-        ...listed.flatMap((holding) => {
-          const rank = ranked.indexOf(holding) + 1;
-          return [
-            figure(`return_${rank}_name`, `Rank ${rank} by gain${rank === 1 ? " (best)" : rank === ranked.length ? " (weakest)" : ""}: name`, holding.name, "name"),
-            figure(`return_${rank}_gain`, `${holding.name}: gain since tracking began`, holding.gain),
-            ...(holding.xirr == null ? [] : [figure(`return_${rank}_xirr`, `${holding.name}: yearly return (XIRR)`, holding.xirr * 100, "percent")]),
-          ];
-        }),
+        ...rankedReturns("fund", returns.holdings.filter((holding) => holding.kind === "mf"), figure),
+        ...rankedReturns("stock", returns.holdings.filter((holding) => holding.kind === "stock"), figure),
       ],
     };
   },
+});
+
+/** Goals are worked out on the Plan page until Ask shares its inputs (slice 1b of the design). */
+const planTool = (): AskTool => ({
+  name: "open_plan",
+  description: "For goals: the SIP needed to reach an amount by a date, or when an amount will be reached.",
+  parameters: noArguments,
+  check: () => ({}),
+  status: () => "Checking what Plan can do",
+  run: async () => ({ figures: [], note: "Ask can't work out goals yet. The Plan page can: enter the target and the date there and it shows the SIP you need.", final: true }),
 });
 
 const sipsTool = (userId: string, insightsOn: boolean): AskTool => ({
@@ -215,5 +239,6 @@ export function askTools(userId: string, modules: readonly ModuleKey[], today: s
     ...(modules.includes("insights") ? [returnsTool(userId)] : []),
     ...(modules.includes("budget") ? [budgetTool(userId, today)] : []),
     ...(modules.includes("stocks") ? [stocksTool(userId)] : []),
+    ...(modules.includes("plan") ? [planTool()] : []),
   ];
 }

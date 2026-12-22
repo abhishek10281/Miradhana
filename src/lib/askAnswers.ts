@@ -26,6 +26,8 @@ export interface Figure {
 export interface ToolResult {
   figures: Figure[];
   note?: string;
+  /** the note is the whole answer: the model isn't asked to write one */
+  final?: boolean;
 }
 
 /** The engines that answer free-form questions, and `builtin`, which answers only the suggested ones. */
@@ -132,6 +134,17 @@ const NUMBER_WORDS = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twe
 /** Telling someone what to buy or sell, which Ask never does. */
 const ADVICE = /\b(i(?:'d| would)? (?:recommend|suggest|advise)|you (?:should|could|may want to|might want to)|consider|it(?:'s| is) (?:a )?good (?:idea|time) to)\b[^.]*\b(buy|buying|sell|selling|invest|investing|switch|switching|redeem|redeeming|exit|exiting)\b/i;
 
+/** Small counts as words, so "the three largest" is accepted when a count figure is 3. */
+const COUNT_WORDS = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+/** The ways a model may copy a figure: as written, a month in full, a small count as a word. */
+function writtenForms(figure: Figure): string[] {
+  const written = figureText(figure);
+  if (figure.unit === "month") return [written, new Date(`${figure.value}-01T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" })];
+  if (figure.unit === "count") return [written, COUNT_WORDS[Number(figure.value)] ?? ""].filter(Boolean);
+  return written.length > 1 ? [written] : [];
+}
+
 const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -160,14 +173,21 @@ export function fillSentence(sentence: string, figures: readonly Figure[]): { te
   });
   if (unknown) return null;
   // Longest first, so "₹10,45,620" isn't taken for "₹10".
-  const copies = figures.map((figure) => ({ figure, written: figureText(figure) })).filter((copy) => copy.written.length > 1).sort((left, right) => right.written.length - left.written.length);
+  const copies = figures.flatMap((figure) => writtenForms(figure).map((written) => ({ figure, written }))).sort((left, right) => right.written.length - left.written.length);
   for (const { figure, written } of copies) {
     text = text.replace(new RegExp(`(?<![\\w.,₹−-])${escapePattern(written)}(?![\\w%]|[.,]\\d)`, "g"), () => hold(figure));
   }
+  // A "₹" or "Rs" the model put in front of a value that already has one.
+  text = text.replace(/(?:₹|\bRs)\s*(?=\u0001)/gi, "");
   if (/[\d[\]₹]/.test(text) || NUMBER_WORDS.test(text) || ADVICE.test(text)) return null;
-  // A symbol or "Rs" the model put in front of a value that already has one.
-  text = text.replace(/\bRs\s*(?=\u0001)/gi, "");
   return { text: text.replace(/\u0001(\u0002+)\u0001/g, (_whole, marks: string) => filled[marks.length - 1]), used };
+}
+
+/** Figures whose labels share words with the question come first, so a short list still holds the one asked about. */
+export function closestFirst(figures: readonly Figure[], question: string): Figure[] {
+  const words = new Set(question.toLowerCase().match(/[a-z]{3,}/g) ?? []);
+  const score = (figure: Figure) => (figure.label.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((word) => words.has(word)).length;
+  return [...figures].sort((left, right) => score(right) - score(left));
 }
 
 // ---------------------------------------------------------------- settings

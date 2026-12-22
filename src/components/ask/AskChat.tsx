@@ -8,6 +8,9 @@ import { AskAnswer, type AskEntry } from "./AskAnswer";
 const UNAVAILABLE = "The model didn't answer. Check that Ollama is running, then ask again.";
 const FAILED = "Something went wrong while answering. Your question is back in the box.";
 
+/** An earlier answer for follow-ups, with what was looked up, so "and the month before?" has a month to start from. */
+const historyAnswer = (entry: AskEntry) => `${entry.sentences.join(" ")}${entry.figures.length ? ` (Looked up: ${entry.figures.map((figure) => figure.label).join("; ")})` : ""}`.slice(0, ASK_LIMITS.answer);
+
 /** The chat: suggested questions, the question box and the answers. It lives in memory only and is gone on reload. */
 export function AskChat() {
   const [info, setInfo] = useState<AskInfo | null>(null);
@@ -34,7 +37,7 @@ export function AskChat() {
     if (busy || !text.trim()) return;
     const id = entries.length ? entries[entries.length - 1].id + 1 : 1;
     const change = (update: (entry: AskEntry) => AskEntry) => setEntries((list) => list.map((entry) => (entry.id === id ? update(entry) : entry)));
-    const history = entries.filter((entry) => entry.sentences.length && !entry.error).slice(-ASK_LIMITS.turns).map((entry) => ({ question: entry.question, answer: entry.sentences.join(" ").slice(0, ASK_LIMITS.answer) }));
+    const history = entries.filter((entry) => entry.sentences.length && !entry.error).slice(-ASK_LIMITS.turns).map((entry) => ({ question: entry.question, answer: historyAnswer(entry) }));
     const fail = (error: string) => {
       change((entry) => ({ ...entry, status: null, error }));
       if (!suggestion) setQuestion(text);

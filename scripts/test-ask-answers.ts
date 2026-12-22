@@ -1,7 +1,7 @@
 /* Unit tests for Ask Miradhana: src/lib/askAnswers.ts, src/lib/askLoop.ts and src/lib/askOllama.ts (against a stand-in Ollama). */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { SUGGESTIONS, figureText, fillSentence, isPrivateAddress, parseAskRequest, readAskSettings, scrubPrivate, splitSentences, type Figure } from "../src/lib/askAnswers";
+import { SUGGESTIONS, closestFirst, figureText, fillSentence, isPrivateAddress, parseAskRequest, readAskSettings, scrubPrivate, splitSentences, type Figure } from "../src/lib/askAnswers";
 import { answerQuestion, answerSuggestion, type AskEvent, type AskTool, type ModelMessage, type SendToModel } from "../src/lib/askLoop";
 import { ModelUnavailable, ollamaProblem, sendToOllama } from "../src/lib/askOllama";
 
@@ -31,6 +31,11 @@ ok(filled("I can't recommend buying or selling any investment.") !== null, "fill
 ok(filled("It is Rs [[worth]].") === "It is ₹10,45,620.", "fillSentence: a second currency sign is dropped");
 ok(splitSentences("You have ₹1.25 L. You owe Rs. [[a_b]]! Good.").length === 3, "splitSentences: decimals and Rs. don't end a sentence");
 ok(splitSentences("**You** have [[a_b]].\n- Next [[c_d]] line")[0] === "You have [[a_b]]." && splitSentences("- Next [[c_d]] line")[0] === "Next [[c_d]] line", "splitSentences: bold and bullets are removed, ids are kept");
+
+ok(filled("You have ₹[[worth]] and ₹ [[small]].") === "You have ₹10,45,620 and ₹10.", "fillSentence: a second ₹ is dropped");
+ok(filled("You spent it in November 2026.") === "You spent it in Nov 2026." && filled("You spent it in October 2026.") === null, "fillSentence: a month in full is kept, another month fails");
+ok(filled("The six largest.") === "The 6 largest." && filled("The five largest.") === null, "fillSentence: a count in words needs a count figure");
+ok(closestFirst([figure("salary", 1), { ...figure("food", 2), label: "Food in Nov 2026" }], "How much on food?")[0].id === "food", "closestFirst: the figure asked about comes first");
 
 // --- private strings
 ok(scrubPrivate("PAN ABCDE1234F mail you@example.com") === "PAN [removed] mail [removed]", "scrubPrivate: PAN and e-mail");
@@ -103,6 +108,12 @@ async function main() {
 
   const unasked = await collect(answerQuestion("worth?", [], "2026-12-22", [spendTool], scripted([say("You have ₹5,00,000.")]).send, signal));
   ok(unasked.text.startsWith("I couldn't answer") && !unasked.figures.length, "answerQuestion: an amount with no look-up isn't shown");
+
+  const leaning = await collect(answerQuestion("food?", [], "2026-12-22", [spendTool], scripted([call(), say("You spent 5 on food. It includes snacks. Food cost [[food]].")]).send, signal));
+  ok(leaning.text === "Food cost ₹8,250.", "answerQuestion: a sentence leaning on one that was left out goes too");
+  const goal = scripted([call(), say("never asked")]);
+  const goalAnswer = await collect(answerQuestion("1 crore?", [], "2026-12-22", [{ ...spendTool, run: async () => ({ figures: [], note: "Open Plan.", final: true }) }], goal.send, signal));
+  ok(goalAnswer.text === "Open Plan." && goal.seen.length === 1, "answerQuestion: a final note is the whole answer");
 
   const empty: AskTool = { ...spendTool, name: "get_portfolio", check: () => ({}), run: async () => ({ figures: [], note: "There are no holdings yet." }) };
   ok((await collect(answerSuggestion(SUGGESTIONS[0], [empty]))).text === "There are no holdings yet.", "answerSuggestion: says so when there is no data");
