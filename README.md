@@ -36,6 +36,7 @@ Every feature is a module. All are on by default; `MIRADHANA_MODULES` picks a su
 | Tax (`tax`) `/tax` | This year's income tax under both regimes: salary slips (PDF read in your browser), capital gains from fund orders and the stock tradebook, deductions, TDS, advance tax dates | Nothing required; fund orders and a tradebook import fill in the gains |
 | Stocks (`stocks`) `/stocks` | Holdings, today's movers, concentration and sector warnings; from a tradebook: lots, realised gains, tax-free gain harvesting, returns | Stock holdings from a data source; a Console tradebook CSV for lots and gains |
 | History (`history`) `/history` | SIPs by financial year with missed instalments, money in and out, SIP changes over time, redemptions and switches | Snapshots (saved automatically) and fund orders or a tradebook import |
+| Ask (`ask`) `/ask` | Questions about your own money, answered from your own data with the figures behind each answer | Nothing for the suggested questions; a model in [Ollama](https://ollama.com) to type your own |
 
 Settings (`/settings`, with Brokers at `/settings/brokers`) and the setup check (`/setup`) are always there.
 
@@ -62,6 +63,7 @@ Miradhana only reads from brokers; it never places orders. Groww's and Kite's MC
 | Keep data on disk | `MIRADHANA_DATA_DIR=.miradhana-data` | Built-in database in memory, reset on restart |
 | Hosted Postgres (Supabase) | `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) + `SUPABASE_SERVICE_ROLE_KEY`, then `DATABASE_URL=... npm run db:migrate` | Built-in database |
 | Google sign-in and invites | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `MIRADHANA_OWNER_EMAILS` (all four) | One local user, no sign-in |
+| Typed questions in Ask | [Ollama](https://ollama.com), `ollama pull qwen3:8b`, `MIRADHANA_ASK_ENGINE=local` | Suggested questions only |
 | Encryption key for broker secrets | `MIRADHANA_ENCRYPTION_KEY` (`openssl rand -base64 32`) | Derived from `AUTH_SECRET`; with neither, no broker can be connected |
 
 Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead of opening a shared database to anyone, unless you set `MIRADHANA_ALLOW_OPEN=true` (for a private network only).
@@ -81,6 +83,9 @@ Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead 
 | `MIRADHANA_ALLOW_OPEN` | `true` to allow Supabase without sign-in (private networks only) |
 | `KITE_MCP_URL` | a self-hosted Kite MCP server instead of `https://mcp.kite.trade` |
 | `MFAPI_URL` | fund NAV data source instead of `https://api.mfapi.in` |
+| `MIRADHANA_ASK_ENGINE` | `local` lets people type their own questions in Ask, answered by a model in Ollama. Default: `builtin`, suggested questions only |
+| `MIRADHANA_ASK_MODEL` | the Ollama model, e.g. `qwen3:14b`. Default: `qwen3:8b` |
+| `MIRADHANA_OLLAMA_URL` | where Ollama listens: this machine or a private network only. Default: `http://127.0.0.1:11434` |
 | `DATABASE_URL` | only for `npm run db:migrate`; the app doesn't read it |
 
 Copy `.env.example` to `.env.local` and uncomment what you need. **Setup check** (`/setup`, from the account menu) lists what is on, what's half-configured and how to fix it, without showing values.

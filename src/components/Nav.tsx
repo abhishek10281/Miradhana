@@ -33,6 +33,7 @@ const ICON: Record<string, ReactNode> = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  "/ask": <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.5 10.5h7" />,
   more: (
     <>
       <circle cx="6" cy="12" r="1.2" />

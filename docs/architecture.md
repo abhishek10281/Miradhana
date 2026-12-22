@@ -20,6 +20,7 @@ Diagrams are [Mermaid](https://mermaid.js.org); GitHub renders them inline.
 - [4i. Monthly budget](#4i-monthly-budget)
 - [4j. Fund NAV data from mfapi.in](#4j-fund-nav-data-from-mfapiin)
 - [4k. Brokers: one portfolio from several](#4k-brokers-one-portfolio-from-several)
+- [4l. Ask: questions answered from your own data](#4l-ask-questions-answered-from-your-own-data)
 - [5. Settings sync](#5-settings-sync)
 - [6. Data model](#6-data-model)
 - [7. Security](#7-security)
@@ -676,6 +677,42 @@ an action (order, GTT, alert, transfer and so on). Tools marked destructive
 are skipped. Both Kite MCP and Groww MCP offer order tools; Miradhana never
 calls them.
 
+## 4l. Ask: questions answered from your own data
+
+Decision [0013](decisions/0013-ask-tool-calling.md), design record
+[ask-miradhana](specs/ask-miradhana.md).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Person
+  participant R as POST /api/ask
+  participant L as askLoop.ts
+  participant O as Ollama (same machine or private network)
+  participant T as askTools.ts (this person only)
+  P->>R: question, or the id of a suggested one
+  R->>R: requireUser, same site, size, engine
+  alt suggested question
+    R->>T: its one tool
+    T-->>L: figures
+  else typed question (local engine)
+    L->>T: up to 3 look-ups of earlier answers, checked and run again
+    loop 4 rounds and 8 look-ups at most
+      L->>O: rules, tools, earlier turns, question (PAN, e-mail, phone removed)
+      O-->>L: call a tool, or answer
+      L->>T: checked arguments
+      T-->>L: figures with ids
+    end
+  end
+  L->>L: fill in [[id]], drop sentences with any other number
+  L-->>P: status, sentences, figures used
+```
+
+The tools call the functions behind `/api/finance/*`, `/api/budget` and
+`/api/stocks/insights`, so answers match the pages, and they only read.
+`readAskSettings` refuses an Ollama address that is public and Ollama's cloud
+models. The browser still talks only to Miradhana.
+
 ## 5. Settings sync
 
 ```mermaid
@@ -863,6 +900,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/components/AskBar.tsx`, `src/lib/ask.ts` | the ask box on top of every page: common questions, pages, funds and stocks, matched in the browser |
 | `src/components/Sparkline.tsx`, `src/lib/trend.ts` | small trend lines of worth and gain from the saved snapshots |
 | `src/components/AccountMenu.tsx`, `Nav.tsx` | side menu and phone tab bar built from the enabled modules minus hidden ones (`menuModules`); account flyout with Settings, theme and sign-out |
+| `src/lib/askAnswers.ts`, `askLoop.ts`, `askOllama.ts`, `askTools.ts`, `askClient.ts`, `src/app/api/ask`, `src/components/ask/` | Ask: figures, suggested questions and the made-up-number check (pure, tested); the tool loop; the Ollama connection; read-only tools; the page's side of the stream; route; chat |
 | `src/lib/undo.ts` | Undo toast for deletes and ticks |
 | `src/lib/stockInsights.ts` | stock concentration warnings and movers |
 | `scripts/test-*.ts` | unit tests (`npm test`, run in CI) |

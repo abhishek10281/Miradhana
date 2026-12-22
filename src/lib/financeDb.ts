@@ -60,7 +60,7 @@ async function loadState(userId: string): Promise<State> {
 }
 
 /** Funds from the latest snapshot with SIP amounts (Kite's, or the user's own edits). */
-async function loadPortfolio(userId: string, savedState?: State) {
+export async function loadPortfolio(userId: string, savedState?: State) {
   const state = savedState ?? (await loadState(userId));
   const snapshot = await lastSnapshot(userId);
   const funds: Fund[] = (snapshot?.funds ?? []).map((holding) => {

@@ -434,6 +434,20 @@ to Plan. The road ahead sits in Plan and uses Plan's own numbers. The FI year in
 Insights uses the shared projection: Plan's step-ups and return (one rate or by fund type) and inflation
 from Insights, over 20 years.
 
+### ✅ Ask: questions about your own money, answered from your own data
+
+- **Ask** in the menu (`/ask`, module `ask`). Six suggested questions work on
+  every install with no model: portfolio, net worth, SIPs, this month's
+  spending, returns, and how concentrated the stocks are.
+- With a model run by [Ollama](https://ollama.com) on the same machine or
+  private network (`MIRADHANA_ASK_ENGINE=local`), type any question and follow
+  up. Nothing leaves the network and there is no fee.
+- The model only picks what to look up. Miradhana works out every figure, and
+  leaves out any sentence with a number that isn't one of them.
+- **Figures used** sit under each answer with their date and page. Chats aren't
+  saved. It never recommends buying or selling.
+- Design: [specs/ask-miradhana.md](specs/ask-miradhana.md).
+
 ### ✅ Account menu: name, settings, theme and sign-out in one flyout
 
 - Bottom of the side menu (in More on phones); Settings left the main menu.
@@ -450,7 +464,7 @@ from Insights, over 20 years.
 | --- | --- | --- |
 | Daily Kite reminder | Phone notification after 6 AM to log in to Kite (web push, scheduled by Vercel cron). | 📋 |
 | Works offline | The home-screen app opens with the last snapshot when offline; app badge when Kite needs a login. | 📋 |
-| Ask Miradhana | A chat screen: type or say a question ("how much did I spend on food in November?", "what SIP gets me to ₹1 Cr by 2035?") and get the answer from your own data, with the figures used under it. Design: [specs/ask-miradhana.md](specs/ask-miradhana.md). | 📋 |
+| Ask Miradhana, next steps | Goal questions ("what SIP gets me to ₹1 Cr by 2035?"), tax, rebalancing, speaking a question, and the ask box on every page. A hosted model is optional and waits for the owner. Design: [specs/ask-miradhana.md](specs/ask-miradhana.md). | 📋 |
 
 ---
 

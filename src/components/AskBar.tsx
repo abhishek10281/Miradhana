@@ -17,8 +17,8 @@ const CHIP_COUNT = 5;
  * The ask box on top of every page (Ctrl or ⌘ K): type to jump to a page, an
  * answer Miradhana already shows, or one of your funds and stocks. On Overview,
  * common questions sit under it as chips. It finds, it doesn't chat: the
- * planned Ask page takes over free-form questions, and its microphone button
- * goes at the right end of the box. What is typed never leaves the browser.
+ * Ask page (/ask) takes free-form questions. Its microphone button will go at
+ * the right end of the box. What is typed never leaves the browser.
  */
 export function AskBar() {
   const path = usePathname();
@@ -51,7 +51,8 @@ export function AskBar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  if (path === "/signin") return null;
+  // The Ask page has its own box for questions; two boxes would confuse.
+  if (path === "/signin" || path === "/ask") return null;
 
   const close = () => {
     setOpen(false);
