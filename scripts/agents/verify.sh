@@ -3,12 +3,15 @@
 # Runs the same checks as CI (lint, unused code and styles, unit tests, docs, build), then in demo mode (no sign-in,
 # the built-in database with demo data) a browser smoke test of every page and the feature checks
 # (scripts/agents/features/: each feature used the way a person uses it, finance numbers checked against the API).
-# Prints a short summary of what failed. When everything passes on a clean working tree it leaves a stamp
-# (.git/verify-passed, the tree that passed) that scripts/agents/ship.sh requires before merging.
+# Prints a short summary of what failed. When everything passes it leaves a stamp named after the git tree
+# that passed (.git/verify-passed/<tree>, shared by every worktree) that scripts/agents/ship.sh requires before
+# merging. Stamps are per tree, so verifying one branch never cancels another's.
 #
 # Usage: scripts/agents/verify.sh [app port]   (default 3200)
 # Each agent uses its own port so parallel agents don't collide.
 set -uo pipefail
+# No Python bytecode in the tree: it would change the git tree that the stamp records.
+export PYTHONDONTWRITEBYTECODE=1
 app_port=${1:-3200}
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
@@ -41,13 +44,14 @@ if [ ${#failures[@]} -eq 0 ]; then
   kill -- "-$app_pid" 2>/dev/null
 fi
 
-stamp_file="$(git rev-parse --git-dir)/verify-passed"
-rm -f "$stamp_file"
+stamp_folder="$(git rev-parse --git-common-dir)/verify-passed"
 if [ ${#failures[@]} -eq 0 ]; then
   # The stamp is the tree that passed, so it still matches after the change is committed as it is.
   scratch_index=$(mktemp -u)
-  GIT_INDEX_FILE=$scratch_index git add -A && GIT_INDEX_FILE=$scratch_index git write-tree > "$stamp_file"
+  passed_tree=$(GIT_INDEX_FILE=$scratch_index git add -A && GIT_INDEX_FILE=$scratch_index git write-tree)
   rm -f "$scratch_index"
+  [ -f "$stamp_folder" ] && rm -f "$stamp_folder"  # the single-file stamp of the first version
+  mkdir -p "$stamp_folder" && date -u +%FT%TZ > "$stamp_folder/$passed_tree"
   echo "VERIFY PASSED"
 else
   echo "VERIFY FAILED: ${failures[*]}"

@@ -24,10 +24,9 @@ IFS=$'\t' read -r state draft base head_sha title < <(api "repos/$repo/pulls/$nu
 [ "$draft" = "false" ] || { echo "SHIP: #$number is a draft; mark it ready first."; exit 1; }
 [ "$base" = "main" ] || { echo "SHIP: #$number targets $base. Point it at main (CI only runs there) once its base has merged."; exit 1; }
 
-stamp_file="$(git rev-parse --git-dir)/verify-passed"
-verified_tree=$(cat "$stamp_file" 2>/dev/null || true)
+stamp_folder="$(git rev-parse --git-common-dir)/verify-passed"
 head_tree=$(git rev-parse "$head_sha^{tree}" 2>/dev/null || true)
-if [ -z "$head_tree" ] || [ "$verified_tree" != "$head_tree" ]; then
+if [ -z "$head_tree" ] || [ ! -f "$stamp_folder/$head_tree" ]; then
   echo "SHIP: npm run verify hasn't passed on the code #$number carries ($head_sha). Check out its head, run verify, push, then ship."
   exit 1
 fi
