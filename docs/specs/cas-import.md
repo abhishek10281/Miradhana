@@ -1,6 +1,6 @@
 # CAS statement import
 
-- Status: Building (PR pending)
+- Status: Shipped (PR #6)
 - Owner agent: finance-brokers
 - Last updated: 2026-12-22
 
@@ -32,8 +32,8 @@ your own copy to save").
 
 ## Screens
 
-- **Settings → Brokers**, "Add a broker": the CAS option (method "Upload a
-  file") with a **Read a CAS statement** button. It stays enabled on the demo.
+- **Settings → Brokers**, "Add a broker": the CAS option ("Read a PDF
+  statement") with a **Read a CAS statement** button. It stays enabled on the demo.
 - **CasUpload** (new, `src/components/settings/CasUpload.tsx`), opened under
   the list like the CSV upload:
   - choose file → "Reading…" → password field (type password, no autofill)

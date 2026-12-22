@@ -236,7 +236,7 @@ export function BrokersSection() {
                 <li key={option.broker}>
                   <span className="broker-meta">
                     <BrokerPills parts={[{ broker: option.broker }]} />
-                    <span className="small mute">{METHOD_WORDS[option.method]}</span>
+                    <span className="small mute">{option.broker === "cas" ? "Read a PDF statement" : METHOD_WORDS[option.method]}</span>
                   </span>
                   <p className="small mute">{option.description}</p>
                   <div className="row-actions">
