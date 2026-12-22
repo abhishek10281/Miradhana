@@ -26,7 +26,7 @@ Follow `CLAUDE.md` first.
   `buildLots`. The whole-corpus withdrawal after FI stays with `finance-budget`.
 
 Later, when outside data is allowed (🔌): NAV history, benchmarks, expense
-ratios, fund overlap, CAS import, more brokers.
+ratios, fund overlap. CAS import and brokers belong to `finance-brokers`.
 
 ## How
 
@@ -36,3 +36,11 @@ ratios, fund overlap, CAS import, more brokers.
 - Keep each figure in one tab: check the other Finance tabs before adding a card or chart.
 - Prefer synced settings over new tables; migration `0008` only if needed.
 - Branch `feat/finance-planning` (named before the agents were split), one pull request.
+
+## How you work
+
+Follow the feature loop in `.claude/skills/feature-loop/SKILL.md`: design
+record first, a failing feature check in `scripts/agents/features/`, build,
+`npm run verify` and fix until it passes (5 rounds at most, then report), then
+open the pull request. `finance` reviews it with the finance checks and merges
+it with `scripts/agents/ship.sh`; fix what it asks.

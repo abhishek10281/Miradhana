@@ -5,8 +5,11 @@ Rules for any Claude session or subagent in this repo. Human contributors: see
 
 ## Non-negotiables
 
-- **Never push to `main` and never merge a pull request.** Work on a branch,
-  open a pull request, and leave merging (which deploys to production) to the owner.
+- **Never push to `main`; merge only through `scripts/agents/ship.sh`.** Work on
+  a branch and open a pull request. The owner's rule (22 Dec 2026): every
+  feature ends with its pull request merged. `ship.sh` squash-merges (which
+  deploys to production) only after `npm run verify` passed on the pull
+  request's exact code and CI is green; never merge any other way.
 - **No AI attribution anywhere**: no `Co-Authored-By: Claude`, no "Generated
   with/by Claude" in commits, merges, pull request text or comments.
   Commit as the owner: `git -c user.name="Abhishek Panicker" -c user.email="abhishek10281@users.noreply.github.com" commit ...`
@@ -73,48 +76,59 @@ Every pull request fills in the template's three records:
 
 ## Harness and loop
 
-Every agent works in the same loop until the gate passes:
+Every feature goes through the same test-and-fix loop before its pull request
+is raised and merged. The steps, with commands, are in
+[.claude/skills/feature-loop/SKILL.md](.claude/skills/feature-loop/SKILL.md):
 
-1. **Plan** the smallest slice that can be checked (one tool, one route).
-2. **Build** it, with tests for the logic.
-3. **Verify**: `npm run verify -- <app port>` runs lint,
-   knip (unused files, exports and dependencies), the unused-CSS check, unit
-   tests, build and a browser smoke test of every page at desktop and phone
-   width (screenshots in `/tmp/verify-<port>/screens`).
-4. **Read the failures, fix, repeat.** Look at the screenshots of what you
-   changed. Stop after 5 rounds on the same failure and report it instead of
-   looping.
-5. **Clean up** what the change left unused, in the same pull request:
-   components, functions, exports, types, styles, tests, docs sections,
-   scripts, dependencies and settings keys that nothing reads any more.
-   Delete them rather than commenting them out or keeping them "just in
-   case" (git keeps the history). knip and `npm run unused:css` fail on most
-   of these; check the rest by searching for the old names.
-6. **Self-review** against this file (names, docs, no secrets, docs updated,
-   nothing left unused), then commit, push the branch and open the pull request.
-7. **Review**: finance sub-agents' pull requests are reviewed by `finance`;
-   fix what it asks, then the owner decides on merging.
+1. **Plan** the smallest slice that can be checked (one tool, one route, one screen).
+2. **Design record**: `docs/specs/<feature>.md` from `docs/specs/TEMPLATE.md`,
+   listed in `docs/README.md` (problem, flow, screens, data model, API, logic,
+   privacy, checks).
+3. **Feature check first**: `scripts/agents/features/<feature>.py` uses the
+   feature as a person would in demo mode and compares the screen with the
+   API. Watch it fail. Money features add their figures to `finance_money.py`.
+4. **Build** it, with unit tests for the logic.
+5. **Verify**: `npm run verify -- <app port>` runs lint, knip, the unused-CSS
+   check, unit tests, the docs check, build, then the smoke test of every page
+   and every feature check at desktop and phone width (screenshots in
+   `/tmp/verify-<port>/screens` and `/features`).
+6. **Read the failures, fix, repeat.** Find the root cause; never skip,
+   loosen or delete a check to get green. Look at the screenshots of what you
+   changed. Stop after 5 rounds on the same failure and report it.
+   `npm run loop -- <port>` runs steps 5 and 6 unattended with Claude Code.
+7. **Clean up and document**: delete what the change left unused (knip and
+   `npm run unused:css` catch most of it; search for the old names); update
+   every doc the change touches (the `docs` agent's table).
+8. **Self-review** against this file, commit, push, open the pull request.
+9. **Review**: `docs` checks the docs; `finance` reviews finance sub-agents'
+   pull requests with the finance checks. Fix what they ask.
+10. **Ship**: `scripts/agents/ship.sh <number>` merges once verify passed on the
+    pull request's code and CI is green (exit 3: CI still running; exit 1:
+    back to step 6).
 
 Guard rails run as Claude Code hooks (`.claude/settings.json`):
-`guard-bash.sh` blocks pushes to `main`, force pushes, merges, history
-rewrites and AI attribution; `lint-changed.sh` lints each file right after it
-is edited so problems come back immediately.
+`guard-bash.sh` blocks pushes to `main`, force pushes, merges other than
+through `ship.sh`, history rewrites and AI attribution; `lint-changed.sh` lints
+each file right after it is edited so problems come back immediately.
 
 ## Module subagents
 
 Each module area has a subagent in `.claude/agents/`, working on its own branch
-with one pull request per change.
+with one pull request per change, in the loop above.
 
 ```
-finance (parent: routes finance work, owns shared finance code, reviews its sub-agents)
-├── finance-budget     budget, spending, net worth, SWP and STP
+finance (parent: routes finance work, owns shared finance code, reviews and merges its sub-agents' pull requests)
 ├── finance-mf         mutual funds, SIPs, plan and insights
 ├── finance-stocks     stocks and the tradebook
-└── finance-kite-sync  pulls the latest records from Kite (read-only) into the database
-platform               self-hosting, modules, data sources, built-in database
+├── finance-budget     budget, spending, net worth, SWP and STP
+├── finance-brokers    broker connections (Zerodha, Groww, Angel One), CAS import, read-only rule; keeps integrations current
+└── finance-kite-sync  pulls the latest records from Kite (read-only) into the database, on request
+docs                   documentation: design records, api, architecture, database, design system; reviews every pull request's docs
+platform               self-hosting, modules, data sources, built-in database, the harness (verify, feature checks, loop, ship, CI)
 ```
 
-Finance sub-agent pull requests are reviewed by `finance` before the owner.
+Finance sub-agent pull requests are reviewed by `finance`, and every pull
+request's docs by `docs`, before `ship.sh` merges them.
 New migrations take the next number after `0009`.
 
 Shared files (`docs/*.md`, `README.md`, `src/lib/store.ts`, `src/lib/syncKeys.ts`,

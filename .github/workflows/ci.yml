@@ -32,6 +32,8 @@ jobs:
         run: npm test
       - name: Database doc matches the migrations
         run: npm run docs:schema -- --check
+      - name: Docs describe every API route and design record
+        run: npm run docs:check
       - name: Build
         run: npm run build
         env:
@@ -83,11 +85,12 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-      - name: Every page at desktop and phone width, with no configuration at all
+      - name: Every page and every feature check at desktop and phone width, with no configuration at all
         run: |
           npx next start -p 3200 > /tmp/app.log 2>&1 &
           sleep 8
           python scripts/agents/smoke.py 3200 /tmp/screens
+          python scripts/agents/feature_checks.py 3200 /tmp/screens/features
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -121,6 +124,8 @@ jobs:
               exit 1
             fi
           fi
+      - name: Feature docs kept current
+        run: npx --yes tsx@4.23.16 scripts/agents/docs-check.ts --changed origin/${{ github.base_ref }}
       - name: API doc kept current
         run: |
           base=origin/${{ github.base_ref }}

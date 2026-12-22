@@ -1,0 +1,37 @@
+# Miradhana documentation
+
+Where everything about Miradhana is written down. Documentation is part of
+every change: a pull request that changes a feature updates its design record
+here, and `npm run docs:check` (in `npm run verify` and CI) fails when the
+docs fall behind the code. The `docs` agent (.claude/agents/docs.md) keeps
+this map and the records current.
+
+## Start here
+
+| Document | What it covers | Kept current by |
+| --- | --- | --- |
+| [README.md](../README.md) | What Miradhana is, how to run it, which modules and data sources to switch on | every user-facing change |
+| [architecture.md](architecture.md) | How the system fits together: sign-in, data flow, modules, brokers, security, delivery, code map (Mermaid diagrams) | changes to routes, migrations, middleware, modules or data sources (CI checks) |
+| [database.md](database.md) | Every table, column and index, generated from `supabase/migrations/` | `npm run docs:schema` (CI checks) |
+| [api.md](api.md) | Every API route with method, request, response and auth, plus a change log | changes under `src/app/api/` (CI checks) |
+| [../DESIGN.md](../DESIGN.md) | The design system: tokens (colour, type, spacing, shape, motion), components, data-visualisation rules | UI changes |
+| [features.md](features.md) | Every feature and its status (shipped, planned, needs outside data) | every feature |
+| [specs/](specs/TEMPLATE.md) | One design record per feature: problem, flow, screens, data model, API, logic, privacy, checks | every feature (see below) |
+| [decisions/](decisions/README.md) | Decisions between real alternatives, with their reasons | when a change picks one way over another |
+| [self-hosting.md](self-hosting.md) | Running your own Miradhana with your own database | platform changes |
+| [projections.md](projections.md) | How Plan's projections are worked out | changes to the simulator |
+| [research.md](research.md) | Ideas still being worked out (decided ones move to features.md) | as ideas come and go |
+| [roadmap.md](roadmap.md) | The longer plan, phase by phase | when a phase starts or ends |
+| [../CONTRIBUTING.md](../CONTRIBUTING.md), [../CLAUDE.md](../CLAUDE.md) | How changes are made, the test-and-fix loop, the agents | process changes |
+
+## Feature design records
+
+Written before the code (step 1 of the loop) from [specs/TEMPLATE.md](specs/TEMPLATE.md),
+and updated in the same pull request as any change to the feature.
+
+| Record | Feature | Owner agent | Status |
+| --- | --- | --- | --- |
+| [specs/brokers.md](specs/brokers.md) | Several brokers, one portfolio, broker pills | finance-brokers | Shipped |
+
+Features shipped before records existed are described in architecture.md and
+features.md; the `docs` agent adds their records as they next change.

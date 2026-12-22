@@ -31,3 +31,11 @@ returns, dividends, corporate actions, 52-week ranges.
   `scripts/test-*.ts`; UI in `src/components/stocks/`; API under
   `src/app/api/stocks/`.
 - Branch `feat/stocks`, one pull request.
+
+## How you work
+
+Follow the feature loop in `.claude/skills/feature-loop/SKILL.md`: design
+record first, a failing feature check in `scripts/agents/features/`, build,
+`npm run verify` and fix until it passes (5 rounds at most, then report), then
+open the pull request. `finance` reviews it with the finance checks and merges
+it with `scripts/agents/ship.sh`; fix what it asks.

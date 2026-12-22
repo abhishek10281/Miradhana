@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 # The one gate every agent loops on until it passes (see CLAUDE.md "Harness and loop").
-# Runs the same checks as CI (lint, unused code and styles, unit tests, build), then a browser smoke test of every page in
-# demo mode (no sign-in, the built-in database with demo data), and prints a short summary of what failed.
+# Runs the same checks as CI (lint, unused code and styles, unit tests, docs, build), then in demo mode (no sign-in,
+# the built-in database with demo data) a browser smoke test of every page and the feature checks
+# (scripts/agents/features/: each feature used the way a person uses it, finance numbers checked against the API).
+# Prints a short summary of what failed. When everything passes it leaves a stamp named after the git tree
+# that passed (.git/verify-passed/<tree>, shared by every worktree) that scripts/agents/ship.sh requires before
+# merging. Stamps are per tree, so verifying one branch never cancels another's.
 #
 # Usage: scripts/agents/verify.sh [app port]   (default 3200)
 # Each agent uses its own port so parallel agents don't collide.
 set -uo pipefail
+# No Python bytecode in the tree: it would change the git tree that the stamp records.
+export PYTHONDONTWRITEBYTECODE=1
 app_port=${1:-3200}
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
@@ -22,6 +28,7 @@ step lint npm run lint
 step knip npm run knip
 step unused-css npm run unused:css
 step unit-tests npm test
+if git rev-parse --verify --quiet origin/main > /dev/null; then step docs npm run docs:check -- --changed origin/main; else step docs npm run docs:check; fi
 step build npm run build
 
 
@@ -32,8 +39,21 @@ if [ ${#failures[@]} -eq 0 ]; then
   app_pid=$!
   sleep 8
   step smoke python3 scripts/agents/smoke.py "$app_port" "$log_folder/screens"
+  step features python3 scripts/agents/feature_checks.py "$app_port" "$log_folder/features"
   # The server runs in its own process group (setsid), so this stops next-server too, not just npx.
   kill -- "-$app_pid" 2>/dev/null
 fi
 
-if [ ${#failures[@]} -eq 0 ]; then echo "VERIFY PASSED"; else echo "VERIFY FAILED: ${failures[*]}"; exit 1; fi
+stamp_folder="$(git rev-parse --git-common-dir)/verify-passed"
+if [ ${#failures[@]} -eq 0 ]; then
+  # The stamp is the tree that passed, so it still matches after the change is committed as it is.
+  scratch_index=$(mktemp -u)
+  passed_tree=$(GIT_INDEX_FILE=$scratch_index git add -A && GIT_INDEX_FILE=$scratch_index git write-tree)
+  rm -f "$scratch_index"
+  [ -f "$stamp_folder" ] && rm -f "$stamp_folder"  # the single-file stamp of the first version
+  mkdir -p "$stamp_folder" && date -u +%FT%TZ > "$stamp_folder/$passed_tree"
+  echo "VERIFY PASSED"
+else
+  echo "VERIFY FAILED: ${failures[*]}"
+  exit 1
+fi

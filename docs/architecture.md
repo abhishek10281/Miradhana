@@ -776,13 +776,18 @@ without code changes.
 
 ```mermaid
 flowchart LR
-  b["branch<br/>feat/ fix/ chore/ …"] --> c["commits<br/>Conventional Commits<br/>(commit-msg hook)"]
+  spec["design record<br/>docs/specs/"] --> fc["feature check<br/>written first"]
+  fc --> b["branch<br/>feat/ fix/ chore/ …"]
+  b --> v{"npm run verify<br/>lint · knip · tests · docs<br/>build · smoke · feature checks"}
+  v -- fails --> fix["read logs and screenshots,<br/>fix (≤ 5 rounds)"]
+  fix --> v
+  v -- passes --> c["commits<br/>Conventional Commits<br/>(commit-msg hook)"]
   c --> p["git push -u origin HEAD<br/>(pre-push blocks main)"]
   p --> pr["pull request into main"]
   pr --> ci["CI<br/>type-check · lint · unused code<br/>unit tests · build · migrations<br/>demo-mode smoke test<br/>commit messages · architecture doc"]
   pr --> pv["Vercel preview deployment"]
   pr --> sa["Strip AI attribution<br/>(cleans PR text and comments)"]
-  ci --> m{"green and<br/>preview checked?"}
+  ci --> m{"scripts/agents/ship.sh<br/>verify stamp matches,<br/>CI green?"}
   pv --> m
   m -- squash and merge --> main[(main)]
   main --> prod["Vercel production"]
@@ -795,13 +800,26 @@ CI jobs (`.github/workflows/ci.yml`), on every pull request:
 
 | Job | Runs |
 | --- | --- |
-| Type-check and build | `npm run lint`, `npm run knip`, `npm test`, `npm run build` |
+| Type-check and build | `npm run lint`, `npm run knip`, `npm test`, `npm run docs:check`, `npm run build` |
 | Database migrations | `npm run db:migrate` twice against a fresh Postgres 16 (second run must apply nothing) |
-| Demo-mode smoke test | build, start with no environment, then `scripts/agents/smoke.py` (Python Playwright) opens every page at desktop and phone width; screenshots are uploaded |
-| Commit messages | Conventional Commits, no AI co-author lines, and this document kept current |
+| Demo-mode smoke test | build, start with no environment, then `scripts/agents/smoke.py` (Python Playwright) opens every page and `scripts/agents/feature_checks.py` runs every feature check, at desktop and phone width; screenshots are uploaded |
+| Commit messages | Conventional Commits, no AI co-author lines, this document kept current, and feature docs kept current (`docs-check.ts --changed`) |
 
 CI also fails a pull request that changes API routes, migrations, the
 middleware, modules or data sources without updating this document.
+
+The loop each agent runs, the agents and who reviews what:
+[.claude/skills/feature-loop/SKILL.md](../.claude/skills/feature-loop/SKILL.md),
+[CLAUDE.md](../CLAUDE.md#module-subagents) and
+[decision 0012](decisions/0012-feature-loop-and-merging.md).
+
+| Harness piece | What it does |
+| --- | --- |
+| `scripts/agents/verify.sh` | the gate: every check below in order; on a pass, stamps the tree it checked |
+| `scripts/agents/feature_checks.py` + `features/*.py` | uses each feature in demo mode at 1440 and 390 px and compares the screen with the API |
+| `scripts/agents/docs-check.ts` | routes in api.md, design records complete and listed, features change with their docs |
+| `scripts/agents/loop.sh` | verify, then Claude Code fixes what failed, repeated (5 rounds at most) |
+| `scripts/agents/ship.sh` | merges a pull request only when the verify stamp matches its code and CI is green |
 
 Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 

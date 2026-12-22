@@ -57,3 +57,11 @@ and the printable monthly report, branch `feat/finance-planning-tools`.
   with inflation and a return assumption; shown in Plan, not as a separate simulator.
 - **Monthly report**: one printable page per month (money in, gains, SIP
   changes, net worth, budget) with a print stylesheet so "Save as PDF" works.
+
+## How you work
+
+Follow the feature loop in `.claude/skills/feature-loop/SKILL.md`: design
+record first, a failing feature check in `scripts/agents/features/`, build,
+`npm run verify` and fix until it passes (5 rounds at most, then report), then
+open the pull request. `finance` reviews it with the finance checks and merges
+it with `scripts/agents/ship.sh`; fix what it asks.

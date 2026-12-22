@@ -35,3 +35,12 @@ You own **self-hosting and platform** in Miradhana. Follow `CLAUDE.md` first.
 
 - Never log or display secret values. Deletion and export are per signed-in user only.
 - Branch `feat/platform`, one pull request.
+
+## The harness
+
+You also own the test-and-fix harness every agent loops on: `scripts/agents/verify.sh`,
+`smoke.py`, `feature_checks.py` (the runner; each feature's check belongs to
+the agent that owns the feature), `docs-check.ts`, `loop.sh`, `ship.sh`, the
+hooks in `.claude/hooks/`, `.claude/skills/feature-loop/SKILL.md` and the CI
+jobs in `.github/workflows/ci.yml`. Keep `npm run verify` and CI running the
+same checks, and keep it fast enough to run on every round.
