@@ -110,7 +110,7 @@ export function FinanceHistory() {
                 <CartesianGrid stroke="var(--hairline)" vertical={false} />
                 <XAxis dataKey="time" tickFormatter={(time) => new Date(time).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} stroke="var(--mute)" tickLine={false} fontSize={12} minTickGap={32} />
                 <YAxis tickFormatter={(value) => inr(value, 0)} stroke="var(--mute)" tickLine={false} axisLine={false} fontSize={12} width={64} domain={["auto", "auto"]} />
-                <Tooltip formatter={(value: number, nameType) => [inrFull(value), nameType === "current" ? "Worth" : "Put in"]} labelFormatter={(time) => fmtDate(String(time))} contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: 10 }} />
+                <Tooltip formatter={(value: number, nameType) => [inrFull(value), nameType === "current" ? "Worth" : "Put in"]} labelFormatter={(time) => fmtDate(String(time))} contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: "var(--radius-sm)" }} />
                 <Area type="monotone" dataKey="current" stroke="var(--d-b)" fill="var(--d-b)" fillOpacity={0.12} strokeWidth={2} />
                 <Area type="monotone" dataKey="invested" stroke="var(--d-invested)" fill="none" strokeDasharray="4 4" strokeWidth={1.5} />
               </AreaChart>
@@ -131,7 +131,7 @@ export function FinanceHistory() {
                   <CartesianGrid stroke="var(--hairline)" vertical={false} />
                   <XAxis dataKey="label" stroke="var(--mute)" tickLine={false} fontSize={12} />
                   <YAxis tickFormatter={(value) => inr(value, 0)} stroke="var(--mute)" tickLine={false} axisLine={false} fontSize={12} width={60} />
-                  <Tooltip formatter={(value: number) => [inrFull(value), "Net put in"]} contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: 10 }} />
+                  <Tooltip formatter={(value: number) => [inrFull(value), "Net put in"]} contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: "var(--radius-sm)" }} />
                   <Bar dataKey="amount" fill="var(--d-b)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
