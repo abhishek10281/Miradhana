@@ -49,8 +49,11 @@ Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual`) 
 | Manual entry and CSV (`manual`) | Paste or upload holdings as CSV in Settings → Your holdings (template included: `type,name,id,category,units,invested,current,sip`), import Console tradebooks, bank and card statements, type in assets and salary slips | A database (the built-in one works) |
 | Kite, own app (`kite`) | Live mutual funds, SIPs, stocks and fund orders from your own free Kite Connect **Personal** app; the API secret is encrypted (AES-256-GCM) before it's stored. Also enables the sync token and Coin SWP/STP ingest | A Kite Connect app with Redirect URL `https://<your-domain>/api/kite/callback`, an encryption key (`MIRADHANA_ENCRYPTION_KEY` or `AUTH_SECRET`) |
 | Kite quick connect (`kite-mcp`) | One click: sign in on Zerodha's page; funds and stocks through Zerodha's hosted Kite MCP service (OAuth with PKCE). No API keys, no SIP list | An encryption key; optional `KITE_MCP_URL` for a self-hosted Kite MCP server |
+| Groww (`groww-mcp`) | Sign in on Groww's own page; stocks through Groww's official MCP server (`mcp.groww.in`). Groww says mutual funds are coming there | A database and an encryption key; optional `GROWW_MCP_URL` |
 
-Miradhana only reads from Kite; it never places orders. Kite ends every session at 6 AM IST, so it's one sign-in a day.
+**Brokers.** Connect as many as you like in **Settings → Brokers**: Zerodha (either Kite source), Groww, and Angel One by uploading the holdings file you download from Angel One (part of `manual`). Miradhana merges them into one portfolio: every fund and stock carries a pill for each broker it sits at, lists filter by broker, and Overview shows a "By broker" split.
+
+Miradhana only reads from brokers; it never places orders. Groww's and Kite's MCP servers can place orders, so every tool call is checked against a list of read tools before it is sent. Kite ends every session at 6 AM IST, so it's one sign-in a day.
 
 ### Infrastructure (all optional)
 
@@ -59,7 +62,7 @@ Miradhana only reads from Kite; it never places orders. Kite ends every session 
 | Keep data on disk | `MIRADHANA_DATA_DIR=.miradhana-data` | Built-in database in memory, reset on restart |
 | Hosted Postgres (Supabase) | `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) + `SUPABASE_SERVICE_ROLE_KEY`, then `DATABASE_URL=... npm run db:migrate` | Built-in database |
 | Google sign-in and invites | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `MIRADHANA_OWNER_EMAILS` (all four) | One local user, no sign-in |
-| Encryption key for Kite secrets | `MIRADHANA_ENCRYPTION_KEY` (`openssl rand -base64 32`) | Derived from `AUTH_SECRET`; with neither, Kite can't be connected |
+| Encryption key for broker secrets | `MIRADHANA_ENCRYPTION_KEY` (`openssl rand -base64 32`) | Derived from `AUTH_SECRET`; with neither, no broker can be connected |
 
 Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead of opening a shared database to anyone, unless you set `MIRADHANA_ALLOW_OPEN=true` (for a private network only).
 

@@ -4,17 +4,19 @@ import type { MfOrder } from "@/lib/sipHistory";
 /**
  * Deciding whether a portfolio fetch is worth saving. Miradhana writes to the
  * database only when something changed since the last saved snapshot:
- * holdings added or removed, units or money invested, or a SIP's amount,
+ * holdings added or removed (at any broker), units or money invested, or a SIP's amount,
  * status or step-up. Market value moves with every price tick, so a
  * value-only change is saved at most once per day (India time), which keeps
  * one point a day for the value-over-time chart. Pure functions, tested in
  * scripts/test-snapshot-changes.ts.
  */
 
-/** One holding as compared between fetches. */
+/** One holding at one broker as compared between fetches (the same fund at two brokers is two of these). */
 export interface ComparableHolding {
   kind: "mf" | "stock";
   id: string;
+  /** the broker it sits at; holdings without one compare as one place */
+  broker?: string;
   units: number;
   invested: number;
   current: number;
@@ -51,7 +53,7 @@ export function comparableSips(sips: Record<string, SipInfo>): ComparableSip[] {
   return Object.entries(sips).map(([fundId, sip]) => ({ fundId, amount: sip.amount, status: sip.status, stepUp: sip.stepUp }));
 }
 
-const holdingKey = (holding: ComparableHolding) => `${holding.kind}:${holding.id}`;
+const holdingKey = (holding: ComparableHolding) => `${holding.kind}:${holding.id}:${holding.broker ?? ""}`;
 const totalValue = (holdings: ComparableHolding[]) => holdings.reduce((sum, holding) => sum + holding.current, 0);
 
 /**

@@ -5,6 +5,7 @@ import { usePortfolio, usePortfolioStore } from "@/lib/portfolio";
 import { useToast } from "@/components/Toast";
 import Link from "next/link";
 import { kiteLoginHref, useMe } from "@/lib/me";
+import { brokerNames } from "@/lib/brokers";
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
@@ -20,14 +21,14 @@ export function DataStatus() {
     const portfolioState = usePortfolioStore.getState();
     if (portfolioState.error) return;
     const data = portfolioState.data;
-    toast({ message: data?.source === "live" ? `Updated from Kite at ${time(data.asOf!)}` : data?.kite === "expired" ? "Kite session ended. Log in with Kite for fresh numbers." : data?.kite === "unavailable" ? "Refreshed from your saved data." : "Refreshed. Connect Kite for live numbers." });
+    toast({ message: data?.source === "live" ? `Updated from ${brokerNames(data.liveBrokers ?? []) || "your brokers"} at ${time(data.asOf!)}` : data?.kite === "expired" ? "Kite session ended. Log in with Kite for fresh numbers." : data?.kite === "unavailable" ? "Refreshed from your saved data." : "Refreshed. Connect Kite for live numbers." });
   };
   if (!portfolio.ready) return <p className="data-status mute small">Loading your portfolio…</p>;
 
   let text: React.ReactNode;
   let tone = "";
   if (portfolio.source === "live") {
-    text = <>Live from Kite · updated {time(portfolio.asOf!)}</>;
+    text = <>Live from {brokerNames(portfolio.liveBrokers) || "your brokers"} · updated {time(portfolio.asOf!)}</>;
     tone = "live";
   } else if (portfolio.kite === "expired") {
     text = (
@@ -57,12 +58,12 @@ export function DataStatus() {
       <i aria-hidden />
       <span>{text}</span>
       {error && <span className="loss"> {error}</span>}
-      <button type="button" className="btn refetch" onClick={refetch} disabled={refreshing} aria-label="Refetch portfolio from Kite">
+      <button type="button" className="btn refetch" onClick={refetch} disabled={refreshing} aria-label="Refetch portfolio from your brokers">
         <svg viewBox="0 0 24 24" aria-hidden className={refreshing ? "spin" : ""}>
           <path d="M20 12a8 8 0 1 1-2.34-5.66" />
           <path d="M20 4v5h-5" />
         </svg>
-        {refreshing ? "Refetching…" : portfolio.kite === "live" || portfolio.source === "live" ? "Refetch from Kite" : "Refetch"}
+        {refreshing ? "Refetching…" : portfolio.source === "live" ? `Refetch from ${portfolio.liveBrokers.length === 1 ? brokerNames(portfolio.liveBrokers) : "brokers"}` : "Refetch"}
       </button>
     </p>
   );
@@ -81,7 +82,8 @@ export function EmptyPortfolio() {
       <p className="mute">
         Miradhana projects your mutual funds, SIPs and stocks forward from what you&apos;ve put in. Plug in a data source to start:
         {sources.includes("manual") && " paste or upload your holdings as CSV,"}
-        {kite && " connect Kite (read-only, it never places orders),"} or switch on demo data to look around.
+        {kite && " connect Kite (read-only, it never places orders),"}
+        {sources.includes("groww-mcp") && " connect Groww (read-only too),"} or switch on demo data to look around.
       </p>
       <Link href="/settings#data-sources" className="btn primary">
         Open data sources

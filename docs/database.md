@@ -11,6 +11,7 @@ and every query is filtered to the signed-in person (`requireUser()`). See `docs
 - [`app_state`](#app_state)
 - [`app_state_history`](#app_state_history)
 - [`audit_log`](#audit_log)
+- [`broker_connections`](#broker_connections)
 - [`budget_extras`](#budget_extras)
 - [`budget_item_amounts`](#budget_item_amounts)
 - [`budget_items`](#budget_items)
@@ -25,6 +26,7 @@ and every query is filtered to the signed-in person (`requireUser()`). See `docs
 - [`kite_mcp_clients`](#kite_mcp_clients)
 - [`kite_mcp_connections`](#kite_mcp_connections)
 - [`kite_sync_tokens`](#kite_sync_tokens)
+- [`mcp_oauth_clients`](#mcp_oauth_clients)
 - [`members`](#members)
 - [`mf_orders`](#mf_orders)
 - [`mf_plan_transactions`](#mf_plan_transactions)
@@ -77,6 +79,31 @@ Indexes:
 
 - `audit_log_actor_at` on (actor, at desc), from 0005_platform.sql
 - `audit_log_at` on (at desc), from 0005_platform.sql
+
+### broker_connections
+
+Created in `0010_brokers.sql`.
+
+| Column | Type | Details | Note | Added in |
+| --- | --- | --- | --- | --- |
+| `user_id` | text | not null |  | 0010_brokers |
+| `id` | text | not null | the connection, for now the broker id ('groww', 'angelone') | 0010_brokers |
+| `broker` | text | not null | groww \| angelone \| cas \| ... | 0010_brokers |
+| `method` | text | not null check (method in ('mcp-oauth', 'api-key', 'upload')) |  | 0010_brokers |
+| `server_url` | text |  | the MCP server, for mcp-oauth | 0010_brokers |
+| `client_id` | text |  | the OAuth client the token was issued to (to refresh it) | 0010_brokers |
+| `access_token_enc` | text |  | encrypted by the app | 0010_brokers |
+| `refresh_token_enc` | text |  | encrypted by the app | 0010_brokers |
+| `token_expires_at` | timestamptz |  |  | 0010_brokers |
+| `account_id` | text |  | the broker's id for the account, when it says | 0010_brokers |
+| `account_name` | text |  |  | 0010_brokers |
+| `status` | text | not null default 'connected' | connected \| expired \| error \| no-holdings-tool | 0010_brokers |
+| `status_detail` | text |  | one short line for Settings, never a secret | 0010_brokers |
+| `connected_at` | timestamptz | not null default now() |  | 0010_brokers |
+| `last_synced_at` | timestamptz |  | last read that returned holdings | 0010_brokers |
+| `updated_at` | timestamptz | not null default now() |  | 0010_brokers |
+
+Constraints: `primary key (user_id, id)`.
 
 ### budget_extras
 
@@ -234,6 +261,7 @@ Created in `0001_finance_history.sql`.
 | `invested` | numeric | not null default 0 |  | 0001_finance_history |
 | `current` | numeric | not null default 0 |  | 0001_finance_history |
 | `extra` | jsonb |  | avg/last price, folio, exchange, day change | 0001_finance_history |
+| `broker` | text |  |  | 0010_brokers |
 
 Constraints: `primary key (snapshot_id, kind, instrument_id)`.
 
@@ -253,6 +281,7 @@ Created in `0001_finance_history.sql`.
 | `type` | text | not null check (type in ('opening', 'invest', 'withdraw', 'exit')) |  | 0001_finance_history |
 | `amount` | numeric | not null | positive = put in, negative = taken out | 0001_finance_history |
 | `units_delta` | numeric |  |  | 0001_finance_history |
+| `broker` | text |  |  | 0010_brokers |
 
 Indexes:
 
@@ -310,6 +339,19 @@ Created in `0007_kite_sync_tokens.sql`.
 | `token_hint` | text | not null | last 4 characters, to tell tokens apart | 0007_kite_sync_tokens |
 | `created_at` | timestamptz | not null default now() |  | 0007_kite_sync_tokens |
 | `last_used_at` | timestamptz |  |  | 0007_kite_sync_tokens |
+
+### mcp_oauth_clients
+
+Created in `0010_brokers.sql`.
+
+| Column | Type | Details | Note | Added in |
+| --- | --- | --- | --- | --- |
+| `server_url` | text | not null | the MCP server's URL | 0010_brokers |
+| `redirect_uri` | text | not null |  | 0010_brokers |
+| `client_id` | text | not null |  | 0010_brokers |
+| `created_at` | timestamptz | not null default now() |  | 0010_brokers |
+
+Constraints: `primary key (server_url, redirect_uri)`.
 
 ### members
 
@@ -587,3 +629,13 @@ Withdrawal and transfer plans for mutual funds (SWP and STP), and the redemption
 - New table `mf_plans` (15 columns)
 - New table `mf_plan_transactions` (13 columns)
 - New index `mf_plan_transactions_user_date` on `mf_plan_transactions`
+
+### 0010_brokers.sql
+
+Brokers: one consolidated portfolio from several brokers (Zerodha, Groww, Angel One, ...), each holding tagged with the broker it sits at.
+
+- New table `broker_connections` (16 columns)
+- New table `mcp_oauth_clients` (4 columns)
+- New column `holding_snapshots.broker` (text)
+- New column `investments.broker` (text)
+- Function `ingest_snapshot`

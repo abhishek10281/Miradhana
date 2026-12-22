@@ -13,6 +13,7 @@ import { MorningCard } from "@/components/overview/MorningCard";
 import { WeeklyReview } from "@/components/overview/WeeklyReview";
 import { PortfolioHero } from "@/components/overview/PortfolioHero";
 import { StocksSummary } from "@/components/overview/StocksSummary";
+import { ByBrokerCard } from "@/components/overview/ByBrokerCard";
 import { NetWorth } from "@/components/finance/NetWorth";
 import { Holdings } from "@/components/finance/Holdings";
 import { BudgetCard } from "@/components/finance/budget/BudgetCard";
@@ -20,7 +21,7 @@ import { PageSkeleton } from "@/components/ui";
 
 const greeting = (hour: number) => (hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
 
-/** Overview: today's card, where the money stands (projections live in Plan), net worth, every fund, stocks, the budget and the weekly review. */
+/** Overview: today's card, where the money stands (projections live in Plan), net worth, the split by broker, every fund, stocks, the budget and the weekly review. */
 export default function Overview() {
   const ok = useHydrated();
   const portfolio = usePortfolio();
@@ -61,6 +62,7 @@ export default function Overview() {
         <>
           <PortfolioHero planHref={planHref} />
           <NetWorth />
+          <ByBrokerCard />
           <Holdings />
           <StocksSummary stocksHref={stocksHref} />
         </>

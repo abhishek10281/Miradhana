@@ -2,9 +2,10 @@
  * Audit log: which events are recorded and how they read in Settings ->
  * Activity. Pure; writing and reading the table lives in `auditDb.ts`.
  */
+import { brokerDefinition, isBrokerId } from "./brokers";
 
-/** Every event Miradhana records. Matches the check constraint in migration 0007. */
-export const AUDIT_ACTIONS = ["sign_in", "kite_connected", "kite_disconnected", "member_invited", "member_removed", "data_exported", "account_deleted"] as const;
+/** Every event Miradhana records. Matches the check constraint on audit_log (migration 0005, widened in 0010). */
+export const AUDIT_ACTIONS = ["sign_in", "kite_connected", "kite_disconnected", "member_invited", "member_removed", "data_exported", "account_deleted", "broker_connected", "broker_disconnected"] as const;
 
 /** One kind of recorded event. */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -42,6 +43,8 @@ export function cleanAuditDetail(detail: Record<string, unknown> | undefined): R
 }
 
 const KITE_ROUTE: Record<string, string> = { app: "own Kite app", mcp: "quick connect" };
+/** A broker's name for an audit target such as `groww`. */
+const brokerName = (target: string | null) => (target && isBrokerId(target) ? brokerDefinition(target).label : (target ?? "a broker"));
 
 /** A short sentence for one entry, e.g. "Connected Kite (quick connect)". */
 export function describeAudit(entry: Pick<AuditEntry, "action" | "target" | "detail">): string {
@@ -61,6 +64,10 @@ export function describeAudit(entry: Pick<AuditEntry, "action" | "target" | "det
       return `Exported data (${entry.detail?.format ?? "json"})`;
     case "account_deleted":
       return typeof entry.detail?.rows === "number" ? `Deleted an account (${entry.detail.rows} rows removed)` : "Deleted an account";
+    case "broker_connected":
+      return entry.detail?.method === "upload" ? `Uploaded holdings from ${brokerName(entry.target)}` : `Connected ${brokerName(entry.target)}`;
+    case "broker_disconnected":
+      return `Disconnected ${brokerName(entry.target)}`;
   }
 }
 

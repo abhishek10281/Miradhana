@@ -34,6 +34,11 @@ ok(snapshotChanges(saved, unchanged, [{ fundId: "INF1", amount: 5000, status: "a
 ok(snapshotChanges(saved, unchanged, [{ fundId: "INF1", amount: 7000, status: "active", stepUp: false }], sameDay).join() === "SIP changed INF1", "SIP amount changed: write");
 ok(snapshotChanges(saved, unchanged, [{ fundId: "INF1", amount: 5000, status: "paused", stepUp: false }], sameDay).join() === "SIP changed INF1", "SIP paused: write");
 ok(snapshotChanges(saved, unchanged, [], sameDay).join() === "SIP gone INF1", "SIP cancelled: write");
+const atTwo = [{ ...unchanged[0], broker: "zerodha" }, { ...unchanged[0], broker: "groww", units: 10, invested: 1000, current: 1200 }];
+const savedAtTwo = { ...saved, holdings: atTwo };
+ok(snapshotChanges(savedAtTwo, atTwo.map((holding) => ({ ...holding })), null, sameDay).length === 0, "same fund at two brokers, nothing changed: no write");
+ok(snapshotChanges(savedAtTwo, [atTwo[0]], null, sameDay).join() === "holding gone INF1", "the fund sold at one of two brokers: write");
+ok(snapshotChanges(savedAtTwo, [atTwo[0], { ...atTwo[1], broker: "angelone" }], null, sameDay).join() === "new holding INF1,holding gone INF1", "moved from one broker to another: write");
 ok(indiaDay("2026-12-15T19:00:00Z") === "2026-12-16", "indiaDay: after 18:30 UTC is the next day in India");
 
 const order = (key: string, status: string, amount: number): MfOrder => ({ order_key: key, source: "kite", fund_id: "INF1", fund: "Fund", transaction_type: "BUY", is_sip: true, status, amount, units: amount / 100, nav: 100, traded_on: "2026-12-10" });

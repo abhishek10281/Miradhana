@@ -45,6 +45,21 @@ Logic lives in `src/lib/insights.ts` (pure, unit-tested) and
 | GET | `/api/kite/login?next=/` and `/api/kite/callback` | daily login with your own app |
 | POST | `/api/kite/logout` | end today's session |
 
+## Brokers
+
+Every route answers for the signed-in person only. Miradhana only calls a broker's read tools (holdings, positions, profile); order, GTT, alert and transfer tools are refused before anything is sent (`assertReadOnlyCall` in `src/lib/brokerMcp.ts`).
+
+| Method | Path | Does |
+| --- | --- | --- |
+| GET | `/api/brokers` | Settings → Brokers: `connections` (Zerodha quick connect and own app, Groww, Angel One uploads, manual entry), each with status, account, last sync and holdings in today's portfolio; `options`, the brokers this install can add; `demo: true` on a demo-only install, where made-up connections are listed and nothing can connect |
+| DELETE | `/api/brokers?id=` | disconnect one connection (`zerodha-mcp`, `zerodha-app`, `groww`, `angelone`, `manual`) and forget its tokens. Its holdings leave today's portfolio; earlier snapshots keep them. Answers the same as GET |
+| POST | `/api/brokers/sync` | "Sync now": body `{ id? }` reads one connection, or every one that can be read. Saves the consolidated portfolio when something changed. Answers `{ live, saved, liveBrokers, connections }` |
+| POST | `/api/brokers/upload` | brokers that connect by file (Angel One): body `{ broker, csv }`, the broker's holdings export or Miradhana's template, at most 1 MB. Replaces that broker's holdings; other brokers' stay. Answers `{ saved, stocks, problems }`; `400` when nothing could be read, `409` before migration 0010 |
+| GET | `/api/brokers/<broker>/login?next=/settings` | sign in to a broker's MCP server (Groww): OAuth 2.1 with PKCE and dynamic client registration; state and verifier wait in encrypted, httpOnly cookies for 10 minutes. `404` for brokers that don't sign in this way or whose data source is off |
+| GET | `/api/brokers/<broker>/callback` | the broker sends the person back here: checks the state, swaps the code for a token, saves it encrypted (`broker_connections`), reads holdings once, and returns to `next` with `?broker=connected` (or `state-mismatch`, `cancelled`, `failed`) |
+
+`GET /api/portfolio` and `POST /api/portfolio/ingest` now return one consolidated portfolio: each fund and stock carries `brokers`, one `{ broker, units, invested, current }` part per broker it sits at. `GET /api/finance/history` adds `broker` to each money in/out row.
+
 ## Portfolio and finance
 
 | Method | Path | Returns |
@@ -111,6 +126,7 @@ this file). Earlier routes are described in the sections above.
 
 | Date | Pull request | Change |
 | --- | --- | --- |
+| 2026-12-22 | — | Brokers: added `GET`/`DELETE /api/brokers`, `POST /api/brokers/sync`, `POST /api/brokers/upload`, `GET /api/brokers/<broker>/login` and `/callback`. `/api/portfolio` and `/api/portfolio/ingest` return holdings with `brokers` parts; `/api/finance/history` adds `broker` to money in/out rows. |
 | 2026-12-18 | — | Miradhana 0.1, ported from the finance and stocks parts of an earlier app. Added `POST /api/portfolio/import` (holdings CSV); `/api/me` returns `modules`, `dataSources`, `access` and `storage` instead of `menu`; module and data-source gating; goal, to-do, health and therapy routes not carried over. |
 
 ### Example

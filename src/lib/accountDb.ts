@@ -74,8 +74,9 @@ export async function latestHoldings(email: string): Promise<(HoldingRow & { tak
   if (!client) return [];
   const { data: snapshot } = await client.from("snapshots").select("id, taken_at").eq("user_id", email).order("taken_at", { ascending: false }).limit(1).maybeSingle();
   if (!snapshot) return [];
-  const { data } = await client.from("holding_snapshots").select("kind, instrument_id, name, category, units, invested, current").eq("snapshot_id", snapshot.id);
-  return ((data ?? []) as HoldingRow[]).map((holding) => ({ ...holding, taken_at: String(snapshot.taken_at) })).sort((first, second) => Number(second.current) - Number(first.current));
+  // "*" so the broker column (migration 0010) comes along where it exists; one row per holding and broker.
+  const { data } = await client.from("holding_snapshots").select("*").eq("snapshot_id", snapshot.id);
+  return ((data ?? []) as HoldingRow[]).map(({ kind, instrument_id, name, category, units, invested, current, broker }) => ({ kind, instrument_id, name, category, units, invested, current, broker: broker ?? null, taken_at: String(snapshot.taken_at) })).sort((first, second) => Number(second.current) - Number(first.current));
 }
 
 /** The money in/out log, oldest first, for history.csv. */

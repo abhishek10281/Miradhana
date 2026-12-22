@@ -7,9 +7,11 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Too
 import { fmtDate, fmtMonth, inr, inrFull } from "@/lib/format";
 import { useSyncStatus } from "@/components/StateSync";
 import { Stat } from "@/components/ui";
+import { BrokerPills } from "@/components/brokers/BrokerPills";
+import { isBrokerId } from "@/lib/brokers";
 
 type Snap = { id: string; taken_at: string; mf_invested: number; mf_current: number; stocks_invested: number; stocks_current: number };
-type Inv = { at: string; kind: "mf" | "stock"; instrument_id: string; name: string; type: "opening" | "invest" | "withdraw" | "exit"; amount: number };
+type Inv = { at: string; kind: "mf" | "stock"; instrument_id: string; name: string; type: "opening" | "invest" | "withdraw" | "exit"; amount: number; broker: string | null };
 type SipEv = { at: string; fund_id: string; fund: string | null; event: string; old_amount: number | null; new_amount: number | null };
 type Data = { configured: boolean; error?: string; snapshots?: Snap[]; investments?: Inv[]; sipEvents?: SipEv[] };
 
@@ -175,10 +177,16 @@ export function FinanceHistory() {
               </thead>
               <tbody>
                 {changes.map((change) => (
-                  <tr key={`${change.at}-${change.kind}-${change.instrument_id}`}>
+                  <tr key={`${change.at}-${change.kind}-${change.instrument_id}-${change.broker ?? ""}`}>
                     <td className="nowrap">{fmtDate(change.at)}</td>
                     <td>
                       {change.name} <span className="small mute">· {change.kind === "mf" ? "Fund" : "Stock"}</span>
+                      {isBrokerId(change.broker) && (
+                        <>
+                          {" "}
+                          <BrokerPills parts={[{ broker: change.broker }]} />
+                        </>
+                      )}
                     </td>
                     <td className="mute">{change.type === "invest" ? "Put in" : change.type === "withdraw" ? "Taken out" : "Exited"}</td>
                     <td className="num" style={{ color: Number(change.amount) >= 0 ? "var(--gain)" : "var(--loss)" }}>

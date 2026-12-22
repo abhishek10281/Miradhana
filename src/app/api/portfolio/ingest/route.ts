@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { mapFunds, mapStocks } from "@/lib/kite";
 import { parseIngest } from "@/lib/kiteSync";
 import { SYNC_TOKEN_TABLE, syncTokenUser } from "@/lib/kiteSyncAuth";
-import { categoryOverrides, maybeSnapshot } from "@/lib/portfolioDb";
+import { categoryOverrides } from "@/lib/portfolioDb";
+import { saveConsolidated } from "@/lib/brokerSync";
 import { markTokenUsed } from "@/lib/personalTokens";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,8 @@ const MAX_BODY_BYTES = 1_000_000;
  * units, money invested, or the value on a new day). No session: the person's
  * Kite sync token goes in the `Authorization: Bearer` header (never the URL).
  * Body: `{ fundHoldings: [...], stockHoldings: [...] }` exactly as Kite returns
- * them. Answers `{ saved, reasons }`; `saved: false` means nothing changed and
+ * them. They replace the Zerodha holdings; other brokers' holdings stay.
+ * Answers `{ saved, reasons }`; `saved: false` means nothing changed and
  * nothing was written.
  */
 export async function POST(request: NextRequest) {
@@ -39,7 +41,7 @@ export async function POST(request: NextRequest) {
     const funds = mapFunds(parsed.fundHoldings, await categoryOverrides(email));
     const stocks = mapStocks(parsed.stockHoldings);
     // No SIP list here (Kite MCP doesn't give one), so SIPs aren't compared or changed.
-    const result = await maybeSnapshot(email, new Date(), funds, stocks, null);
+    const result = await saveConsolidated(email, { reads: [{ broker: "zerodha", funds, stocks }], sips: null });
     if (result.saved) await markTokenUsed(SYNC_TOKEN_TABLE, email);
     return NextResponse.json({ saved: result.saved, reasons: result.reasons, funds: funds.length, stocks: stocks.length });
   } catch {

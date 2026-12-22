@@ -1,0 +1,370 @@
+/**
+ * Brokers: where each holding sits, and one consolidated portfolio across
+ * them. Every fund and stock carries one part per broker it is held at
+ * (`BrokerPart`), so the same scheme at Zerodha and Groww is two rows in the
+ * database and one row on screen whose totals add both, with a pill for each.
+ *
+ * A sync reads some brokers fresh. `consolidate` replaces those brokers'
+ * holdings and keeps the last saved holdings of every other broker that is
+ * still connected (and of manual entry), so a broker that was slow or signed
+ * out never looks sold. Pure and shared by the server and the browser.
+ * Tested in scripts/test-brokers.ts.
+ */
+import type { DataSourceKey } from "./dataSources";
+import type { StockHolding } from "./portfolioData";
+import type { BrokerPart, Holding } from "./types";
+
+/** A broker, or another place holdings come from (a CAS statement, manual entry, the demo). */
+export type BrokerId = "zerodha" | "groww" | "angelone" | "cas" | "manual" | "demo";
+
+/** How a connection is made: sign-in on the broker's MCP server (OAuth), the person's own API key, or a file they upload. */
+export type ConnectMethod = "mcp-oauth" | "api-key" | "upload";
+
+/** One broker in the registry: how it connects and which data source must be on for it. */
+export interface BrokerDefinition {
+  id: BrokerId;
+  label: string;
+  /** the pill's dot and the By-broker bar: a CSS colour variable, AA on both themes (the label always goes with it) */
+  color: string;
+  /** how a connection is made; null where nothing is connected (manual entry, the demo) */
+  method: ConnectMethod | null;
+  /** the data sources that offer it (any one on is enough) */
+  dataSources: readonly DataSourceKey[];
+  /** registered so holdings can carry it, but it can't be connected yet */
+  planned: boolean;
+  /** one line for Settings → Brokers */
+  description: string;
+}
+
+/** Every broker, in the order Settings and the filters list them. */
+export const BROKERS: readonly BrokerDefinition[] = [
+  {
+    id: "zerodha",
+    color: "var(--b-zerodha)",
+    label: "Zerodha",
+    method: "mcp-oauth",
+    dataSources: ["kite-mcp", "kite"],
+    planned: false,
+    description: "Sign in on Zerodha's Kite page: funds and stocks through Kite MCP. Your own Kite app (Kite settings) adds SIPs.",
+  },
+  {
+    id: "groww",
+    color: "var(--b-groww)",
+    label: "Groww",
+    method: "mcp-oauth",
+    dataSources: ["groww-mcp"],
+    planned: false,
+    description: "Sign in on Groww's page: stocks through Groww's official MCP server. Mutual funds once Groww adds them there.",
+  },
+  {
+    id: "angelone",
+    color: "var(--b-angelone)",
+    label: "Angel One",
+    method: "upload",
+    dataSources: ["manual"],
+    planned: false,
+    description: "Upload the holdings CSV you download from Angel One. A live connection is planned.",
+  },
+  {
+    id: "cas",
+    color: "var(--b-cas)",
+    label: "CAS",
+    method: "upload",
+    dataSources: ["manual"],
+    planned: true,
+    description: "Consolidated account statement from CAMS or KFintech (planned).",
+  },
+  { id: "manual", label: "Manual", color: "var(--b-manual)", method: null, dataSources: ["manual"], planned: false, description: "Holdings typed in or imported as CSV in Your holdings." },
+  { id: "demo", label: "Demo", color: "var(--b-demo)", method: null, dataSources: ["demo"], planned: false, description: "Made-up holdings." },
+];
+
+const MANUAL = BROKERS.find((broker) => broker.id === "manual")!;
+const BROKER_IDS = new Set<string>(BROKERS.map((broker) => broker.id));
+
+/** True for a known broker id. */
+export const isBrokerId = (value: unknown): value is BrokerId => typeof value === "string" && BROKER_IDS.has(value);
+
+/** A broker id from stored data; anything unknown counts as manual entry. */
+export const asBrokerId = (value: unknown): BrokerId => (isBrokerId(value) ? value : "manual");
+
+/** The registry entry for a broker. */
+export const brokerDefinition = (id: BrokerId): BrokerDefinition => BROKERS.find((broker) => broker.id === id) ?? MANUAL;
+
+/** The broker a holding saved before brokers were tracked belongs to, from its snapshot's source. */
+export const brokerForSource = (source: string | null | undefined): BrokerId => (source === "kite" ? "zerodha" : source === "demo" ? "demo" : "manual");
+
+/** Brokers named in words, in registry order: "Zerodha", "Zerodha and Groww", "Zerodha, Groww and Angel One". */
+export function brokerNames(ids: readonly BrokerId[]): string {
+  const labels = [...new Set(ids)].sort((left, right) => byRegistryOrder(left, right)).map((id) => brokerDefinition(id).label);
+  return labels.length < 2 ? (labels[0] ?? "") : `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+}
+
+/** Sort brokers in registry order. */
+const byRegistryOrder = (left: BrokerId, right: BrokerId) => BROKERS.findIndex((broker) => broker.id === left) - BROKERS.findIndex((broker) => broker.id === right);
+
+// ---- holdings tagged with brokers ----
+
+const unitsOf = (holding: Holding | StockHolding) => ("units" in holding ? holding.units : holding.quantity);
+
+/** A holding's broker parts; a holding without any is all at `fallback`. */
+export function brokerParts(holding: Holding | StockHolding, fallback: BrokerId = "manual"): BrokerPart[] {
+  if (holding.brokers?.length) return holding.brokers;
+  return [{ broker: fallback, units: unitsOf(holding), invested: holding.invested, current: holding.current }];
+}
+
+/** Tag every holding from one broker with that broker (one part each). */
+export function tagWithBroker<Item extends Holding | StockHolding>(holdings: Item[], broker: BrokerId): Item[] {
+  return holdings.map((holding) => ({ ...holding, brokers: [{ broker, units: unitsOf(holding), invested: holding.invested, current: holding.current }] }));
+}
+
+/** Parts for the same broker added together, in registry order. */
+function addParts(parts: BrokerPart[]): BrokerPart[] {
+  const byBroker = new Map<BrokerId, BrokerPart>();
+  for (const part of parts) {
+    const existing = byBroker.get(part.broker);
+    byBroker.set(part.broker, existing ? { broker: part.broker, units: existing.units + part.units, invested: existing.invested + part.invested, current: existing.current + part.current } : { ...part });
+  }
+  return [...byBroker.values()].sort((left, right) => byRegistryOrder(left.broker, right.broker));
+}
+
+const totals = (parts: BrokerPart[]) => parts.reduce((sum, part) => ({ units: sum.units + part.units, invested: sum.invested + part.invested, current: sum.current + part.current }), { units: 0, invested: 0, current: 0 });
+
+/**
+ * Funds held at several brokers become one fund per scheme: units, money put
+ * in and worth today add up, every broker keeps its part, the average NAV is
+ * worked out again and the latest NAV is the first one known.
+ */
+export function mergeFunds(funds: Holding[], fallback: BrokerId = "manual"): Holding[] {
+  const merged = new Map<string, Holding>();
+  for (const fund of funds) {
+    const existing = merged.get(fund.id);
+    const parts = addParts([...(existing?.brokers ?? []), ...brokerParts(fund, fallback)]);
+    const sum = totals(parts);
+    merged.set(fund.id, {
+      ...(existing ?? fund),
+      folio: existing?.folio || fund.folio,
+      lastNav: existing?.lastNav || fund.lastNav,
+      units: sum.units,
+      invested: sum.invested,
+      current: sum.current,
+      avgNav: sum.units ? sum.invested / sum.units : (existing ?? fund).avgNav,
+      brokers: parts,
+    });
+  }
+  return [...merged.values()];
+}
+
+/** Stocks held at several brokers become one per symbol, the same way as {@link mergeFunds}. */
+export function mergeStocks(stocks: StockHolding[], fallback: BrokerId = "manual"): StockHolding[] {
+  const merged = new Map<string, StockHolding>();
+  for (const stock of stocks) {
+    const existing = merged.get(stock.symbol);
+    const parts = addParts([...(existing?.brokers ?? []), ...brokerParts(stock, fallback)]);
+    const sum = totals(parts);
+    merged.set(stock.symbol, {
+      ...(existing ?? stock),
+      isin: existing?.isin || stock.isin,
+      lastPrice: existing?.lastPrice || stock.lastPrice,
+      quantity: sum.units,
+      invested: sum.invested,
+      current: sum.current,
+      avgPrice: sum.units ? sum.invested / sum.units : (existing ?? stock).avgPrice,
+      brokers: parts,
+    });
+  }
+  return [...merged.values()];
+}
+
+/** One broker's share of a fund: its units, money put in and worth only, or null when the fund isn't held there. */
+function fundAtBroker(fund: Holding, broker: BrokerId, fallback: BrokerId = "manual"): Holding | null {
+  const part = brokerParts(fund, fallback).find((candidate) => candidate.broker === broker);
+  if (!part) return null;
+  return { ...fund, units: part.units, invested: part.invested, current: part.current, avgNav: part.units ? part.invested / part.units : fund.avgNav, brokers: [part] };
+}
+
+/** One broker's share of a stock, or null when it isn't held there. */
+function stockAtBroker(stock: StockHolding, broker: BrokerId, fallback: BrokerId = "manual"): StockHolding | null {
+  const part = brokerParts(stock, fallback).find((candidate) => candidate.broker === broker);
+  if (!part) return null;
+  return { ...stock, quantity: part.units, invested: part.invested, current: part.current, avgPrice: part.units ? part.invested / part.units : stock.avgPrice, brokers: [part] };
+}
+
+/** Keep only what sits at one broker (each holding cut down to that broker's part); `all` keeps everything. */
+export function filterByBroker<Item extends Holding | StockHolding>(holdings: Item[], broker: BrokerId | "all"): Item[] {
+  if (broker === "all") return holdings;
+  return holdings
+    .map((holding) => ("units" in holding ? fundAtBroker(holding, broker) : stockAtBroker(holding as StockHolding, broker)) as Item | null)
+    .filter((holding): holding is Item => holding !== null);
+}
+
+/** The broker a filter shows: the one picked while it still holds something, otherwise all. */
+export const chosenBroker = (value: BrokerId | "all", held: readonly BrokerId[]): BrokerId | "all" => (value !== "all" && held.includes(value) ? value : "all");
+
+/** The brokers that hold anything, in registry order. */
+export function brokersHeld(holdings: (Holding | StockHolding)[]): BrokerId[] {
+  const found = new Set<BrokerId>();
+  for (const holding of holdings) for (const part of brokerParts(holding)) found.add(part.broker);
+  return [...found].sort(byRegistryOrder);
+}
+
+/** Value today, money put in, holdings and share of the total per broker, largest first. */
+export interface BrokerShare {
+  broker: BrokerId;
+  label: string;
+  current: number;
+  invested: number;
+  holdings: number;
+  /** share of the worth of everything, 0–100 */
+  share: number;
+}
+
+/** How the portfolio splits across brokers by value today (Overview → By broker). */
+export function brokerSplit(holdings: (Holding | StockHolding)[]): BrokerShare[] {
+  const byBroker = new Map<BrokerId, BrokerShare>();
+  for (const holding of holdings) {
+    for (const part of brokerParts(holding)) {
+      const existing = byBroker.get(part.broker) ?? { broker: part.broker, label: brokerDefinition(part.broker).label, current: 0, invested: 0, holdings: 0, share: 0 };
+      existing.current += part.current;
+      existing.invested += part.invested;
+      existing.holdings += 1;
+      byBroker.set(part.broker, existing);
+    }
+  }
+  const total = [...byBroker.values()].reduce((sum, share) => sum + share.current, 0);
+  return [...byBroker.values()].map((share) => ({ ...share, share: total ? (share.current / total) * 100 : 0 })).sort((left, right) => right.current - left.current || byRegistryOrder(left.broker, right.broker));
+}
+
+// ---- consolidating a sync ----
+
+/** What one broker returned on a sync: all its holdings (each tagged with it by the caller or here). */
+export interface BrokerRead {
+  broker: BrokerId;
+  funds: Holding[];
+  stocks: StockHolding[];
+}
+
+/**
+ * The portfolio after a sync: brokers read now replace their holdings, the
+ * last saved holdings of brokers in `keep` that weren't read stay as they
+ * were, and anything else (a disconnected broker, the demo) drops out.
+ * Two reads from the same broker add up.
+ */
+export function consolidate(saved: { funds: Holding[]; stocks: StockHolding[] }, reads: BrokerRead[], keep: Iterable<BrokerId>): { funds: Holding[]; stocks: StockHolding[] } {
+  const readBrokers = new Set(reads.map((read) => read.broker));
+  const kept = [...new Set(keep)].filter((broker) => !readBrokers.has(broker));
+  const keptFunds = kept.flatMap((broker) => saved.funds.map((fund) => fundAtBroker(fund, broker)).filter((fund): fund is Holding => fund !== null));
+  const keptStocks = kept.flatMap((broker) => saved.stocks.map((stock) => stockAtBroker(stock, broker)).filter((stock): stock is StockHolding => stock !== null));
+  return {
+    funds: mergeFunds([...keptFunds, ...reads.flatMap((read) => tagWithBroker(read.funds, read.broker))]),
+    stocks: mergeStocks([...keptStocks, ...reads.flatMap((read) => tagWithBroker(read.stocks, read.broker))]),
+  };
+}
+
+/** The `source` a consolidated snapshot is saved with: `kite` for Zerodha alone, `manual` for manual entry alone, otherwise `brokers`. */
+export function snapshotSource(reads: BrokerRead[]): "kite" | "manual" | "brokers" {
+  const brokers = new Set(reads.map((read) => read.broker));
+  if (brokers.size === 1 && brokers.has("zerodha")) return "kite";
+  if (brokers.size === 1 && brokers.has("manual")) return "manual";
+  return "brokers";
+}
+
+/** One row per holding and broker, as `ingest_snapshot` stores them. */
+export function snapshotRows<Row extends { units: number; invested: number; current: number }>(holding: Holding | StockHolding, row: Row, fallback: BrokerId): (Row & { broker: BrokerId })[] {
+  return brokerParts(holding, fallback).map((part) => ({ ...row, units: part.units, invested: part.invested, current: part.current, broker: part.broker }));
+}
+
+// ---- connections, as Settings → Brokers lists them ----
+
+/** Where a connection stands. `uploaded`: holdings from a file; `demo`: a made-up connection. */
+export type ConnectionStatus = "connected" | "expired" | "error" | "no-holdings-tool" | "uploaded" | "demo";
+
+/** One connection as `GET /api/brokers` returns it. */
+export interface BrokerConnectionView {
+  /** `zerodha-mcp`, `zerodha-app`, `groww`, `angelone`, `manual` or `demo-<broker>` */
+  id: string;
+  broker: BrokerId;
+  /** how it's connected, in words: "Kite quick connect", "Groww MCP", "CSV upload"… */
+  via: string;
+  status: ConnectionStatus;
+  /** one line under the status, when there is something to say */
+  detail: string | null;
+  /** the broker's account id and name, when known */
+  account: string | null;
+  lastSyncedAt: string | null;
+  /** holdings and their worth in the current portfolio */
+  holdings: number;
+  value: number;
+  canSync: boolean;
+  canDisconnect: boolean;
+}
+
+/** Words for a connection's status pill. */
+export const STATUS_LABEL: Record<ConnectionStatus, string> = {
+  connected: "Connected",
+  expired: "Sign in again",
+  error: "Didn't answer",
+  "no-holdings-tool": "No holdings yet",
+  uploaded: "From a file",
+  demo: "Demo",
+};
+
+/**
+ * Whether a token-based connection can be read now: connected while its token
+ * is there and not past its expiry (no expiry: until the broker refuses it),
+ * expired otherwise. A saved error or missing-tool status stays until the next read.
+ */
+export function tokenStatus(connection: { hasToken: boolean; expiresAt: string | null; saved: string | null }, now: Date): ConnectionStatus {
+  if (!connection.hasToken) return "expired";
+  if (connection.expiresAt && new Date(connection.expiresAt).getTime() <= now.getTime()) return "expired";
+  if (connection.saved === "error" || connection.saved === "no-holdings-tool") return connection.saved;
+  return "connected";
+}
+
+/** True when the install has the demo on and no source a real broker could come from. */
+export const demoOnly = (sources: readonly DataSourceKey[]) => sources.includes("demo") && !sources.some((source) => source !== "demo");
+
+/** A broker that can be added in Settings, and whether the button works on this install. */
+export interface AddOption {
+  broker: BrokerId;
+  label: string;
+  method: ConnectMethod;
+  description: string;
+  disabled: boolean;
+}
+
+/**
+ * The brokers someone can add: those whose data source is on. On a demo-only
+ * install (the public demo) every broker is listed with its button disabled,
+ * to show what a real install offers.
+ */
+export function addOptions(sources: readonly DataSourceKey[]): AddOption[] {
+  const demo = demoOnly(sources);
+  return BROKERS.filter((broker) => broker.method && !broker.planned && (demo || broker.dataSources.some((source) => sources.includes(source)))).map((broker) => ({
+    broker: broker.id,
+    label: broker.label,
+    method: broker.method!,
+    description: broker.description,
+    disabled: demo,
+  }));
+}
+
+/** Made-up connections for the demo: one per broker the demo portfolio holds, from its holdings. */
+export function demoConnections(split: BrokerShare[], asOf: string | null): BrokerConnectionView[] {
+  const via: Partial<Record<BrokerId, string>> = { zerodha: "Kite quick connect", groww: "Groww MCP", angelone: "CSV upload" };
+  return split
+    .filter((share) => share.broker !== "manual" && share.broker !== "demo")
+    .sort((left, right) => byRegistryOrder(left.broker, right.broker))
+    .map((share) => ({
+      id: `demo-${share.broker}`,
+      broker: share.broker,
+      via: via[share.broker] ?? "Demo",
+      status: "demo" as const,
+      detail: "Made-up connection with made-up holdings.",
+      account: null,
+      lastSyncedAt: asOf,
+      holdings: share.holdings,
+      value: share.current,
+      canSync: false,
+      canDisconnect: false,
+    }));
+}

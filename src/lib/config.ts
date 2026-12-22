@@ -50,3 +50,6 @@ export function accessMode(): AccessMode {
   if (storageMode() === "supabase" && process.env.MIRADHANA_ALLOW_OPEN !== "true") return "locked";
   return "open";
 }
+
+/** Groww's MCP server: `GROWW_MCP_URL`, or Groww's hosted one. */
+export const growwMcpUrl = () => (process.env.GROWW_MCP_URL?.trim() || "https://mcp.groww.in/mcp").replace(/\/$/, "");

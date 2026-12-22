@@ -19,6 +19,7 @@ Diagrams are [Mermaid](https://mermaid.js.org); GitHub renders them inline.
 - [4g. Platform: migrations, setup check, audit log, errors, account data](#4g-platform-migrations-setup-check-audit-log-errors-account-data)
 - [4i. Monthly budget](#4i-monthly-budget)
 - [4j. Fund NAV data from mfapi.in](#4j-fund-nav-data-from-mfapiin)
+- [4k. Brokers: one portfolio from several](#4k-brokers-one-portfolio-from-several)
 - [5. Settings sync](#5-settings-sync)
 - [6. Data model](#6-data-model)
 - [7. Security](#7-security)
@@ -35,7 +36,7 @@ flowchart LR
   subgraph next["Next.js 15 (App Router) · Vercel or any Node host"]
     mw["middleware.ts<br/>access mode + module / data-source gate"]
     pages["Pages (one per enabled module)<br/>Overview · Plan · Insights · Budget · Tax · Stocks · History<br/>Settings · Setup (owners)"]
-    api["API routes<br/>/api/me · /api/portfolio(/import, /ingest) · /api/state · /api/members<br/>/api/kite/* · /api/kite-mcp/*<br/>/api/finance/* · /api/budget/* · /api/stocks/*<br/>/api/setup · /api/account · /api/audit · /api/errors"]
+    api["API routes<br/>/api/me · /api/portfolio(/import, /ingest) · /api/state · /api/members<br/>/api/kite/* · /api/kite-mcp/* · /api/brokers/*<br/>/api/finance/* · /api/budget/* · /api/stocks/*<br/>/api/setup · /api/account · /api/audit · /api/errors"]
     embedded[("Built-in Postgres<br/>PGlite, in memory or MIRADHANA_DATA_DIR<br/>(when Supabase isn't set)")]
   end
 
@@ -292,8 +293,8 @@ picks the ones on for the install (default: all). Each person can also hide
 modules from their own menu (`hiddenModules`, a synced setting); hiding is
 cosmetic, the install's choice is enforced.
 
-**Data sources.** `src/lib/dataSources.ts` lists `demo`, `manual`, `kite` and
-`kite-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default `demo,manual`).
+**Data sources.** `src/lib/dataSources.ts` lists `demo`, `manual`, `kite`,
+`kite-mcp` and `groww-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default `demo,manual`).
 
 ```mermaid
 sequenceDiagram
@@ -621,6 +622,50 @@ sequenceDiagram
 - **Down or blocked**: the route answers 200 with `available: false`, the row
   says so, and nothing else on the page depends on it.
 
+
+## 4k. Brokers: one portfolio from several
+
+`src/lib/brokers.ts` is the broker registry: Zerodha and Groww connect by
+signing in on the broker's MCP server (`mcp-oauth`), Angel One by uploading
+its holdings file (`upload`); `cas`, `manual` and `demo` are places holdings
+come from. Each saved holding names its broker (`holding_snapshots.broker`,
+migration 0010), so the same fund at two brokers is two rows of one snapshot
+and one row on screen whose `brokers` parts add up.
+
+A sync (`src/lib/brokerSync.ts`) reads the brokers it can, and `consolidate`
+replaces only those brokers' holdings, keeping the last saved holdings of
+every other broker still connected. A broker that is slow or signed out never
+looks sold. Snapshots are saved only when something changed, as before.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant S as Settings → Brokers
+  participant L as /api/brokers/groww/login
+  participant G as Groww MCP (mcp.groww.in)
+  participant C as /api/brokers/groww/callback
+  participant D as Database
+  U->>S: Connect Groww
+  S->>L: GET
+  L->>G: discover OAuth metadata, register client (once)
+  L-->>U: redirect to Groww's sign-in (PKCE, state cookie)
+  U->>G: signs in on Groww's page
+  G-->>C: redirect with code and state
+  C->>G: swap code for token
+  C->>D: save token encrypted (broker_connections)
+  C->>G: tools/list, then read tools only (holdings)
+  C->>D: consolidated snapshot when something changed
+  C-->>U: back to Settings, ?broker=connected
+```
+
+**Read-only.** `src/lib/mcpClient.ts` speaks MCP over streamable HTTP for any
+broker and calls `assertReadOnlyCall` before every `tools/call`: the tool must
+be on `READ_ONLY_TOOLS`, its `mode` allowed, and no name or argument may name
+an action (order, GTT, alert, transfer and so on). Tools marked destructive
+are skipped. Both Kite MCP and Groww MCP offer order tools; Miradhana never
+calls them.
+
 ## 5. Settings sync
 
 ```mermaid
@@ -654,7 +699,9 @@ erDiagram
   kite_mcp_connections { text user_id PK  text access_token_enc  timestamptz token_expires_at  text kite_user_id }
   kite_sync_tokens { text user_id PK  text token_hash UK  text token_hint  timestamptz last_used_at }
   snapshots { uuid id PK  text user_id  timestamptz taken_at  numeric mf_invested  numeric mf_current  numeric stocks_invested  numeric stocks_current }
-  holding_snapshots { uuid snapshot_id FK  text kind  text instrument_id  numeric units  numeric invested  numeric current  jsonb extra }
+  holding_snapshots { uuid snapshot_id FK  text kind  text instrument_id  text broker  numeric units  numeric invested  numeric current  jsonb extra }
+  broker_connections { text user_id PK  text id PK  text broker  text method  text server_url  text access_token_enc  text refresh_token_enc  timestamptz token_expires_at  text status  timestamptz last_synced_at }
+  mcp_oauth_clients { text server_url PK  text redirect_uri PK  text client_id }
   investments { bigint id PK  text user_id  uuid snapshot_id FK  timestamptz at  text instrument_id  text type  numeric amount }
   sips { text user_id PK  text fund_id PK  numeric amount  text status  bool step_up }
   sip_events { bigint id PK  text user_id  timestamptz at  text fund_id  text event  numeric old_amount  numeric new_amount }
@@ -773,6 +820,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/lib/kiteMcp.ts`, `src/lib/kiteMcpStore.ts` | Kite MCP OAuth + MCP client, stored quick-connect tokens |
 | `src/app/api/portfolio` | live fetch, snapshots, fallback to saved data |
 | `src/app/api/kite/*`, `src/app/api/kite-mcp/*` | the two Kite sign-in routes |
+| `src/lib/brokers.ts`, `brokerMcp.ts`, `mcpClient.ts`, `brokerStore.ts`, `brokerSync.ts`, `instruments.ts`, `src/app/api/brokers/*`, `src/components/brokers/`, `src/components/settings/BrokersSection.tsx`, `BrokerUpload.tsx`, `src/components/overview/ByBrokerCard.tsx` | brokers ([4k](#4k-brokers-one-portfolio-from-several)): registry, read-only MCP rule, generic MCP OAuth client, stored connections, consolidated sync, broker pills, filter and By-broker card |
 | `src/lib/sim.ts`, `src/lib/simDefaults.ts` | SIP projection (monthly compounding) with Plan's step-ups and Fine-tune returns, used by the FI year and saved plans |
 | `src/lib/sipPlan.ts`, `src/lib/goalSimulator.ts`, `src/components/finance/SipPlanner.tsx` (with `PlanSnapshot`, `GoalReverse` for "What SIP do I need?", `GoalReach` for "Can my SIP get me there?", `PlanSimulationChart`, `PlanReturnChoice`, `PlanGoalFields`, `PlanYearsTable`, `PlanRoadAhead`, `SavedPlans`, `SipStepUps`); method in [projections.md](projections.md) | Plan: monthly SIP from the saved SIPs (never saved here), one yearly step-up with per-fund overrides, changes and single months; the month the money put in reaches the target, and (`whenWorthReaches`) the month its worth does at the return set in Plan (`effectiveReturns` in `src/lib/sim.ts`: one rate, 10% by default, or rates by fund type), added monthly (`growWithReturns`); `requiredSip`, `requiredReturn`, `simulateNeed` and `simulateReach` give each answer with the chart lines it comes from; `planYears` for the table by year and `planSips` + `firstCrossings` for the road ahead (`PlanRoadAhead.tsx`) |
 | `src/lib/planning.ts`, `src/app/api/finance/lots`, `src/components/finance/SipCalendar.tsx`, `SellCheck.tsx` | mutual fund planning: SIP calendar, purchase lots with ELSS lock-in and exit load |

@@ -30,6 +30,7 @@
   --d-stocks: #8a4f7d;
   --d-cost: #a8741a;
   --heat-0: #ebe4d8;
+  --b-zerodha: #b9531c; --b-groww: #17796a; --b-angelone: #3563c9; --b-cas: #8a4f7d; --b-manual: #6f685e; --b-demo: #9a8f7c;
   --radius: 16px;
   --radius-sm: 10px;
   --serif: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
@@ -51,6 +52,7 @@
   --accent: #a9b4f2; --accent-ink: #141a3d; --accent-soft: #23284a; --on-soft: #dde2ff;
   --gain: #7ccfa6; --loss: #f0907a; --warn: #e6b45e; --warn-soft: #3a2d12; --bad: #f7867a;
   --d-a: #a3abb8; --d-b: #a9b4f2; --d-invested: #6b655c; --d-equity: #6fc79f; --d-debt: #8fb0e3; --d-gold: #e0b25c; --d-stocks: #d49ac6; --d-cost: #e0b25c;
+  --b-zerodha: #f0a06b; --b-groww: #5fcfb4; --b-angelone: #93b2f5; --b-cas: #d49ac6; --b-manual: #a39d93; --b-demo: #857d6f;
   --heat-0: #232328;
 }
 @media (prefers-color-scheme: dark) {
@@ -61,6 +63,7 @@
     --accent: #a9b4f2; --accent-ink: #141a3d; --accent-soft: #23284a; --on-soft: #dde2ff;
     --gain: #7ccfa6; --loss: #f0907a; --warn: #e6b45e; --warn-soft: #3a2d12; --bad: #f7867a;
     --d-a: #a3abb8; --d-b: #a9b4f2; --d-invested: #6b655c; --d-equity: #6fc79f; --d-debt: #8fb0e3; --d-gold: #e0b25c; --d-stocks: #d49ac6; --d-cost: #e0b25c;
+    --b-zerodha: #f0a06b; --b-groww: #5fcfb4; --b-angelone: #93b2f5; --b-cas: #d49ac6; --b-manual: #a39d93; --b-demo: #857d6f;
     --heat-0: #232328;
   }
 }
@@ -803,3 +806,31 @@ tr.subrow td { background: var(--surface-2); }
 .plug-list li > div { display: grid; gap: 2px; min-width: 0; }
 .plug-list li.off > div { opacity: .6; }
 .plug-switch { display: inline-flex; align-items: center; gap: 8px; flex: none; cursor: pointer; }
+
+/* Brokers: a pill per broker on every holding, the broker filter, Overview's By broker and Settings → Brokers.
+   The dot carries the broker's colour; the label always says which broker, so colour is never the only cue. */
+.broker-zerodha { --broker: var(--b-zerodha); }
+.broker-groww { --broker: var(--b-groww); }
+.broker-angelone { --broker: var(--b-angelone); }
+.broker-cas { --broker: var(--b-cas); }
+.broker-manual { --broker: var(--b-manual); }
+.broker-demo { --broker: var(--b-demo); }
+.broker-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+.broker-pill { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 7px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--surface); color: var(--ink-2); font-size: var(--t-xs); font-weight: 500; line-height: 1.6; white-space: nowrap; }
+.broker-pill::before, .broker-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--broker, var(--mute)); flex: none; }
+.broker-chip { display: inline-flex; align-items: center; gap: 6px; }
+.broker-chip.all::before { display: none; }
+.broker-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.broker-filter > span { font-size: var(--t-xs); font-weight: 500; color: var(--mute); }
+.broker-split-row { grid-template-columns: minmax(96px, 128px) minmax(0, 1fr) minmax(120px, auto); }
+.broker-split-row .track > i { background: var(--broker, var(--mute)); }
+.broker-list li { align-items: flex-start; }
+.broker-list .broker-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.broker-add { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); margin: 0; padding: 0; list-style: none; }
+.broker-add li { display: grid; gap: 8px; align-content: space-between; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); }
+.broker-add li p { margin: 0; }
+.broker-upload { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+@media (max-width: 720px) {
+  .broker-split-row { grid-template-columns: minmax(84px, 104px) minmax(0, 1fr) auto; }
+  .broker-list li { flex-direction: column; align-items: stretch; gap: 10px; }
+}
