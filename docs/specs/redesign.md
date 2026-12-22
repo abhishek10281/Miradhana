@@ -1,6 +1,6 @@
 # Redesign: ask box, two themes, profit and loss colours
 
-- Status: Building
+- Status: Shipped (PR #8)
 - Owner agent: platform
 - Last updated: 2026-12-22
 

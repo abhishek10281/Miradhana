@@ -33,7 +33,7 @@ and updated in the same pull request as any change to the feature.
 | --- | --- | --- | --- |
 | [specs/brokers.md](specs/brokers.md) | Several brokers, one portfolio, broker pills | finance-brokers | Shipped |
 | [specs/cas-import.md](specs/cas-import.md) | CAS statement import: read in the browser, only fund rows leave it | finance-brokers | Shipped |
-| [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Building |
+| [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |
 
 Features shipped before records existed are described in architecture.md and
 features.md; the `docs` agent adds their records as they next change.
