@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/apiAuth";
 import { dbConfigured } from "@/lib/db";
 import { encryptionConfigured } from "@/lib/crypto";
 import { enabledDataSources } from "@/lib/config";
-import { addOptions, demoOnly, type BrokerId } from "@/lib/brokers";
+import { connectorCatalog, demoOnly, type BrokerId } from "@/lib/brokers";
 import { brokerConnections, removeConnection } from "@/lib/brokerStore";
 import { connectionViews, saveConsolidated } from "@/lib/brokerSync";
 import { deleteSession } from "@/lib/kite";
@@ -13,13 +13,13 @@ import { recordAudit } from "@/lib/auditDb";
 
 export const dynamic = "force-dynamic";
 
-/** Settings → Brokers in one answer: the person's connections, the brokers they can add on this install, and whether it's the demo. */
+/** Settings → Brokers in one answer: the person's connections, every connector with its state on this install, and whether it's the demo. */
 async function brokersAnswer(email: string) {
   const sources = enabledDataSources();
   const { connections, needsMigration } = await connectionViews(email);
   return {
     connections,
-    options: addOptions(sources),
+    connectors: connectorCatalog(sources, connections.map((connection) => connection.id)),
     demo: demoOnly(sources),
     needsMigration: needsMigration ? "0010_brokers.sql" : null,
     ready: { database: dbConfigured(), encryption: encryptionConfigured() },
@@ -30,8 +30,9 @@ async function brokersAnswer(email: string) {
  * GET /api/brokers: the signed-in person's broker connections (Zerodha's quick
  * connect and own app, MCP brokers such as Groww, uploads such as Angel One,
  * manual entry), each with its status, account, last sync and holdings in the
- * current portfolio; the brokers they can add (`options`); `demo` on a
- * demo-only install, where made-up connections are listed instead.
+ * current portfolio; every connector (`connectors`) with whether this install
+ * switches it on and whether it's connected; `demo` on a demo-only install,
+ * where made-up connections are listed instead.
  */
 export async function GET() {
   const user = await requireUser();

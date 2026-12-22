@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { brokerDefinition, isBrokerId, STATUS_LABEL, type AddOption, type BrokerConnectionView, type BrokerId, type ConnectionStatus } from "@/lib/brokers";
+import { brokerDefinition, isBrokerId, STATUS_LABEL, type BrokerConnectionView, type BrokerId, type ConnectionStatus, type Connector } from "@/lib/brokers";
 import { inr } from "@/lib/format";
 import { useMe } from "@/lib/me";
 import { usePortfolioStore } from "@/lib/portfolio";
@@ -14,7 +14,7 @@ import { CasUpload } from "./CasUpload";
 /** `GET /api/brokers`, as this section reads it. */
 interface BrokersAnswer {
   connections: BrokerConnectionView[];
-  options: AddOption[];
+  connectors: Connector[];
   demo: boolean;
   needsMigration: string | null;
   ready: { database: boolean; encryption: boolean };
@@ -32,15 +32,15 @@ const SIGN_IN_MESSAGES: Record<string, { text: (label: string) => string; bad?: 
 
 const STATUS_TONE: Record<ConnectionStatus, string> = { connected: "ok", uploaded: "ok", expired: "warn", "no-holdings-tool": "warn", error: "bad", demo: "" };
 
-const METHOD_WORDS: Record<AddOption["method"], string> = { "mcp-oauth": "Sign in on the broker's page", "api-key": "Your own API key", upload: "Upload a CSV" };
+const METHOD_WORDS: Record<Connector["method"], string> = { "mcp-oauth": "Sign in on the broker's page", "api-key": "Your own API keys", upload: "Upload a file" };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /** Where "Connect" or "Sign in again" goes for a broker that signs in on its own page; null when it connects another way. */
 function signInHref(broker: BrokerId, connectionId: string | null, kiteMcpOn: boolean): string | null {
-  const next = encodeURIComponent("/settings");
+  const next = encodeURIComponent("/settings/brokers");
   if (broker === "zerodha") {
-    if (connectionId === "zerodha-app" || !kiteMcpOn) return "/settings#kite";
+    if (connectionId === "zerodha-app" || !kiteMcpOn) return "#kite";
     return `/api/kite-mcp/login?next=${next}`;
   }
   if (brokerDefinition(broker).method === "mcp-oauth") return `/api/brokers/${broker}/login?next=${next}`;
@@ -200,7 +200,7 @@ export function BrokersSection() {
           ))}
         </ul>
       ) : (
-        <p className="mute" style={{ margin: 0 }}>No brokers connected yet. Add one below; you can connect several and see them as one portfolio.</p>
+        <p className="mute" style={{ margin: 0 }}>No brokers connected yet. Pick one below; you can connect several and see them as one portfolio.</p>
       )}
       {syncable.length > 1 && (
         <div className="row-actions">
@@ -218,48 +218,53 @@ export function BrokersSection() {
       {uploading === "cas" && <CasUpload demo={data.demo} onSaved={afterChange} onCancel={() => setUploading(null)} />}
       {uploading && uploading !== "cas" && <BrokerUpload broker={uploading} onSaved={afterChange} onCancel={() => setUploading(null)} />}
 
-      {data.options.length > 0 && (
-        <>
-          <h3 className="small" style={{ margin: "8px 0 0" }}>
-            Add a broker
-          </h3>
-          {setupMissing && !data.demo && (
-            <p className="small mute" style={{ margin: 0 }}>
-              Connecting brokers needs {[!data.ready.database && "a database", !data.ready.encryption && "an encryption key (MIRADHANA_ENCRYPTION_KEY)"].filter(Boolean).join(" and ")} on the server.
-            </p>
-          )}
-          <ul className="broker-add">
-            {data.options.map((option) => {
-              const href = option.method === "mcp-oauth" ? signInHref(option.broker, null, kiteMcpOn) : null;
-              const off = option.disabled || (setupMissing && option.method !== "upload") || Boolean(data.needsMigration && option.broker !== "zerodha");
-              return (
-                <li key={option.broker}>
-                  <span className="broker-meta">
-                    <BrokerPills parts={[{ broker: option.broker }]} />
-                    <span className="small mute">{option.broker === "cas" ? "Read a PDF statement" : METHOD_WORDS[option.method]}</span>
-                  </span>
-                  <p className="small mute">{option.description}</p>
-                  <div className="row-actions">
-                    {option.method === "upload" ? (
-                      <button type="button" className="btn" disabled={off} onClick={() => setUploading(option.broker)}>
-                        {option.broker === "cas" ? "Read a CAS statement" : `Upload ${option.label} holdings`}
-                      </button>
-                    ) : off || !href ? (
-                      <button type="button" className="btn primary" disabled>
-                        Connect {option.label}
-                      </button>
-                    ) : (
-                      <a className="btn primary" href={href}>
-                        Connect {option.label}
-                      </a>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+      <h3 id="connectors-h" className="small" style={{ margin: "8px 0 0" }}>
+        All connectors
+      </h3>
+      {setupMissing && !data.demo && (
+        <p className="small mute" style={{ margin: 0 }}>
+          Connecting brokers needs {[!data.ready.database && "a database", !data.ready.encryption && "an encryption key (MIRADHANA_ENCRYPTION_KEY)"].filter(Boolean).join(" and ")} on the server.
+        </p>
       )}
+      <ul className="connector-list" aria-labelledby="connectors-h">
+        {data.connectors.map((connector) => {
+          const href = connector.id === "zerodha-app" ? "#kite" : connector.method === "mcp-oauth" ? signInHref(connector.broker, null, kiteMcpOn) : null;
+          const blocked = connector.disabled || !connector.on || (setupMissing && connector.method !== "upload") || Boolean(data.needsMigration && connector.broker !== "zerodha");
+          const state = !connector.on ? { label: "Off on this install", tone: "warn" } : connector.connected ? { label: "Connected", tone: "ok" } : { label: "Not connected", tone: "" };
+          return (
+            <li key={connector.id} className={connector.on ? undefined : "off"}>
+              <span className="broker-meta">
+                <BrokerPills parts={[{ broker: connector.broker }]} />
+                <span className={`pill ${state.tone}`}>{state.label}</span>
+              </span>
+              <strong className="connector-name">{connector.label}</strong>
+              <span className="small">{connector.reads}</span>
+              <span className="small mute">{METHOD_WORDS[connector.method]}</span>
+              {!connector.on ? (
+                <p className="small mute">
+                  {data.demo ? "On your own copy, add" : "Add"} <code>{connector.dataSource}</code> to <code>MIRADHANA_DATA_SOURCES</code> to switch it on.
+                </p>
+              ) : connector.connected ? null : (
+                <div className="row-actions">
+                  {connector.method === "upload" ? (
+                    <button type="button" className="btn" disabled={blocked} onClick={() => setUploading(connector.broker)}>
+                      {connector.broker === "cas" ? "Read a CAS statement" : `Upload ${brokerDefinition(connector.broker).label} holdings`}
+                    </button>
+                  ) : blocked || !href ? (
+                    <button type="button" className="btn primary" disabled>
+                      Connect
+                    </button>
+                  ) : (
+                    <a className="btn primary" href={href}>
+                      {connector.id === "zerodha-app" ? "Enter your app keys" : `Connect ${brokerDefinition(connector.broker).label}`}
+                    </a>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
       <p className="small mute" style={{ margin: 0 }}>
         Miradhana only reads holdings, positions and your profile; it can&apos;t place, change or cancel orders at any broker. Sign-in tokens are kept encrypted in your database.
       </p>

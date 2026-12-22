@@ -12,7 +12,7 @@ it sits at, without ever being able to trade.
 
 ## User flow
 
-1. Settings → Brokers → Add a broker: Zerodha (Kite quick connect or own app),
+1. Settings → Brokers → All connectors: Zerodha (Kite quick connect or own app),
    Groww (sign in on Groww's page), or Angel One (upload its holdings CSV).
 2. Miradhana reads the holdings once, read-only, and saves a snapshot when
    something changed.
@@ -25,7 +25,8 @@ it sits at, without ever being able to trade.
 
 - **Settings → Brokers**: one row per connection (broker pill, how it
   connects, status pill, holdings · value · last synced, Sync now, Disconnect),
-  then "Add a broker" with one card per broker this install allows. Demo-only
+  then "All connectors" with one card per connector, on or off on this install
+  (its own page since [brokers-settings.md](brokers-settings.md)). Demo-only
   installs list made-up connections and the Connect buttons are off.
 - **Broker pills** (`BrokerPills`): a coloured dot and the broker's name, one
   per broker, fully round; hover shows that broker's units and worth.

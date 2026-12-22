@@ -884,9 +884,14 @@ tr.subrow td { background: var(--surface-2); }
 .broker-split-row .track > i { background: var(--broker, var(--mute)); }
 .broker-list li { align-items: flex-start; }
 .broker-list .broker-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.broker-add { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); margin: 0; padding: 0; list-style: none; }
-.broker-add li { display: grid; gap: 8px; align-content: space-between; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); }
-.broker-add li p { margin: 0; }
+.connector-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); margin: 0; padding: 0; list-style: none; }
+.connector-list li { display: grid; gap: 6px; align-content: start; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); }
+.connector-list li.off { background: transparent; border-style: dashed; }
+.connector-list li p { margin: 0; }
+.connector-list .row-actions { margin-top: 4px; }
+.connector-name { font-size: var(--t-md); font-weight: 500; }
+.settings-tabs { margin: -8px 0 16px; }
+.settings-tabs .chip { display: inline-flex; align-items: center; text-decoration: none; }
 .broker-upload { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .cas-preview { display: grid; gap: 8px; }
 .cas-preview td { vertical-align: top; }

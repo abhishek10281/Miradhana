@@ -84,7 +84,7 @@ export function KiteConnect({ compact = false }: { compact?: boolean }) {
               {everUsed ? "Log in with Kite" : "Connect Kite"}
             </a>
           )}
-          <Link className="btn ghost" href="/settings#kite">
+          <Link className="btn ghost" href="/settings/brokers#kite">
             Kite settings
           </Link>
         </div>

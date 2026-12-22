@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
-  const saved = request.cookies.get("kite_next")?.value ?? "/settings";
-  const next = /^\/(?!\/)[\w\-/]*$/.test(saved) ? saved : "/settings";
+  const saved = request.cookies.get("kite_next")?.value ?? "/settings/brokers";
+  const next = /^\/(?!\/)[\w\-/]*$/.test(saved) ? saved : "/settings/brokers";
   const back = (query: string) => {
     const response = NextResponse.redirect(`${origin}${next}?kite=${query}`);
     response.cookies.delete({ name: "kite_state", path: "/api/kite" });

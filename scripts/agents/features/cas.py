@@ -16,11 +16,11 @@ SECRETS = {"PAN": FAKE_PAN, "name": FAKE_NAME, "e-mail": FAKE_EMAIL, "phone": FA
 
 async def check(run: FeatureRun) -> None:
     """Settings → Brokers → Read a CAS statement, end to end in demo mode."""
-    page_answer = await run.page.request.get(f"{run.base_url}/settings")
+    page_answer = await run.page.request.get(f"{run.base_url}/settings/brokers")
     policy = page_answer.headers.get("content-security-policy", "")
     for rule in ("connect-src 'self'", "form-action 'self'", "object-src 'none'", "frame-ancestors 'none'"):
         if rule not in policy:
-            run.problem(f"/settings has no `{rule}` in its Content-Security-Policy (got {policy!r})")
+            run.problem(f"/settings/brokers has no `{rule}` in its Content-Security-Policy (got {policy!r})")
 
     leaks: list[str] = []
 
@@ -40,8 +40,12 @@ async def check(run: FeatureRun) -> None:
     demo = bool(brokers and brokers.get("demo"))
     run.page.on("request", watch)
     try:
-        await run.open("/settings")
+        await run.open("/settings/brokers")
         button = run.page.get_by_role("button", name="Read a CAS statement")
+        try:
+            await button.first.wait_for(timeout=10000)
+        except Exception:  # noqa: BLE001 - reported below as a missing button
+            pass
         if not await button.count():
             run.problem("Settings → Brokers has no 'Read a CAS statement' button")
             return

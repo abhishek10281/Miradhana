@@ -13,7 +13,7 @@ import sys
 
 from playwright.async_api import async_playwright
 
-PAGES = ["/", "/plan", "/insights", "/budget", "/tax", "/stocks", "/history", "/settings", "/setup"]
+PAGES = ["/", "/plan", "/insights", "/budget", "/tax", "/stocks", "/history", "/settings", "/settings/brokers", "/setup"]
 WIDTHS = {"desktop": 1440, "phone": 390}
 
 
