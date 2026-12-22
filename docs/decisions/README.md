@@ -24,3 +24,5 @@ required, 0010 makes those optional.
 | [0010](0010-plug-and-play.md) | Plug and play: modules, data sources and a built-in database | Accepted |
 | [0011](0011-brokers.md) | Several brokers, one portfolio, read-only | Accepted |
 | [0012](0012-feature-loop-and-merging.md) | A test-and-fix loop for every feature; agents merge through ship.sh | Accepted |
+| [0013](0013-ask-tool-calling.md) | Ask Miradhana: an in-app chat that calls read-only tools | Proposed |
+| [0014](0014-voice-on-device.md) | Voice questions: speech becomes text on the device | Proposed |
