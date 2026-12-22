@@ -199,7 +199,7 @@ function NavHistory({ scheme, onChange }: { scheme: FundScheme; onChange: () => 
                 <CartesianGrid stroke="var(--hairline)" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(date: string) => parseISO(date).toLocaleDateString("en-IN", { month: "short", year: "2-digit" })} stroke="var(--mute)" tickLine={false} fontSize={12} minTickGap={40} />
                 <YAxis tickFormatter={(value: number) => `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`} stroke="var(--mute)" tickLine={false} axisLine={false} fontSize={12} width={60} domain={["auto", "auto"]} />
-                <Tooltip formatter={(value: number) => [`₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`, "NAV"]} labelFormatter={(date) => day(String(date))} contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: 10 }} />
+                <Tooltip formatter={(value: number) => [`₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`, "NAV"]} labelFormatter={(date) => day(String(date))} contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: "var(--radius-sm)" }} />
                 <Area type="monotone" dataKey="nav" stroke="var(--d-b)" fill="var(--d-b)" fillOpacity={0.1} strokeWidth={1.5} dot={false} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>

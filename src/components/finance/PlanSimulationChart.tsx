@@ -14,9 +14,9 @@ const monthLabel = (monthsAhead: number, long = false) => monthDate(monthsAhead)
 
 /** How each kind of line is drawn. */
 const LINE_STYLE: Record<SimulationLine["role"], { stroke: string; width: number; dash?: string }> = {
-  main: { stroke: "var(--accent)", width: 2.5 },
+  main: { stroke: "var(--strong)", width: 2.5 },
   compare: { stroke: "var(--mute)", width: 2 },
-  needed: { stroke: "var(--accent)", width: 1.25, dash: "2 3" },
+  needed: { stroke: "var(--strong)", width: 1.25, dash: "2 3" },
   putIn: { stroke: "var(--d-invested)", width: 2, dash: "6 4" },
 };
 
@@ -187,7 +187,7 @@ export function PlanSimulationChart({
               {showGap && gap && gapValue != null && (
                 <ReferenceDot x={targetMonth} y={gapValue} r={4} fill="var(--loss)" stroke="var(--surface)" label={{ value: `${inrCompact(-gap.amount)} short`, fill: "var(--loss)", fontSize: 12, position: targetMonth > horizon * 0.6 ? "left" : "right" }} />
               )}
-              {showBandLabel && <ReferenceDot x={bandLabelMonth} y={bandMiddle} r={0} label={{ value: "returns", fill: "var(--accent)", fontSize: 12, position: "center" }} />}
+              {showBandLabel && <ReferenceDot x={bandLabelMonth} y={bandMiddle} r={0} label={{ value: "returns", fill: "var(--strong)", fontSize: 12, position: "center" }} />}
             </ComposedChart>
           </ResponsiveContainer>
         </div>

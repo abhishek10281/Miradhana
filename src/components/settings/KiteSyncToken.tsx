@@ -129,7 +129,7 @@ export function KiteSyncToken() {
           </div>
 
           {confirming && (
-            <div className="row small" role="alert" style={{ justifyContent: "space-between", padding: 12, borderRadius: 12, background: "var(--surface-2)" }}>
+            <div className="row small" role="alert" style={{ justifyContent: "space-between", padding: 12, borderRadius: "var(--radius-sm)", background: "var(--surface-2)" }}>
               <span>{confirming === "replace" ? "The old token stops working; give the new one to the kite-sync agent." : "Kite sync stops until you make a new token. Saved snapshots stay."}</span>
               <span className="row">
                 <button type="button" className="btn primary sm" disabled={busy} onClick={confirming === "replace" ? create : revoke}>
@@ -143,7 +143,7 @@ export function KiteSyncToken() {
           )}
 
           {newToken && (
-            <div className="stack" style={{ padding: 12, borderRadius: 12, background: "var(--accent-soft)" }}>
+            <div className="stack" style={{ padding: 12, borderRadius: "var(--radius-sm)", background: "var(--accent-soft)" }}>
               <strong className="small">Copy this token now. It won&apos;t be shown again.</strong>
               <span className="copyrow">
                 <code aria-label="Your new Kite sync token">{newToken}</code>
