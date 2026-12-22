@@ -6,8 +6,9 @@ import { usePortfolioStore } from "@/lib/portfolio";
 
 /**
  * Settings → Your holdings (manual data source): paste or upload a holdings
- * CSV and save it as a snapshot. The file is read in the browser and sent as
- * text; the server checks every row again.
+ * CSV and save it as a snapshot. The file replaces the manual holdings only
+ * (broker `manual`); connected brokers' holdings stay. The file is read in
+ * the browser and sent as text; the server checks every row again.
  */
 export function HoldingsImport() {
   const [csv, setCsv] = useState("");
@@ -45,7 +46,7 @@ export function HoldingsImport() {
         </a>
       </div>
       <p className="small mute" style={{ marginTop: 0 }}>
-        One row per fund or stock: <code>type, name, id, category, units, invested, current, sip</code>. The file is your whole portfolio, so a holding left out counts as sold. Tradebooks for SIP history and stock lots are imported in History and Stocks.
+        One row per fund or stock: <code>type, name, id, category, units, invested, current, sip</code>. The file is all your manual holdings, so a holding left out counts as sold; holdings from connected brokers (Brokers, above) stay as they are and show a Manual pill next to theirs. Tradebooks for SIP history and stock lots are imported in History and Stocks.
       </p>
       <label className="field">
         <span>CSV</span>

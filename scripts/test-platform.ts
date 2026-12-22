@@ -69,8 +69,8 @@ ok(JSON.stringify(summarize(blank)).includes('"missing":'), "summarize");
 // --- account export and deletion
 ok(csvCell("plain") === "plain" && csvCell('say "hi", ok') === '"say ""hi"", ok"' && csvCell(null) === "" && csvCell(-500) === "-500", "csvCell: quoting and numbers");
 ok(csvCell("=HYPERLINK(1)") === "'=HYPERLINK(1)" && csvCell("+91") === "'+91" && csvCell("@sum") === "'@sum", "csvCell: formulas defused");
-const holdingsCsv = toCsv([{ taken_at: "2026-12-05", kind: "mf", instrument_id: "INF1", name: "Fund, Direct", category: "Equity", units: 10, invested: 1000, current: 1100.5 }], HOLDING_COLUMNS);
-ok(holdingsCsv === 'snapshot_taken_at,kind,instrument_id,name,category,units,invested,current_value,gain\r\n2026-12-05,fund,INF1,"Fund, Direct",Equity,10,1000,1100.5,100.5\r\n', "toCsv: holdings");
+const holdingsCsv = toCsv([{ taken_at: "2026-12-05", kind: "mf", instrument_id: "INF1", name: "Fund, Direct", category: "Equity", units: 10, invested: 1000, current: 1100.5, broker: "groww" }], HOLDING_COLUMNS);
+ok(holdingsCsv === 'snapshot_taken_at,kind,instrument_id,name,category,units,invested,current_value,gain,broker\r\n2026-12-05,fund,INF1,"Fund, Direct",Equity,10,1000,1100.5,100.5,groww\r\n', "toCsv: holdings with the broker");
 ok(toCsv([{ at: "2026-12-05", kind: "stock", instrument_id: "ITC", name: "ITC", type: "withdraw", amount: -430, units_delta: null }], HISTORY_COLUMNS).endsWith("2026-12-05,stock,ITC,ITC,withdraw,-430,\r\n"), "toCsv: history with negative amount and empty units");
 ok(exportFormat(null) === "json" && exportFormat("holdings") === "holdings" && exportFormat("xml") === null, "exportFormat");
 ok(exportFileName("history", new Date("2026-12-15T10:00:00Z")) === "miradhana-history-2026-12-15.csv" && exportFileName("json", new Date("2026-12-15T10:00:00Z")) === "miradhana-export-2026-12-15.json", "exportFileName");
@@ -79,7 +79,9 @@ ok(confirmationMatches(" Demo@Example.com ", "demo@example.com") && !confirmatio
 ok(deletionBlockedReason("a@example.com", ["a@example.com"]) !== null && deletionBlockedReason("a@example.com", ["a@example.com", "b@example.com"]) === null && deletionBlockedReason("m@example.com", ["a@example.com"]) === null, "deletionBlockedReason: only the last owner is blocked");
 
 // --- audit log
-ok(AUDIT_ACTIONS.every((action) => real.find((file) => file.name === "0005_platform.sql")!.sql.includes(`'${action}'`)), "AUDIT_ACTIONS match the check constraint in 0005");
+const latestActionCheck = [...real].sort((left, right) => left.name.localeCompare(right.name)).filter((file) => /audit_log_action_check|action text not null check/.test(file.sql)).pop()!;
+ok(latestActionCheck.name === "0010_brokers.sql" && AUDIT_ACTIONS.every((action) => latestActionCheck.sql.includes(`'${action}'`)), "AUDIT_ACTIONS match the latest check constraint on audit_log (0010)");
+ok(describeAudit({ action: "broker_connected", target: "groww", detail: null }) === "Connected Groww" && describeAudit({ action: "broker_connected", target: "angelone", detail: { method: "upload" } }) === "Uploaded holdings from Angel One" && describeAudit({ action: "broker_disconnected", target: "groww", detail: null }) === "Disconnected Groww", "describeAudit: brokers");
 ok(isAuditAction("sign_in") && !isAuditAction("drop_table"), "isAuditAction");
 ok(JSON.stringify(cleanAuditDetail({ format: "json", rows: 12, accessToken: "x", note: "a".repeat(100), blob: "abcdefghijklmnopqrstuvwxyz0123456789ABCD" })) === '{"format":"json","rows":12}', "cleanAuditDetail: drops secrets, long and token-like values");
 ok(describeAudit({ action: "kite_connected", target: "mcp", detail: null }) === "Connected Kite (quick connect)" && describeAudit({ action: "data_exported", target: null, detail: { format: "holdings" } }) === "Exported data (holdings)", "describeAudit");

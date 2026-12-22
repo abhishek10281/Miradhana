@@ -1,5 +1,6 @@
 /**
- * Demo data: a made-up investor with five monthly snapshots up to this month,
+ * Demo data: a made-up investor with five monthly snapshots up to this month
+ * (holdings spread across Zerodha, Groww and Angel One),
  * running SIPs and one missed instalment, saved settings, a net worth, equity
  * trades over three financial years, an ELSS SWP and an STP with recorded
  * instalments, and three months of budget (bills, statement lines, an extra
@@ -11,22 +12,29 @@
  * Tested in scripts/test-demo-seed.ts.
  */
 
-/** The fund holdings in the demo portfolio (made-up schemes and ISINs). */
+/**
+ * The fund holdings in the demo portfolio (made-up schemes and ISINs), spread
+ * across three brokers: `at` gives each broker's share, so the flexi cap fund
+ * sits at Zerodha and Groww and shows two pills.
+ */
 const FUNDS = [
-  { id: "INF000DEMO01", name: "SUNRISE FLEXI CAP FUND - DIRECT PLAN", category: "Equity", sip: 15000, invested: 320000, growth: 0.012 },
-  { id: "INF000DEMO02", name: "HORIZON MID CAP FUND - DIRECT PLAN", category: "Equity", sip: 8000, invested: 140000, growth: 0.015 },
-  { id: "INF000DEMO03", name: "BANYAN ELSS TAX SAVER FUND - DIRECT PLAN", category: "Equity", sip: 0, invested: 300000, growth: 0.01 },
-  { id: "INF000DEMO04", name: "STEADY ARBITRAGE FUND - DIRECT PLAN", category: "Debt", sip: 5000, invested: 90000, growth: 0.006 },
-  { id: "INF000DEMO05", name: "LOTUS SMALL CAP FUND - DIRECT PLAN", category: "Equity", sip: 4000, invested: 45000, growth: 0.02 },
+  { id: "INF000DEMO01", name: "SUNRISE FLEXI CAP FUND - DIRECT PLAN", category: "Equity", sip: 15000, invested: 320000, growth: 0.012, at: { zerodha: 0.6, groww: 0.4 } },
+  { id: "INF000DEMO02", name: "HORIZON MID CAP FUND - DIRECT PLAN", category: "Equity", sip: 8000, invested: 140000, growth: 0.015, at: { groww: 1 } },
+  { id: "INF000DEMO03", name: "BANYAN ELSS TAX SAVER FUND - DIRECT PLAN", category: "Equity", sip: 0, invested: 300000, growth: 0.01, at: { zerodha: 1 } },
+  { id: "INF000DEMO04", name: "STEADY ARBITRAGE FUND - DIRECT PLAN", category: "Debt", sip: 5000, invested: 90000, growth: 0.006, at: { zerodha: 1 } },
+  { id: "INF000DEMO05", name: "LOTUS SMALL CAP FUND - DIRECT PLAN", category: "Equity", sip: 4000, invested: 45000, growth: 0.02, at: { groww: 1 } },
 ] as const;
 
-/** The stock holdings (well-known tickers, invented quantities and prices). */
+/** The stock holdings (well-known tickers, invented quantities and prices); `at` gives each broker's shares. */
 const STOCKS = [
-  { id: "INFY", invested: 8820, qty: 6, growth: 0.008, dayChangePct: 1.2 },
-  { id: "HDFCBANK", invested: 9900, qty: 6, growth: 0.004, dayChangePct: -0.8 },
-  { id: "ITC", invested: 4300, qty: 10, growth: -0.002, dayChangePct: -1.6 },
-  { id: "GOLDBEES", invested: 3600, qty: 60, growth: 0.006, dayChangePct: 0.4 },
+  { id: "INFY", invested: 8820, qty: 6, growth: 0.008, dayChangePct: 1.2, at: { zerodha: 4, groww: 2 } },
+  { id: "HDFCBANK", invested: 9900, qty: 6, growth: 0.004, dayChangePct: -0.8, at: { angelone: 6 } },
+  { id: "ITC", invested: 4300, qty: 10, growth: -0.002, dayChangePct: -1.6, at: { angelone: 10 } },
+  { id: "GOLDBEES", invested: 3600, qty: 60, growth: 0.006, dayChangePct: 0.4, at: { groww: 60 } },
 ] as const;
+
+/** The broker each demo trade went through: the last INFY buy was at Groww, the rest follow the holdings. */
+const TRADE_BROKER: Record<string, string> = { INFY: "zerodha", HDFCBANK: "angelone", ITC: "angelone", GOLDBEES: "groww" };
 
 const ELSS = FUNDS[2];
 const ARBITRAGE = FUNDS[3];
@@ -65,8 +73,13 @@ export function demoSeedSql(user: string, today = new Date()): string[] {
     const payload = {
       taken_at: `${month}-05T10:00:00+05:30`,
       source: "demo",
-      funds: fundStates.map((fund) => ({ id: fund.id, name: fund.name, category: fund.category, units: Math.round(fund.current / 50), invested: Math.round(fund.investedNow), current: Math.round(fund.current), extra: { folio: "1", avgNav: 45, lastNav: 50 } })),
-      stocks: stockStates.map((stock) => ({ id: stock.id, name: stock.id, category: stock.id === "GOLDBEES" ? "Gold ETF" : "Stock", units: stock.qty, invested: stock.invested, current: Math.round(stock.current), extra: { exchange: "NSE", isin: "", avgPrice: stock.invested / stock.qty, lastPrice: stock.current / stock.qty, dayChangePct: stock.dayChangePct } })),
+      // One row per holding and broker, as a consolidated sync saves them.
+      funds: fundStates.flatMap((fund) =>
+        Object.entries(fund.at).map(([broker, share]) => ({ id: fund.id, name: fund.name, category: fund.category, broker, units: Math.round((fund.current * share) / 50), invested: Math.round(fund.investedNow * share), current: Math.round(fund.current * share), extra: { folio: "1", avgNav: 45, lastNav: 50 } })),
+      ),
+      stocks: stockStates.flatMap((stock) =>
+        Object.entries(stock.at).map(([broker, quantity]) => ({ id: stock.id, name: stock.id, category: stock.id === "GOLDBEES" ? "Gold ETF" : "Stock", broker, units: quantity, invested: Math.round((stock.invested * quantity) / stock.qty), current: Math.round((stock.current * quantity) / stock.qty), extra: { exchange: "NSE", isin: "", avgPrice: stock.invested / stock.qty, lastPrice: stock.current / stock.qty, dayChangePct: stock.dayChangePct } })),
+      ),
       sips: FUNDS.filter((fund) => fund.sip).map((fund) => ({ fund_id: fund.id, fund: fund.name, amount: fund.sip, status: "active", step_up: false })),
     };
     sql.push(`select ingest_snapshot(${literal(user)}, ${jsonLiteral(payload)});`);
@@ -112,8 +125,9 @@ export function demoSeedSql(user: string, today = new Date()): string[] {
   ];
   trades.forEach(([symbol, tradedOn, type, quantity, price], index) => {
     const tradeId = String(70000001 + index);
+    const broker = symbol === "INFY" && tradedOn === "2026-02-12" ? "groww" : TRADE_BROKER[symbol];
     sql.push(
-      `insert into stock_trades (user_id, trade_key, symbol, exchange, transaction_type, quantity, price, traded_on, order_id, trade_id) values (${[user, `NSE:${tradedOn}:${tradeId}`, symbol, "NSE", type, quantity, price, tradedOn, String(1300000001 + index), tradeId].map(literal).join(", ")}) on conflict do nothing;`,
+      `insert into stock_trades (user_id, trade_key, broker, symbol, exchange, transaction_type, quantity, price, traded_on, order_id, trade_id) values (${[user, `NSE:${tradedOn}:${tradeId}`, broker, symbol, "NSE", type, quantity, price, tradedOn, String(1300000001 + index), tradeId].map(literal).join(", ")}) on conflict do nothing;`,
     );
   });
 

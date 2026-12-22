@@ -2,8 +2,8 @@ import "server-only";
 import { db } from "@/lib/db";
 import type { PortfolioPayload, SipInfo, StockHolding } from "@/lib/portfolioData";
 import type { Category, Holding } from "@/lib/types";
+import { asBrokerId, brokerForSource, brokerParts, mergeFunds, mergeStocks, snapshotRows, type BrokerId } from "@/lib/brokers";
 import { comparableSips, snapshotChanges, type ComparableHolding, type SavedPortfolio } from "@/lib/snapshotChanges";
-
 
 /** Reading and writing a user's portfolio in the database (shared by the API routes). */
 export async function categoryOverrides(userId: string): Promise<Record<string, Category>> {
@@ -11,40 +11,59 @@ export async function categoryOverrides(userId: string): Promise<Record<string, 
   return (data?.value as Record<string, Category>) ?? {};
 }
 
-/** The last saved state for a user: the latest snapshot's holdings and their saved SIP list (null before the first snapshot). */
-async function savedPortfolio(userId: string): Promise<SavedPortfolio | null> {
+/** A saved holding row. `broker` is missing on databases before migration 0010; it then comes from the snapshot's source. */
+type HoldingRow = { kind: string; instrument_id: string; broker?: string | null; name: string; category: string; units: number; invested: number; current: number; extra: Record<string, unknown> | null };
+
+/** The latest snapshot and its holding rows (every column, so it works before and after migration 0010). */
+async function latestRows(userId: string): Promise<{ id: string; takenAt: string; rows: (HoldingRow & { broker: BrokerId })[] } | null> {
   const client = db()!;
-  const { data: last } = await client.from("snapshots").select("id, taken_at").eq("user_id", userId).order("taken_at", { ascending: false }).limit(1).maybeSingle();
+  const { data: last } = await client.from("snapshots").select("id, taken_at, source").eq("user_id", userId).order("taken_at", { ascending: false }).limit(1).maybeSingle();
   if (!last) return null;
-  const [{ data: holdingRows }, { data: sipRows }] = await Promise.all([
-    client.from("holding_snapshots").select("kind, instrument_id, units, invested, current").eq("snapshot_id", last.id),
-    client.from("sips").select("fund_id, amount, status, step_up").eq("user_id", userId),
-  ]);
+  const { data } = await client.from("holding_snapshots").select("*").eq("snapshot_id", last.id);
+  const fallback = brokerForSource(last.source);
+  return { id: last.id, takenAt: last.taken_at, rows: ((data ?? []) as HoldingRow[]).map((row) => ({ ...row, broker: row.broker ? asBrokerId(row.broker) : fallback })) };
+}
+
+/** The last saved state for a user: the latest snapshot's holdings (one per broker) and their saved SIP list (null before the first snapshot). */
+async function savedPortfolio(userId: string): Promise<SavedPortfolio | null> {
+  const latest = await latestRows(userId);
+  if (!latest) return null;
+  const { data: sipRows } = await db()!.from("sips").select("fund_id, amount, status, step_up").eq("user_id", userId);
   return {
-    takenAt: last.taken_at,
-    holdings: (holdingRows ?? []).map((row) => ({ kind: row.kind, id: row.instrument_id, units: Number(row.units), invested: Number(row.invested), current: Number(row.current) })),
+    takenAt: latest.takenAt,
+    holdings: latest.rows.map((row) => ({ kind: row.kind as "mf" | "stock", id: row.instrument_id, broker: row.broker, units: Number(row.units), invested: Number(row.invested), current: Number(row.current) })),
     sips: (sipRows ?? []).map((row) => ({ fundId: row.fund_id, amount: Number(row.amount), status: row.status, stepUp: Boolean(row.step_up) })),
   };
 }
 
 /**
  * Save a snapshot only when something changed since the last one (see
- * src/lib/snapshotChanges.ts): holdings, units, money invested or SIPs, or the
- * value on a new day. Returns whether it saved and why.
+ * src/lib/snapshotChanges.ts): holdings, units, money invested or SIPs at any
+ * broker, or the value on a new day. Each holding is saved as one row per
+ * broker part (`fallbackBroker` for holdings without parts). Returns whether
+ * it saved and why.
  */
-export async function maybeSnapshot(userId: string, now: Date, funds: Holding[], stocks: StockHolding[], sips: Record<string, SipInfo> | null, source: "kite" | "manual" = "kite"): Promise<{ saved: boolean; reasons: string[] }> {
+export async function maybeSnapshot(
+  userId: string,
+  now: Date,
+  funds: Holding[],
+  stocks: StockHolding[],
+  sips: Record<string, SipInfo> | null,
+  source: "kite" | "manual" | "brokers" = "kite",
+  fallbackBroker: BrokerId = source === "manual" ? "manual" : "zerodha",
+): Promise<{ saved: boolean; reasons: string[] }> {
   const client = db()!;
   const fetched: ComparableHolding[] = [
-    ...funds.map((fund) => ({ kind: "mf" as const, id: fund.id, units: fund.units, invested: fund.invested, current: fund.current })),
-    ...stocks.map((stock) => ({ kind: "stock" as const, id: stock.symbol, units: stock.quantity, invested: stock.invested, current: stock.current })),
+    ...funds.flatMap((fund) => brokerParts(fund, fallbackBroker).map((part) => ({ kind: "mf" as const, id: fund.id, broker: part.broker, units: part.units, invested: part.invested, current: part.current }))),
+    ...stocks.flatMap((stock) => brokerParts(stock, fallbackBroker).map((part) => ({ kind: "stock" as const, id: stock.symbol, broker: part.broker, units: part.units, invested: part.invested, current: part.current }))),
   ];
   const reasons = snapshotChanges(await savedPortfolio(userId), fetched, sips ? comparableSips(sips) : null, now);
   if (!reasons.length) return { saved: false, reasons };
   const payload = {
     taken_at: now.toISOString(),
     source,
-    funds: funds.map((fund) => ({ id: fund.id, name: fund.name, category: fund.category, units: fund.units, invested: fund.invested, current: fund.current, extra: { folio: fund.folio, avgNav: fund.avgNav, lastNav: fund.lastNav } })),
-    stocks: stocks.map((stock) => ({ id: stock.symbol, name: stock.symbol, category: stock.kind, units: stock.quantity, invested: stock.invested, current: stock.current, extra: { exchange: stock.exchange, isin: stock.isin, avgPrice: stock.avgPrice, lastPrice: stock.lastPrice, dayChangePct: stock.dayChangePct } })),
+    funds: funds.flatMap((fund) => snapshotRows(fund, { id: fund.id, name: fund.name, category: fund.category, units: fund.units, invested: fund.invested, current: fund.current, extra: { folio: fund.folio, avgNav: fund.avgNav, lastNav: fund.lastNav } }, fallbackBroker)),
+    stocks: stocks.flatMap((stock) => snapshotRows(stock, { id: stock.symbol, name: stock.symbol, category: stock.kind, units: stock.quantity, invested: stock.invested, current: stock.current, extra: { exchange: stock.exchange, isin: stock.isin, avgPrice: stock.avgPrice, lastPrice: stock.lastPrice, dayChangePct: stock.dayChangePct } }, fallbackBroker)),
     ...(sips ? { sips: Object.entries(sips).map(([id, value]) => ({ fund_id: id, fund: value.fund, amount: value.amount, status: value.status, step_up: value.stepUp })) } : {}),
   };
   const { error } = await client.rpc("ingest_snapshot", { p_user: userId, payload });
@@ -52,36 +71,37 @@ export async function maybeSnapshot(userId: string, now: Date, funds: Holding[],
   return { saved: true, reasons };
 }
 
-/** The latest saved snapshot, used when Kite isn't logged in. */
-export async function lastSnapshot(userId: string): Promise<Omit<PortfolioPayload, "kite"> | null> {
-  const client = db()!;
-  const { data: snapshot } = await client.from("snapshots").select("id, taken_at").eq("user_id", userId).order("taken_at", { ascending: false }).limit(1).maybeSingle();
-  if (!snapshot) return null;
-  const [{ data: rows }, { data: sipRows }] = await Promise.all([
-    client.from("holding_snapshots").select("kind, instrument_id, name, category, units, invested, current, extra").eq("snapshot_id", snapshot.id),
-    client.from("sips").select("fund_id, fund, amount, status, step_up").eq("user_id", userId).neq("status", "stopped"),
-  ]);
-  const toNumber = (value: unknown) => Number(value ?? 0);
-  type Row = { kind: string; instrument_id: string; name: string; category: string; units: number; invested: number; current: number; extra: Record<string, unknown> | null };
-  const all = (rows ?? []) as Row[];
-  const funds: Holding[] = all
+const toNumber = (value: unknown) => Number(value ?? 0);
+
+/** The latest saved holdings, one per fund or stock with a part per broker (empty before the first snapshot). */
+export async function savedHoldings(userId: string): Promise<{ takenAt: string | null; funds: Holding[]; stocks: StockHolding[] }> {
+  const latest = await latestRows(userId);
+  if (!latest) return { takenAt: null, funds: [], stocks: [] };
+  const part = (row: HoldingRow & { broker: BrokerId }) => [{ broker: row.broker, units: toNumber(row.units), invested: toNumber(row.invested), current: toNumber(row.current) }];
+  const funds: Holding[] = latest.rows
     .filter((row) => row.kind === "mf")
-    .map((row) => ({ id: row.instrument_id, name: row.name, folio: String(row.extra?.folio ?? ""), category: row.category as Category, units: toNumber(row.units), avgNav: toNumber(row.extra?.avgNav), lastNav: toNumber(row.extra?.lastNav), invested: toNumber(row.invested), current: toNumber(row.current) }));
-  const stocks: StockHolding[] = all
+    .map((row) => ({ id: row.instrument_id, name: row.name, folio: String(row.extra?.folio ?? ""), category: row.category as Category, units: toNumber(row.units), avgNav: toNumber(row.extra?.avgNav), lastNav: toNumber(row.extra?.lastNav), invested: toNumber(row.invested), current: toNumber(row.current), brokers: part(row) }));
+  const stocks: StockHolding[] = latest.rows
     .filter((row) => row.kind === "stock")
-    .map((row) => ({ symbol: row.instrument_id, exchange: String(row.extra?.exchange ?? "NSE"), isin: String(row.extra?.isin ?? ""), kind: row.category, quantity: toNumber(row.units), avgPrice: toNumber(row.extra?.avgPrice), lastPrice: toNumber(row.extra?.lastPrice), invested: toNumber(row.invested), current: toNumber(row.current), dayChangePct: toNumber(row.extra?.dayChangePct) }));
-  return { source: "saved", asOf: snapshot.taken_at, funds, stocks, sips: toSips(sipRows ?? []) };
+    .map((row) => ({ symbol: row.instrument_id, exchange: String(row.extra?.exchange ?? "NSE"), isin: String(row.extra?.isin ?? ""), kind: row.category, quantity: toNumber(row.units), avgPrice: toNumber(row.extra?.avgPrice), lastPrice: toNumber(row.extra?.lastPrice), invested: toNumber(row.invested), current: toNumber(row.current), dayChangePct: toNumber(row.extra?.dayChangePct), brokers: part(row) }));
+  return { takenAt: latest.takenAt, funds: mergeFunds(funds), stocks: mergeStocks(stocks) };
+}
+
+/** The latest saved snapshot, used when no broker is read live. */
+export async function lastSnapshot(userId: string): Promise<Omit<PortfolioPayload, "kite"> | null> {
+  const [saved, sips] = await Promise.all([savedHoldings(userId), knownSips(userId)]);
+  if (!saved.takenAt) return null;
+  return { source: "saved", asOf: saved.takenAt, funds: saved.funds, stocks: saved.stocks, sips };
 }
 
 type SipRow = { fund_id: string; fund: string | null; amount: number; status: string; step_up: boolean | null };
 function toSips(rows: SipRow[]): Record<string, SipInfo> {
-  const toNumber = (value: unknown) => Number(value ?? 0);
   const sips: Record<string, SipInfo> = {};
   for (const sipRow of rows) sips[sipRow.fund_id] = { fund: sipRow.fund ?? sipRow.fund_id, amount: sipRow.status === "active" ? toNumber(sipRow.amount) : 0, status: sipRow.status === "active" ? "active" : "paused", stepUp: Boolean(sipRow.step_up), pausedAmount: sipRow.status === "paused" ? toNumber(sipRow.amount) || undefined : undefined };
   return sips;
 }
 
-/** SIPs last seen from Kite Connect, kept for when only quick connect (no SIP list) is available. */
+/** SIPs last seen from Kite Connect (or a CSV import), kept for reads that have no SIP list (MCP, uploads). */
 export async function knownSips(userId: string) {
   const { data } = await db()!.from("sips").select("fund_id, fund, amount, status, step_up").eq("user_id", userId).neq("status", "stopped");
   return toSips((data ?? []) as SipRow[]);

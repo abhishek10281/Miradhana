@@ -1,5 +1,6 @@
 /** Shapes shared by /api/portfolio and the client portfolio store. */
-import type { Holding } from "@/lib/types";
+import type { BrokerPart, Holding } from "@/lib/types";
+import type { BrokerId } from "@/lib/brokers";
 
 /** A stock holding as `/api/portfolio` returns it. */
 export interface StockHolding {
@@ -13,6 +14,8 @@ export interface StockHolding {
   invested: number;
   current: number;
   dayChangePct: number;
+  /** where the holding sits: one part per broker (see src/lib/brokers.ts) */
+  brokers?: BrokerPart[];
 }
 
 /** A fund's SIP as `/api/portfolio` returns it. */
@@ -38,4 +41,6 @@ export interface PortfolioPayload {
   funds: Holding[];
   stocks: StockHolding[];
   sips: Record<string, SipInfo>;
+  /** brokers read live just now, in Settings order (empty or absent for saved data) */
+  liveBrokers?: BrokerId[];
 }

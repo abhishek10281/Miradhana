@@ -39,6 +39,14 @@ async function main() {
   ok((await count("select count(*) from stock_trades where user_id = $1")) === 16 && (await count("select count(*) from mf_plans where user_id = $1")) === 2, "trades and SWP/STP plans");
   ok((await count("select count(*) from budget_transactions where user_id = $1 and occurred_on > '2027-03-18'")) === 0, "no statement line dated after today");
   ok((await count("select count(*) from snapshots where user_id = $1 and taken_at > now() + interval '1 year'")) === 0, "snapshots are in the past relative to the seed date");
+  const latestBrokers = await database.query<{ instrument_id: string; broker: string }>(
+    "select instrument_id, broker from holding_snapshots where snapshot_id = (select id from snapshots where user_id = $1 order by taken_at desc limit 1) order by instrument_id, broker",
+    [user],
+  );
+  const demoBrokers = new Set(latestBrokers.rows.map((row) => row.broker));
+  ok(["zerodha", "groww", "angelone"].every((broker) => demoBrokers.has(broker)) && demoBrokers.size === 3, "demo holdings sit at Zerodha, Groww and Angel One");
+  ok(latestBrokers.rows.filter((row) => row.instrument_id === "INF000DEMO01").map((row) => row.broker).join(",") === "groww,zerodha", "the flexi cap fund is two rows, one per broker");
+  ok((await count("select count(distinct broker) from stock_trades where user_id = $1")) === 3, "demo trades carry their brokers");
   const allSql = statements.join("\n");
   ok(!/@(?!example\.com)[a-z0-9-]+\.(com|in|org)/i.test(allSql.replace(/@upi/g, "")), "no email address other than example.com");
 
@@ -63,6 +71,46 @@ async function main() {
     refused = true;
   }
   ok(refused, "identifiers other than plain names are refused");
+
+  await brokerBackfill(folder, files);
+}
+
+/**
+ * Migration 0010 on a database that already has snapshots: Kite rows become
+ * Zerodha, manual and CSV rows Manual, and afterwards the same fund at two
+ * brokers is stored as two rows with its money moves tagged per broker.
+ */
+async function brokerBackfill(folder: string, files: string[]) {
+  const user = "you@example.com";
+  const database = new PGlite({ parsers: { 1700: (text: string) => Number(text), 20: (text: string) => Number(text) } });
+  for (const role of ["anon", "authenticated", "service_role"]) await database.exec(`do $$ begin create role ${role}; exception when duplicate_object then null; end $$;`);
+  const brokersFile = files.find((name) => name.startsWith("0010_"));
+  ok(Boolean(brokersFile), "migration 0010 adds brokers");
+  for (const name of files.filter((file) => file < (brokersFile ?? ""))) await database.exec(readFileSync(join(folder, name), "utf8"));
+  const fund = (current: number) => ({ id: "INF000DEMO01", name: "SUNRISE FLEXI CAP FUND", category: "Equity", units: 10, invested: 1000, current });
+  const ingest = (payload: unknown) => database.query("select ingest_snapshot($1, $2::jsonb)", [user, JSON.stringify(payload)]);
+  await ingest({ taken_at: "2026-10-05T10:00:00+05:30", source: "kite", funds: [fund(1100)], stocks: [] });
+  await ingest({ taken_at: "2026-11-05T10:00:00+05:30", source: "manual", funds: [fund(1200)], stocks: [] });
+  const migration = readFileSync(join(folder, brokersFile!), "utf8");
+  await database.exec(migration);
+  await database.exec(migration);
+  const backfilled = await database.query<{ source: string; broker: string }>("select s.source, h.broker from holding_snapshots h join snapshots s on s.id = h.snapshot_id order by s.taken_at");
+  ok(backfilled.rows.map((row) => `${row.source}:${row.broker}`).join(" ") === "kite:zerodha manual:manual", "0010 backfills Kite rows as Zerodha and manual rows as Manual (and runs twice)");
+  const movedBrokers = await database.query<{ broker: string }>("select broker from investments order by at");
+  ok(movedBrokers.rows.every((row) => row.broker === "zerodha" || row.broker === "manual") && movedBrokers.rows.length > 0, "0010 backfills money moves by snapshot source");
+  await ingest({
+    taken_at: "2026-12-05T10:00:00+05:30",
+    source: "brokers",
+    funds: [
+      { ...fund(1300), broker: "zerodha" },
+      { ...fund(700), invested: 600, broker: "groww" },
+    ],
+    stocks: [],
+  });
+  const split = await database.query<{ broker: string; current: number }>("select broker, current from holding_snapshots where snapshot_id = (select id from snapshots order by taken_at desc limit 1) order by broker");
+  ok(split.rows.map((row) => `${row.broker}:${row.current}`).join(" ") === "groww:700 zerodha:1300", "one fund at two brokers is two rows");
+  const growwMove = await database.query<{ type: string; amount: number }>("select type, amount from investments where broker = 'groww'");
+  ok(growwMove.rows.length === 1 && growwMove.rows[0].type === "invest" && growwMove.rows[0].amount === 600, "a new broker's holding is new money at that broker");
 }
 
 main()

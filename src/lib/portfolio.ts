@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { useMemo } from "react";
 import type { PortfolioPayload, SipInfo, StockHolding } from "@/lib/portfolioData";
 import type { Holding } from "@/lib/types";
+import type { BrokerId } from "@/lib/brokers";
 
 export type { StockHolding };
 
@@ -52,6 +53,8 @@ export interface Portfolio {
   empty: boolean;
   source: PortfolioPayload["source"];
   kite: PortfolioPayload["kite"];
+  /** brokers read fresh on this load (empty when showing a saved snapshot) */
+  liveBrokers: BrokerId[];
   asOf: string | null;
   funds: Holding[];
   stocks: StockHolding[];
@@ -75,6 +78,7 @@ export function usePortfolio(): Portfolio {
       empty: !funds.length && !stocks.length,
       source: data?.source ?? "none",
       kite: data?.kite ?? "unavailable",
+      liveBrokers: data?.liveBrokers ?? [],
       asOf: data?.asOf ?? null,
       funds,
       stocks,

@@ -11,6 +11,9 @@ import { concentration, movers } from "@/lib/stockInsights";
 import { SectorAllocation } from "@/components/stocks/SectorAllocation";
 import { StockTrades } from "@/components/stocks/StockTrades";
 import { GainByHolding } from "@/components/stocks/GainByHolding";
+import { BrokerPills } from "@/components/brokers/BrokerPills";
+import { BrokerFilter } from "@/components/brokers/BrokerFilter";
+import { brokerDefinition, brokerParts, brokersHeld, chosenBroker, filterByBroker, type BrokerId } from "@/lib/brokers";
 
 type SortKey = "symbol" | "invested" | "current" | "pnl" | "pnlPct" | "day";
 
@@ -22,8 +25,12 @@ export default function Stocks() {
   const ok = useHydrated();
   const [sort, setSort] = useState<SortKey>("invested");
   const [asc, setAsc] = useState(false);
+  const [brokerChoice, setBrokerChoice] = useState<BrokerId | "all">("all");
   const portfolio = usePortfolio();
   const list = portfolio.stocks;
+  const stockBrokers = useMemo(() => brokersHeld(list), [list]);
+  const broker = chosenBroker(brokerChoice, stockBrokers);
+  const shown = useMemo(() => filterByBroker(list, broker), [list, broker]);
 
   const rows = useMemo(() => {
     const sortValue: Record<SortKey, (stockHolding: StockHolding) => number | string> = {
@@ -34,17 +41,20 @@ export default function Stocks() {
       pnlPct,
       day: (stockHolding) => stockHolding.dayChangePct,
     };
-    return [...list].sort((left, right) => {
+    return [...shown].sort((left, right) => {
       const leftValue = sortValue[sort](left);
       const rightValue = sortValue[sort](right);
       const comparison = typeof leftValue === "string" ? leftValue.localeCompare(rightValue as string) : (leftValue as number) - (rightValue as number);
       return asc ? comparison : -comparison;
     });
-  }, [sort, asc, list]);
+  }, [sort, asc, shown]);
 
   if (!ok) return <PageSkeleton />;
 
   const { invested, current } = portfolio.stockTotals;
+  const shownInvested = shown.reduce((total, stockHolding) => total + stockHolding.invested, 0);
+  const shownCurrent = shown.reduce((total, stockHolding) => total + stockHolding.current, 0);
+  const shownGain = shownCurrent - shownInvested;
   const gain = current - invested;
   const winners = list.filter((stockHolding) => profit(stockHolding) > 0).length;
   const top = [...list].sort((left, right) => right.invested - left.invested)[0];
@@ -78,7 +88,7 @@ export default function Stocks() {
       <header className="pagehead">
         <div>
           <h1>Stocks</h1>
-          <p className="sub">Direct equity and ETFs in your Zerodha demat. Tracked apart from the mutual fund projections.</p>
+          <p className="sub">Direct equity and ETFs across your brokers. Tracked apart from the mutual fund projections.</p>
           <DataStatus />
         </div>
       </header>
@@ -150,7 +160,7 @@ export default function Stocks() {
               <b>Nothing concentrated.</b> <span className="mute">No stock is over 15% of your stocks and the top 3 are under 60%.</span>
             </p>
           )}
-          <p className="small mute">Stocks are {concentrationResult.ofEverything.toFixed(0)}% of everything in Kite; the top 3 hold {concentrationResult.top3.toFixed(0)}% of your stocks.</p>
+          <p className="small mute">Stocks are {concentrationResult.ofEverything.toFixed(0)}% of everything you hold; the top 3 hold {concentrationResult.top3.toFixed(0)}% of your stocks.</p>
         </section>
       </div>
 
@@ -162,7 +172,7 @@ export default function Stocks() {
           </div>
           <div className="stack" style={{ gap: 4 }}>
             {byInvested.map((stockHolding) => (
-              <div className="hbar" key={stockHolding.isin}>
+              <div className="hbar" key={stockHolding.symbol}>
                 <span className="small" style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{stockHolding.symbol}</span>
                 <span className="track" aria-hidden>
                   <i style={{ width: `${(stockHolding.invested / maxInv) * 100}%`, background: stockHolding.kind === "Stock" ? "var(--d-stocks)" : "var(--d-gold)" }} />
@@ -180,7 +190,12 @@ export default function Stocks() {
         <GainByHolding holdings={list} />
       </div>
 
-      <div className="panel flush section scroll">
+      {stockBrokers.length > 1 && (
+        <div className="section">
+          <BrokerFilter brokers={stockBrokers} value={broker} onChange={setBrokerChoice} />
+        </div>
+      )}
+      <div className={`panel flush scroll${stockBrokers.length > 1 ? "" : " section"}`}>
         <table className="cards-sm">
           <thead>
             <tr>
@@ -197,11 +212,14 @@ export default function Stocks() {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.isin}>
+              <tr key={row.symbol}>
                 <td>
                   <span style={{ fontWeight: 600 }}>{row.symbol}</span>
                   <span className="mute small"> · {row.exchange}</span>
                   {row.kind !== "Stock" && <span className="badge" style={{ marginLeft: 6 }}>{row.kind}</span>}
+                  <span style={{ display: "block", marginTop: 4 }}>
+                    <BrokerPills parts={brokerParts(row)} unitWord="shares" />
+                  </span>
                 </td>
                 <td className="num" data-hide-sm>{row.quantity}</td>
                 <td className="num" data-hide-sm>{row.avgPrice.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</td>
@@ -216,18 +234,18 @@ export default function Stocks() {
           </tbody>
           <tfoot>
             <tr className="tot">
-              <td>Total</td>
+              <td>{broker === "all" ? "Total" : `Total at ${brokerDefinition(broker).label}`}</td>
               <td colSpan={3} data-hide-sm />
-              <td className="num" data-hide-sm>{inrFull(invested)}</td>
-              <td className="num">{inrFull(current)}</td>
-              <td className="num" style={tone(gain)} data-hide-sm>{signed(gain)}</td>
-              <td className="num" style={tone(gain)}>{pct((gain / invested) * 100)}</td>
+              <td className="num" data-hide-sm>{inrFull(shownInvested)}</td>
+              <td className="num">{inrFull(shownCurrent)}</td>
+              <td className="num" style={tone(shownGain)} data-hide-sm>{signed(shownGain)}</td>
+              <td className="num" style={tone(shownGain)}>{pct(shownInvested ? (shownGain / shownInvested) * 100 : 0)}</td>
               <td data-hide-sm />
             </tr>
           </tfoot>
         </table>
       </div>
-      <p className="small mute" style={{ marginTop: 12 }}>Tap a column heading to sort. Prices are the last traded price from Kite each time you open or refresh.</p>
+      <p className="small mute" style={{ marginTop: 12 }}>Tap a column heading to sort. Prices are the last traded price from your brokers each time you open or refresh; a holding at two brokers shows both pills and adds them up.</p>
 
       <SectorAllocation stocks={list} />
         </>

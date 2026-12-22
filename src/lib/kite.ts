@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { Category, Holding } from "@/lib/types";
+import { fundCategory, fundTitle, stockKind } from "@/lib/instruments";
 
 /** Kite Connect v3 (https://kite.trade/docs/connect/v3/). Each user brings their own Personal app. */
 const API = "https://api.kite.trade";
@@ -115,32 +116,16 @@ export async function fetchMfOrders(apiKey: string, token: string) {
     }));
 }
 
-// ---- mapping into Miradhana shapes (same rules as the old sync scripts) ----
-const toTitle = (text: string) =>
-  text
-    .replace(/\s*-\s*DIRECT PLAN.*$/i, "")
-    .toLowerCase()
-    .replace(/\b(\w)/g, (letter) => letter.toUpperCase())
-    .replace(/\bElss\b/g, "ELSS")
-    .replace(/\bHdfc\b/g, "HDFC")
-    .replace(/\bSbi\b/g, "SBI")
-    .replace(/\bIcici\b/g, "ICICI");
-
-const categorise = (name: string): Category =>
-  /liquid|arbitrage|debt|gilt|bond|overnight|money market|duration/i.test(name) ? "Debt" : /gold|silver/i.test(name) ? "Gold" : "Equity";
-
-const stockKind = (symbol: string) =>
-  /GOLD/i.test(symbol) ? "Gold ETF" : /SILVER/i.test(symbol) ? "Silver ETF" : /LIQUID/i.test(symbol) ? "Liquid ETF" : /BEES$/i.test(symbol) ? "Index ETF" : "Stock";
-
+// ---- mapping into Miradhana shapes (same rules as the old sync scripts; names and kinds in src/lib/instruments.ts) ----
 /** Kite fund holdings → Miradhana holdings; the category comes from the fund name unless overridden. */
 export function mapFunds(rows: KiteMfHolding[], overrides: Record<string, Category> = {}): Holding[] {
   return rows
     .filter((row) => row.quantity > 0)
     .map((row) => ({
       id: row.tradingsymbol,
-      name: toTitle(row.fund),
+      name: fundTitle(row.fund),
       folio: row.folio ?? "",
-      category: overrides[row.tradingsymbol] ?? categorise(row.fund),
+      category: overrides[row.tradingsymbol] ?? fundCategory(row.fund),
       units: row.quantity,
       avgNav: row.average_price,
       lastNav: row.last_price,
@@ -176,7 +161,7 @@ export function mapSips(rows: KiteSip[]): Record<string, SipInfo> {
   for (const kiteSip of rows) {
     if (kiteSip.status === "CANCELLED" || (kiteSip.transaction_type && kiteSip.transaction_type !== "BUY")) continue;
     const monthly = Math.round(kiteSip.instalment_amount * (PER_MONTH[kiteSip.frequency] ?? 1));
-    const existing = out[kiteSip.tradingsymbol] ?? { amount: 0, status: "paused" as const, stepUp: false, fund: toTitle(kiteSip.fund) };
+    const existing = out[kiteSip.tradingsymbol] ?? { amount: 0, status: "paused" as const, stepUp: false, fund: fundTitle(kiteSip.fund) };
     if (kiteSip.status === "ACTIVE") {
       existing.amount += monthly;
       existing.status = "active";

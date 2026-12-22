@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireUser } from "@/lib/apiAuth";
 import { decrypt } from "@/lib/crypto";
 import { tokenExpiry } from "@/lib/kite";
-import { McpError, exchangeCode, fetchPortfolioViaMcp } from "@/lib/kiteMcp";
+import { exchangeCode, fetchPortfolioViaMcp } from "@/lib/kiteMcp";
+import { McpError } from "@/lib/mcpClient";
 import { clientIdFor, forgetClient, markMcpSynced, saveMcp } from "@/lib/kiteMcpStore";
 import { recordAudit } from "@/lib/auditDb";
 

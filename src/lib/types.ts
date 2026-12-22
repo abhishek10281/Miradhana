@@ -1,3 +1,5 @@
+import type { BrokerId } from "./brokers";
+
 /** Fund categories. Arbitrage funds count as Debt. */
 export type Category = "Equity" | "Debt" | "Gold";
 
@@ -10,6 +12,16 @@ export interface Holding {
   units: number;
   avgNav: number;
   lastNav: number;
+  invested: number;
+  current: number;
+  /** where the holding sits: one part per broker, adding up to the totals above (see src/lib/brokers.ts) */
+  brokers?: BrokerPart[];
+}
+
+/** One broker's part of a holding: the same fund or stock at two brokers has two parts. */
+export interface BrokerPart {
+  broker: BrokerId;
+  units: number;
   invested: number;
   current: number;
 }

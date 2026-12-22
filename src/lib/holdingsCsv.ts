@@ -15,7 +15,8 @@
  *   sip       funds only, optional: monthly SIP in rupees
  */
 import { parseCsv } from "./insights";
-import type { SipInfo, StockHolding } from "./kite";
+import { stockKind } from "./instruments";
+import type { SipInfo, StockHolding } from "./portfolioData";
 import type { Category, Holding } from "./types";
 
 /** What a holdings CSV turned into, with a message per row it couldn't read. */
@@ -94,4 +95,85 @@ export function parseHoldingsCsv(text: string): ParsedHoldings {
     }
   });
   return { funds: [...funds.values()], stocks: [...stocks.values()], sips: hasSips ? sips : null, problems };
+}
+
+/** Column names brokers use in their holdings exports, by what they hold (compared without case, spaces or punctuation). */
+const EXPORT_COLUMNS = {
+  symbol: ["symbol", "tradingsymbol", "scrip", "scripname", "scripcode", "stock", "stockname", "instrument", "companyname", "security", "securityname"],
+  isin: ["isin", "isincode"],
+  quantity: ["quantity", "qty", "holdingqty", "holdingquantity", "totalqty", "totalquantity", "netqty", "availableqty", "freeqty"],
+  averagePrice: ["avgprice", "averageprice", "avgcost", "averagecost", "buyavg", "buyaverage", "buyprice", "avgbuyprice", "avgtradedprice"],
+  lastPrice: ["ltp", "lastprice", "lasttradedprice", "currentprice", "cmp", "closeprice", "closingprice", "marketprice"],
+  invested: ["investedvalue", "investedamount", "invested", "buyvalue", "investmentvalue", "costvalue", "totalcost"],
+  current: ["currentvalue", "marketvalue", "presentvalue", "closingvalue", "value"],
+  dayChange: ["daychange%", "daychangepercent", "daychangepercentage", "dayschange%"],
+} as const;
+
+const columnKey = (header: string) => header.trim().toLowerCase().replace(/[^a-z0-9%]/g, "");
+
+/**
+ * Reads a stock holdings export from a broker such as Angel One, or
+ * Miradhana's own template. A file with the template's `type` column is read
+ * as the template (stocks only are kept: a broker upload holds that broker's
+ * demat). Otherwise columns are found by the names brokers use: a symbol (or
+ * ISIN), a quantity, and an average price or invested value; a last price or
+ * current value gives today's worth (cost when missing). The same symbol on
+ * several rows adds up. Pure; tested in scripts/test-holdings-csv.ts.
+ */
+export function parseBrokerHoldingsCsv(text: string): { stocks: StockHolding[]; problems: string[] } {
+  const clean = text.replace(/^\uFEFF/, "");
+  const rows = parseCsv(clean).filter((row) => row.some((cell) => cell.trim()));
+  if (!rows.length) return { stocks: [], problems: ["The file is empty."] };
+  // Exports often start with a title or account lines: the header is the first row with a symbol and a quantity column.
+  const headerAt = rows.slice(0, 15).findIndex((row) => {
+    const keys = row.map(columnKey);
+    return (keys.includes("type") && keys.includes("units")) || (keys.some((key) => (EXPORT_COLUMNS.symbol as readonly string[]).includes(key) || key === "isin") && keys.some((key) => (EXPORT_COLUMNS.quantity as readonly string[]).includes(key)));
+  });
+  if (headerAt < 0) return { stocks: [], problems: ["Couldn't find the header row: it needs a symbol (or ISIN) column and a quantity column."] };
+  const header = rows[headerAt].map(columnKey);
+  if (header.includes("type") && header.includes("units")) {
+    const parsed = parseHoldingsCsv(rows.slice(headerAt).map((row) => row.map((cell) => (/[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)).join(",")).join("\n"));
+    return { stocks: parsed.stocks, problems: parsed.funds.length ? [...parsed.problems, `${parsed.funds.length} fund row(s) left out: a broker upload holds stocks and ETFs.`] : parsed.problems };
+  }
+  if (rows.length - headerAt - 1 > MAX_HOLDING_ROWS) return { stocks: [], problems: [`Import at most ${MAX_HOLDING_ROWS} rows at a time.`] };
+  const find = (names: readonly string[]) => header.findIndex((key) => names.includes(key));
+  const columns = Object.fromEntries(Object.entries(EXPORT_COLUMNS).map(([field, names]) => [field, find(names)])) as Record<keyof typeof EXPORT_COLUMNS, number>;
+  if (columns.averagePrice < 0 && columns.invested < 0) return { stocks: [], problems: ["The file needs an average price or an invested value column."] };
+  const problems: string[] = [];
+  const stocks = new Map<string, StockHolding>();
+  rows.slice(headerAt + 1).forEach((row, index) => {
+    const line = headerAt + index + 2;
+    const cell = (column: number) => (column >= 0 ? (row[column] ?? "").trim() : "");
+    const isin = cell(columns.isin).toUpperCase();
+    const symbol = (cell(columns.symbol) || isin).toUpperCase().replace(/-(EQ|BE|BZ|SM|ST)$/, "").replace(/\s+/g, "");
+    if (!symbol || /^(total|grand total)$/i.test(symbol)) return;
+    const quantity = amount(cell(columns.quantity));
+    const average = amount(cell(columns.averagePrice));
+    const investedCell = amount(cell(columns.invested));
+    const last = amount(cell(columns.lastPrice));
+    const currentCell = amount(cell(columns.current));
+    if (quantity == null || Number.isNaN(quantity) || quantity <= 0) return problems.push(`Row ${line}: no quantity for ${symbol}.`);
+    const invested = investedCell != null && !Number.isNaN(investedCell) ? investedCell : average != null && !Number.isNaN(average) ? average * quantity : NaN;
+    if (Number.isNaN(invested) || invested < 0) return problems.push(`Row ${line}: no average price or invested value for ${symbol}.`);
+    const current = currentCell != null && !Number.isNaN(currentCell) ? currentCell : last != null && !Number.isNaN(last) ? last * quantity : invested;
+    const dayChange = amount(cell(columns.dayChange)?.replace("%", ""));
+    const existing = stocks.get(symbol);
+    const totalQuantity = (existing?.quantity ?? 0) + quantity;
+    const totalInvested = (existing?.invested ?? 0) + Math.round(invested);
+    const totalCurrent = (existing?.current ?? 0) + Math.round(current);
+    stocks.set(symbol, {
+      symbol,
+      exchange: "NSE",
+      isin: existing?.isin || isin,
+      kind: stockKind(symbol),
+      quantity: totalQuantity,
+      avgPrice: totalInvested / totalQuantity,
+      lastPrice: totalCurrent / totalQuantity,
+      invested: totalInvested,
+      current: totalCurrent,
+      dayChangePct: dayChange != null && !Number.isNaN(dayChange) ? dayChange : 0,
+    });
+  });
+  if (!stocks.size && !problems.length) problems.push("No holdings in the file.");
+  return { stocks: [...stocks.values()], problems };
 }

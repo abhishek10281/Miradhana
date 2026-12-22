@@ -6,7 +6,7 @@
  */
 
 /** The key of a data source plugin. */
-export type DataSourceKey = "demo" | "manual" | "kite" | "kite-mcp";
+export type DataSourceKey = "demo" | "manual" | "kite" | "kite-mcp" | "groww-mcp";
 
 /** One data source: what it brings and what it needs. */
 export interface DataSourceDefinition {
@@ -41,6 +41,12 @@ export const DATA_SOURCES: readonly DataSourceDefinition[] = [
     label: "Kite quick connect (Kite MCP)",
     description: "One-click sign-in on Zerodha's page; funds and stocks through Zerodha's hosted Kite MCP service. No API keys, no SIP list.",
     needs: "A database. Optional: KITE_MCP_URL for a self-hosted Kite MCP server.",
+  },
+  {
+    key: "groww-mcp",
+    label: "Groww (Groww MCP)",
+    description: "Sign in on Groww's own page; stocks through Groww's official MCP server, tagged Groww next to your other brokers. Read-only.",
+    needs: "A database and an encryption key. Optional: GROWW_MCP_URL for another Groww MCP address.",
   },
 ];
 
@@ -79,9 +85,10 @@ export function unknownDataSources(value: string | undefined | null): string[] {
 
 /** API prefixes that belong to one data source: they answer 404 while it's off. */
 const SOURCE_ROUTES: { key: DataSourceKey; api: string[] }[] = [
-  { key: "manual", api: ["/api/portfolio/import"] },
+  { key: "manual", api: ["/api/portfolio/import", "/api/brokers/upload"] },
   { key: "kite", api: ["/api/kite"] },
   { key: "kite-mcp", api: ["/api/kite-mcp"] },
+  { key: "groww-mcp", api: ["/api/brokers/groww"] },
 ];
 
 /** The data source an API path belongs to, or null for routes every source shares. */

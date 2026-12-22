@@ -10,6 +10,9 @@ import { CATEGORY_COLOR } from "@/lib/colors";
 import { AllocationBar } from "@/components/viz";
 import { useUndoable } from "@/lib/undo";
 import { useFundOrders, type FundOrders } from "@/lib/useFundOrders";
+import { brokerDefinition, brokerParts, brokersHeld, chosenBroker, filterByBroker, type BrokerId } from "@/lib/brokers";
+import { BrokerPills } from "@/components/brokers/BrokerPills";
+import { BrokerFilter } from "@/components/brokers/BrokerFilter";
 import { FundDetail } from "./FundDetail";
 
 const PURPOSE_COLORS = ["var(--d-equity)", "var(--d-debt)", "var(--d-gold)", "var(--d-stocks)", "#2c7a7b", "#b4533c", "#6a5fb0", "#a64d6e"];
@@ -104,6 +107,9 @@ function FundGroup({ title, rows, empty, orders }: { title: string; rows: FundRo
                           {fund.category === "Debt" ? "Debt & arbitrage" : fund.category}
                           {nameParts.plan && <> · {nameParts.plan}</>}
                           {fund.folio && <> · folio {fund.folio}</>}
+                        </div>
+                        <div style={{ marginTop: 4 }}>
+                          <BrokerPills parts={brokerParts(fund)} />
                         </div>
                         {(fund.sipStatus === "paused" || fund.sipStepUp || fund.sipEstimated) && (
                           <div className="row" style={{ gap: 4, marginTop: 4 }}>
@@ -208,7 +214,11 @@ function useTrackedFunds() {
  * and the split by fund type (with targets) are in Insights.
  */
 export function Holdings() {
-  const funds = useFunds();
+  const allFunds = useFunds();
+  const fundBrokers = useMemo(() => brokersHeld(allFunds), [allFunds]);
+  const [brokerChoice, setBrokerChoice] = useState<BrokerId | "all">("all");
+  const broker = chosenBroker(brokerChoice, fundBrokers);
+  const funds = useMemo(() => filterByBroker(allFunds, broker), [allFunds, broker]);
   const monthlySip = funds.reduce((total, fund) => total + fund.sip, 0);
   const resetSips = useSettings((state) => state.resetSips);
   const undoable = useUndoable();
@@ -231,11 +241,11 @@ export function Holdings() {
 
   const purposeOf = useSettings((state) => state.fundPurpose);
   const sums = new Map<string, number>();
-  for (const projectedFund of funds) {
+  for (const projectedFund of allFunds) {
     const purpose = purposeOf[projectedFund.id] || "No purpose yet";
     sums.set(purpose, (sums.get(purpose) ?? 0) + projectedFund.invested);
   }
-  const unassigned = funds.filter((fund) => !purposeOf[fund.id]).length;
+  const unassigned = allFunds.filter((fund) => !purposeOf[fund.id]).length;
   const byPurpose = [...sums.entries()]
     .sort((left, right) => (left[0] === "No purpose yet" ? 1 : right[0] === "No purpose yet" ? -1 : right[1] - left[1]))
     .map(([key, value], index) => ({ key, label: key, value, color: key === "No purpose yet" ? "var(--d-invested)" : PURPOSE_COLORS[index % PURPOSE_COLORS.length] }));
@@ -266,6 +276,7 @@ export function Holdings() {
         )}
       </section>
 
+      <BrokerFilter brokers={fundBrokers} value={broker} onChange={setBrokerChoice} />
       <div className="spread" style={{ alignItems: "end", flexWrap: "wrap", gap: 8, margin: "0 0 12px" }}>
         <p className="small mute" style={{ margin: 0, maxWidth: "70ch" }}>
           SIPs come from your data source (Kite, a CSV import or the demo); paused SIPs count as ₹0. Change an amount to try a different plan; your edits stay until you reset them.
@@ -284,7 +295,7 @@ export function Holdings() {
       <FundGroup title="Running SIPs" rows={running} empty="No running SIPs. Give a fund a monthly SIP to move it here." orders={fundOrders.data} />
       <FundGroup title="Already in portfolio · no SIP" rows={held} empty="Every fund has a running SIP." orders={fundOrders.data} />
       <div className="grand">
-        <span>All {funds.length} funds</span>
+        <span>{broker === "all" ? `All ${funds.length} funds` : `${funds.length} ${funds.length === 1 ? "fund" : "funds"} at ${brokerDefinition(broker).label}`}</span>
         <span className="num">
           {inrFull(invested)} put in · {inrFull(sum.current)} today · {inrFull(monthlySip)}/mo
         </span>

@@ -41,6 +41,8 @@ export interface HoldingRow {
   units: number;
   invested: number;
   current: number;
+  /** the broker it sits at (migration 0010); missing on older databases */
+  broker?: string | null;
 }
 
 /** Columns of holdings.csv. */
@@ -54,6 +56,7 @@ export const HOLDING_COLUMNS: CsvColumn<HoldingRow & { taken_at: string }>[] = [
   { header: "invested", value: (row) => Number(row.invested) },
   { header: "current_value", value: (row) => Number(row.current) },
   { header: "gain", value: (row) => Math.round((Number(row.current) - Number(row.invested)) * 100) / 100 },
+  { header: "broker", value: (row) => row.broker ?? "" },
 ];
 
 /** One entry of the money in/out log (`investments`). */

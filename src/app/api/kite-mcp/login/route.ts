@@ -3,7 +3,8 @@ import { randomBytes } from "node:crypto";
 import { requireUser } from "@/lib/apiAuth";
 import { dbConfigured } from "@/lib/db";
 import { encrypt, encryptionConfigured } from "@/lib/crypto";
-import { authorizeUrl, pkce } from "@/lib/kiteMcp";
+import { authorizeUrl } from "@/lib/kiteMcp";
+import { pkce } from "@/lib/mcpClient";
 import { clientIdFor } from "@/lib/kiteMcpStore";
 
 export const dynamic = "force-dynamic";

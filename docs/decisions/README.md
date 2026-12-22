@@ -22,3 +22,4 @@ required, 0010 makes those optional.
 | [0008](0008-python-optimizer-service.md) | A Python service for the portfolio optimizer (partly reverses 0007) | Proposed |
 | [0009](0009-fund-data-database.md) | Public fund data in its own Postgres database | Proposed |
 | [0010](0010-plug-and-play.md) | Plug and play: modules, data sources and a built-in database | Accepted |
+| [0011](0011-brokers.md) | Several brokers, one portfolio, read-only | Accepted |

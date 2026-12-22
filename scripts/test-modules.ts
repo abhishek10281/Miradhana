@@ -27,9 +27,10 @@ ok(homeHref(["plan", "tax"]) === "/plan" && homeHref(["overview", "plan"]) === "
 // --- data sources
 ok(parseDataSources(undefined).join() === DEFAULT_DATA_SOURCES.join() && DEFAULT_DATA_SOURCES.join() === "demo,manual", "parseDataSources: demo and manual by default, nothing that needs an account");
 ok(parseDataSources("KITE-MCP, manual").join() === "manual,kite-mcp", "parseDataSources: a list, in Settings order");
-ok(parseDataSources("all").length === 4 && parseDataSources("none").length === 0 && parseDataSources("bank").length === 0, "parseDataSources: all, none, and unknown names");
+ok(parseDataSources("all").length === 5 && parseDataSources("none").length === 0 && parseDataSources("bank").length === 0, "parseDataSources: all, none, and unknown names");
 ok(unknownDataSources("kite,bank,none").join() === "bank", "unknownDataSources");
 ok(dataSourceForPath("/api/kite/login") === "kite" && dataSourceForPath("/api/kite-mcp/callback") === "kite-mcp" && dataSourceForPath("/api/portfolio/import") === "manual" && dataSourceForPath("/api/portfolio") === null, "dataSourceForPath");
+ok(dataSourceForPath("/api/brokers/groww/login") === "groww-mcp" && dataSourceForPath("/api/brokers/upload") === "manual" && dataSourceForPath("/api/brokers") === null && dataSourceForPath("/api/brokers/sync") === null, "dataSourceForPath: Groww sign-in belongs to groww-mcp, uploads to manual, the broker list to none");
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
