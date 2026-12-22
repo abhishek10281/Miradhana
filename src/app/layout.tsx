@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
+import { AskBar } from "@/components/AskBar";
 import { SignOut } from "@/components/SignOut";
 import { ToastProvider } from "@/components/Toast";
 import { StateSync } from "@/components/StateSync";
@@ -23,11 +24,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0b" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
-/** Root layout: theme script, toasts, the navigation shell and sync of settings and portfolio. */
+/** Root layout: theme script, toasts, the navigation shell, the ask box on top of every page and sync of settings and portfolio. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN" suppressHydrationWarning>
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="shell">
             <Nav signOut={<SignOut />} />
             <main className="main" id="main" tabIndex={-1}>
+              <AskBar />
               {children}
             </main>
           </div>

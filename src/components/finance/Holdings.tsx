@@ -15,7 +15,7 @@ import { BrokerPills } from "@/components/brokers/BrokerPills";
 import { BrokerFilter } from "@/components/brokers/BrokerFilter";
 import { FundDetail } from "./FundDetail";
 
-const PURPOSE_COLORS = ["var(--d-equity)", "var(--d-debt)", "var(--d-gold)", "var(--d-stocks)", "#2c7a7b", "#b4533c", "#6a5fb0", "#a64d6e"];
+const PURPOSE_COLORS = ["var(--d-equity)", "var(--d-debt)", "var(--d-gold)", "var(--d-stocks)", "var(--c-5)", "var(--c-6)", "var(--c-8)", "var(--c-7)"];
 
 function PurposeSelect({ id, name }: { id: string; name: string }) {
   const value = useSettings((state) => state.fundPurpose[id] ?? "");
@@ -126,7 +126,7 @@ function FundGroup({ title, rows, empty, orders }: { title: string; rows: FundRo
                       <td className="num">{inrFull(fund.current)}</td>
                       <td className="num">
                         <span className={gain >= 0 ? "gain" : "loss"}>{signedInr(gain)}</span>
-                        <div className="small mute">{signedPct(gainPct)}</div>
+                        <div><span className={`delta ${gain >= 0 ? "gain" : "loss"}`}>{signedPct(gainPct)}</span></div>
                       </td>
                       <td className="num">
                         {share.toFixed(1)}%
@@ -252,7 +252,7 @@ export function Holdings() {
 
   return (
     <>
-      <section className="panel section" aria-labelledby="funds-h" style={{ marginTop: 0 }}>
+      <section className="panel section" aria-labelledby="funds-h" style={{ marginBottom: 16 }}>
         <div className="panel-head">
           <h2 id="funds-h">Mutual funds</h2>
           <span className="small mute">{sum.count} funds · {sum.running} with a running SIP</span>
