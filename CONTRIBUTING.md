@@ -14,8 +14,15 @@ deployment on Vercel, so nothing goes to `main` directly.
 4. Open a pull request into `main`. CI runs the type-check and lint, the
    unused-code check (knip), unit tests and a build, and checks the commit
    messages and that the architecture doc was updated when it needs to be.
-5. Check the preview. When CI is green, **squash and merge**. The branch is
-   deleted automatically and `main` deploys to production.
+5. Check the preview. When CI is green, **squash and merge**: agents run
+   `scripts/agents/ship.sh <number>`, which merges only after `npm run verify`
+   passed on the pull request's code and every CI job is green. `main` then
+   deploys to production. Every feature ends merged.
+
+Before step 4, every feature goes through the test-and-fix loop in
+[CLAUDE.md](CLAUDE.md#harness-and-loop): a design record in `docs/specs/`, a
+feature check in `scripts/agents/features/` written first, then
+`npm run verify` and fixes until it passes.
 
 ## Architecture docs
 

@@ -15,7 +15,11 @@
     "lint:fix": "eslint . --fix",
     "knip": "knip",
     "unused:css": "tsx scripts/agents/unused-css.ts",
-    "verify": "scripts/agents/verify.sh"
+    "docs:check": "tsx scripts/agents/docs-check.ts",
+    "features": "python3 scripts/agents/feature_checks.py",
+    "verify": "scripts/agents/verify.sh",
+    "loop": "scripts/agents/loop.sh",
+    "ship": "scripts/agents/ship.sh"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

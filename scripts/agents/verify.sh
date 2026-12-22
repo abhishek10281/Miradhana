@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # The one gate every agent loops on until it passes (see CLAUDE.md "Harness and loop").
-# Runs the same checks as CI (lint, unused code and styles, unit tests, build), then a browser smoke test of every page in
-# demo mode (no sign-in, the built-in database with demo data), and prints a short summary of what failed.
+# Runs the same checks as CI (lint, unused code and styles, unit tests, docs, build), then in demo mode (no sign-in,
+# the built-in database with demo data) a browser smoke test of every page and the feature checks
+# (scripts/agents/features/: each feature used the way a person uses it, finance numbers checked against the API).
+# Prints a short summary of what failed. When everything passes on a clean working tree it leaves a stamp
+# (.git/verify-passed, the tree that passed) that scripts/agents/ship.sh requires before merging.
 #
 # Usage: scripts/agents/verify.sh [app port]   (default 3200)
 # Each agent uses its own port so parallel agents don't collide.
@@ -22,6 +25,7 @@ step lint npm run lint
 step knip npm run knip
 step unused-css npm run unused:css
 step unit-tests npm test
+if git rev-parse --verify --quiet origin/main > /dev/null; then step docs npm run docs:check -- --changed origin/main; else step docs npm run docs:check; fi
 step build npm run build
 
 
@@ -32,8 +36,20 @@ if [ ${#failures[@]} -eq 0 ]; then
   app_pid=$!
   sleep 8
   step smoke python3 scripts/agents/smoke.py "$app_port" "$log_folder/screens"
+  step features python3 scripts/agents/feature_checks.py "$app_port" "$log_folder/features"
   # The server runs in its own process group (setsid), so this stops next-server too, not just npx.
   kill -- "-$app_pid" 2>/dev/null
 fi
 
-if [ ${#failures[@]} -eq 0 ]; then echo "VERIFY PASSED"; else echo "VERIFY FAILED: ${failures[*]}"; exit 1; fi
+stamp_file="$(git rev-parse --git-dir)/verify-passed"
+rm -f "$stamp_file"
+if [ ${#failures[@]} -eq 0 ]; then
+  # The stamp is the tree that passed, so it still matches after the change is committed as it is.
+  scratch_index=$(mktemp -u)
+  GIT_INDEX_FILE=$scratch_index git add -A && GIT_INDEX_FILE=$scratch_index git write-tree > "$stamp_file"
+  rm -f "$scratch_index"
+  echo "VERIFY PASSED"
+else
+  echo "VERIFY FAILED: ${failures[*]}"
+  exit 1
+fi
