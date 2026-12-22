@@ -16,7 +16,8 @@ file under 100 lines and delete what stops being true.
 - 22 Dec 2026: every feature goes through the test-and-fix loop, keeps its
   documentation current, and ends with its pull request merged through
   `scripts/agents/ship.sh` ([decision 0012](docs/decisions/0012-feature-loop-and-merging.md)).
-- 22 Dec 2026: keep this file up to date with relevant context.
+- 22 Dec 2026: this file remembers the key decisions; add a row under "Key
+  decisions" in the pull request that makes one.
 - 18 Dec 2026: no screenshots or images in the repository.
 
 ## Direction
@@ -41,15 +42,30 @@ file under 100 lines and delete what stops being true.
   the data colours; `scripts/test-theme.ts` enforces it.
 - 22 Dec 2026, **the ask box finds, it doesn't chat**: free-form questions belong
   to Ask Miradhana, and nothing typed goes into an address.
+- 22 Dec 2026, **Ask runs on a local model** (Ollama), so it is free and figures
+  never leave the machine. A hosted model is optional and waits for the owner;
+  until then the public site answers suggested questions only
+  ([0013](docs/decisions/0013-ask-tool-calling.md)).
+- 22 Dec 2026, **the model never supplies a number**: it picks read-only tools and
+  Miradhana's code fills in every figure ([0013](docs/decisions/0013-ask-tool-calling.md)).
+- 22 Dec 2026, **chats aren't saved, and Ask never says buy or sell**: privacy, and
+  advice in India needs SEBI registration ([specs/ask-miradhana.md](docs/specs/ask-miradhana.md)).
+- 22 Dec 2026, **voice becomes text on the device**; no route takes audio. Proposed
+  ([0014](docs/decisions/0014-voice-on-device.md)).
+- 22 Dec 2026, **agents merge their own pull requests**, only through `ship.sh`
+  ([0012](docs/decisions/0012-feature-loop-and-merging.md)).
+- 22 Dec 2026, **several brokers, one portfolio, never an order**
+  ([0011](docs/decisions/0011-brokers.md)).
+- 18 Dec 2026, **modules, data sources and a built-in database**, so it runs with no
+  settings ([0010](docs/decisions/0010-plug-and-play.md)).
+- 16 Dec 2026, **everything in Next.js**, no Python backend
+  ([0007](docs/decisions/0007-next-js-only.md)).
 
 ## In flight
 
 - 22 Dec 2026, **Ask Miradhana**: a chat screen for typed and spoken questions.
-  Planned, not built: [specs/ask-miradhana.md](docs/specs/ask-miradhana.md),
-  decisions [0013](docs/decisions/0013-ask-tool-calling.md) and
-  [0014](docs/decisions/0014-voice-on-device.md). The owner chose a model run
-  locally with Ollama (22 Dec); a paid hosted model is the last, optional slice.
-  Built in slices: suggested questions, local model, voice.
+  Plan: [specs/ask-miradhana.md](docs/specs/ask-miradhana.md). Built in slices:
+  suggested questions, local model, voice.
 
 ## Good to know
 
