@@ -57,8 +57,9 @@ PY
 }
 
 for attempt in $(seq 1 60); do
-  if check_ci; then break; fi
-  code=$?
+  code=0
+  check_ci || code=$?
+  [ "$code" -eq 0 ] && break
   [ "$code" -eq 3 ] && [ "$wait_for_checks" = "--wait" ] && [ "$attempt" -lt 60 ] && { sleep 30; continue; }
   exit "$code"
 done
