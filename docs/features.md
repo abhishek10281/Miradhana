@@ -157,7 +157,7 @@ How every number is worked out: [projections.md](projections.md).
   session and sent to `POST /api/finance/coin-ingest` with the Kite sync token (steps in
   [api.md](api.md) and `.claude/agents/finance-kite-sync.md`), or typed in, or pasted as a table. Each
   order is saved once; recording again adds nothing. They're tied to their plan and also listed in History.
-- Needs migration `0012_mf_swp_stp.sql`; until then the section says so and the rest of the page works.
+- Needs migration `0009_mf_swp_stp.sql`; until then the section says so and the rest of the page works.
 
 ### ✅ Net worth: everything you own minus what you owe
 
@@ -204,7 +204,7 @@ Budget, plus a "This month" card on Overview
   - **Salary − fixed costs = what's left for spending and saving**, with
     fixed costs as a share of salary.
   - Categories include Home loan, Family, Insurance and Subscriptions.
-  - Needs migration `0011_budget_setup.sql` for the fixed salary and empty
+  - Needs migration `0008_budget_setup.sql` for the fixed salary and empty
     groups; before it's applied the salary is saved month by month.
 - **The balance the month started with** comes from the statement's balance
   column, or by hand for that month.
@@ -270,7 +270,7 @@ worker and a table, so they wait for a pull request of their own:
 1. `npx web-push generate-vapid-keys`; set `VAPID_PUBLIC_KEY`,
    `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:you@example.com`) and
    `CRON_SECRET` in Vercel (Production and Preview).
-2. Migration `0013_alerts.sql`: `push_subscriptions (user_id, endpoint primary
+2. A migration with the next free number (MEMORY.md lists it), `<number>_alerts.sql`: `push_subscriptions (user_id, endpoint primary
    key, p256dh, auth, created_at)`, re-runnable, RLS on with no policies.
 3. `public/sw.js` with a `push` handler (show the notification) and a
    `notificationclick` handler (open `/`); register it from the layout.
@@ -437,7 +437,7 @@ from Insights, over 20 years.
 | --- | --- | --- |
 | Daily Kite reminder | Phone notification after 6 AM to log in to Kite (web push, scheduled by Vercel cron). | 📋 |
 | Works offline | The home-screen app opens with the last snapshot when offline; app badge when Kite needs a login. | 📋 |
-| Ask Miradhana | Questions in plain English ("how much did I spend on food in November?", "when do I reach ₹1 Cr?") answered from your own data, with the figures it used shown under each answer. | 📋 |
+| Ask Miradhana | A chat screen: type or say a question ("how much did I spend on food in November?", "what SIP gets me to ₹1 Cr by 2035?") and get the answer from your own data, with the figures used under it. Design: [specs/ask-miradhana.md](specs/ask-miradhana.md). | 📋 |
 
 ---
 

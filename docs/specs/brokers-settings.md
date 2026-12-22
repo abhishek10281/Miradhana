@@ -1,6 +1,6 @@
 # Brokers settings page
 
-- Status: Building
+- Status: Shipped
 - Owner agent: finance-brokers
 - Last updated: 2026-12-22
 
