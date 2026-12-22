@@ -6,7 +6,7 @@ docs/specs/<feature>.md, list it in docs/README.md, keep every section (write
 "None" where nothing applies). `npm run docs:check` fails without them. -->
 
 - Status: Planned | Building | Shipped (PR #…)
-- Owner agent: finance-mf | finance-stocks | finance-budget | finance-brokers | platform | docs
+- Owner agent: finance-mf | finance-stocks | finance-budget | finance-brokers | platform | docs | architect
 - Last updated: YYYY-MM-DD
 
 ## Problem

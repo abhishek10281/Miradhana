@@ -450,7 +450,7 @@ from Insights, over 20 years.
 | --- | --- | --- |
 | Daily Kite reminder | Phone notification after 6 AM to log in to Kite (web push, scheduled by Vercel cron). | 📋 |
 | Works offline | The home-screen app opens with the last snapshot when offline; app badge when Kite needs a login. | 📋 |
-| Ask Miradhana | Questions in plain English ("how much did I spend on food in November?", "when do I reach ₹1 Cr?") answered from your own data, with the figures it used shown under each answer. | 📋 |
+| Ask Miradhana | A chat screen: type or say a question ("how much did I spend on food in November?", "what SIP gets me to ₹1 Cr by 2035?") and get the answer from your own data, with the figures used under it. Design: [specs/ask-miradhana.md](specs/ask-miradhana.md). | 📋 |
 
 ---
 

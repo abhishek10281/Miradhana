@@ -21,6 +21,7 @@ this map and the records current.
 | [self-hosting.md](self-hosting.md) | Running your own Miradhana with your own database | platform changes |
 | [projections.md](projections.md) | How Plan's projections are worked out | changes to the simulator |
 | [research.md](research.md) | Ideas still being worked out (decided ones move to features.md) | as ideas come and go |
+| [MEMORY.md](../MEMORY.md) | The owner's standing rules, direction and what is in flight: what the other documents don't say | whoever learns it |
 | [roadmap.md](roadmap.md) | The longer plan, phase by phase | when a phase starts or ends |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md), [../CLAUDE.md](../CLAUDE.md) | How changes are made, the test-and-fix loop, the agents | process changes |
 
@@ -34,6 +35,7 @@ and updated in the same pull request as any change to the feature.
 | [specs/brokers.md](specs/brokers.md) | Several brokers, one portfolio, broker pills | finance-brokers | Shipped |
 | [specs/cas-import.md](specs/cas-import.md) | CAS statement import: read in the browser, only fund rows leave it | finance-brokers | Shipped |
 | [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |
+| [specs/ask-miradhana.md](specs/ask-miradhana.md) | Ask Miradhana: typed and spoken questions about your own data | architect, then platform and finance | Planned |
 
 Features shipped before records existed are described in architecture.md and
 features.md; the `docs` agent adds their records as they next change.

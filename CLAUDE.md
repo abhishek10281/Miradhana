@@ -1,7 +1,9 @@
 # Working on Miradhana with Claude
 
 Rules for any Claude session or subagent in this repo. Human contributors: see
-[CONTRIBUTING.md](CONTRIBUTING.md), which these rules follow.
+[CONTRIBUTING.md](CONTRIBUTING.md), which these rules follow. Start by reading
+[MEMORY.md](MEMORY.md) (the owner's rules, direction, what is in
+flight) and update it when one of those changes.
 
 ## Non-negotiables
 
@@ -123,6 +125,7 @@ finance (parent: routes finance work, owns shared finance code, reviews and merg
 ├── finance-budget     budget, spending, net worth, SWP and STP
 ├── finance-brokers    broker connections (Zerodha, Groww, Angel One), CAS import, read-only rule; keeps integrations current
 └── finance-kite-sync  pulls the latest records from Kite (read-only) into the database, on request
+architect              researches and plans features that aren't designed yet: design and decision records, in a loop that attacks its own plan; no feature code
 docs                   documentation: design records, api, architecture, database, design system; reviews every pull request's docs
 platform               self-hosting, modules, data sources, built-in database, the harness (verify, feature checks, loop, ship, CI)
 ```
