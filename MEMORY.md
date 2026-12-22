@@ -67,8 +67,9 @@ file under 100 lines and delete what stops being true.
 ## In flight
 
 - 22 Dec 2026, **Ask Miradhana**: a chat screen for typed and spoken questions.
-  Plan: [specs/ask-miradhana.md](docs/specs/ask-miradhana.md). Built in slices:
-  suggested questions, local model, voice.
+  Typed questions are built (suggested ones everywhere, free-form with Ollama);
+  goals, voice and the hand-over from the find box are next. Plan:
+  [specs/ask-miradhana.md](docs/specs/ask-miradhana.md).
 
 ## Good to know
 

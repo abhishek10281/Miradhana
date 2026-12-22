@@ -366,6 +366,18 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 
 /* simulator */
 
+/* Ask page */
+.chat { display: grid; gap: var(--s4); max-width: 760px; }
+.chat-entry { display: grid; gap: var(--s4); }
+.chat-question { font: 500 var(--t-md)/1.4 var(--font-body); letter-spacing: var(--tracking-body); color: var(--mute); overflow-wrap: anywhere; }
+.chat-text { font-size: var(--t-lg); line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.chat-figures { list-style: none; margin: var(--s2) 0 0; padding: 0; }
+.chat-figures li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--hairline); }
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chat-suggestions .chip { min-height: 44px; }
+.chat-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); align-items: end; }
+.chat-box textarea { resize: vertical; }
+
 /* controls */
 input, select, textarea, button { font: inherit; font-size: 16px; color: var(--ink); }
 input:not([type=range]):not([type=checkbox]), select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-button); border: 1px solid var(--field-line); background: var(--bg); transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease); }

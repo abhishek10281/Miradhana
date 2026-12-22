@@ -1,6 +1,6 @@
 # Ask Miradhana: typed and spoken questions
 
-- Status: Planned (nothing is built; decisions [0013](../decisions/0013-ask-tool-calling.md) and [0014](../decisions/0014-voice-on-device.md) are Proposed)
+- Status: Typed questions shipped (slices 1 and 2 without goals, tax and rebalancing); voice, goals and the ask box on other pages planned. Decisions [0013](../decisions/0013-ask-tool-calling.md) and [0014](../decisions/0014-voice-on-device.md)
 - Owner agent: architect (this plan), then platform (route, engines, screen) with finance (tools and their figures)
 - Last updated: 2026-12-22
 
@@ -127,7 +127,11 @@ sequenceDiagram
    thousand", "half", "doubled"). That includes numbers from the person's own
    question: a goal's target comes back from the tool as a figure, and any
    other amount isn't repeated.
-4. A failed sentence is left out. If the answer has none left, the person sees
+   A value or name copied exactly as the tool wrote it counts as that figure,
+   because small models do that instead of writing the id. Sentences that tell
+   someone to buy or sell fail too.
+4. A failed sentence is left out, with a following one that leans on it ("It
+   includes..."). If the answer has none left, the person sees
    the figures with "Here is what I found" instead of prose.
 
 Answers are in English at first, because the number-word check is per language;
@@ -151,8 +155,12 @@ question set under Checks measures.
 `local` and `claude` share one hand-written tool loop (`src/lib/askLoop.ts`),
 because every tool call is checked and counted before it runs. Each engine is
 only an adapter that sends messages and returns text and tool calls. Earlier
-questions and answers go in as quoted text inside the new question, never as
-model turns, so a browser can't forge a tool result.
+questions and answers go in as the conversation they were, with their
+look-ups. The page sends back only which tools were used and with what
+arguments; the server checks them and runs the last 3 again, so a browser
+can't forge a tool result. (Quoting earlier turns as text was tried first: with
+qwen3:14b, 1 of 4 test follow-ups looked up the right month, against 4 of 4 with
+the earlier look-up in the conversation.)
 
 - **`local`** calls Ollama's `/api/chat` with `tools`. It refuses to start
   when the address isn't this machine or a private network, or when the model
@@ -190,7 +198,8 @@ bar under Checks. Token counts are guesses until slice 2 measures them.
 **Limits per question**, enforced by the server: body 16 KB, question 500
 characters, 6 earlier pairs with each answer cut to 1,000 characters, 4
 requests to the model, 8 tool calls, 6,000 characters per tool result, 2,000
-output tokens per request, 60 seconds. Worst case by estimate: 4 requests of
+output tokens per request, 60 seconds (`local`: 1,000 tokens and 180 seconds,
+because the first question may wait for the model to load). Worst case by estimate: 4 requests of
 about 29,000 input tokens plus 8,000 output, or **about $0.016 with Haiku
 5.5**. At the default 200 questions a day that is about $3 a day, so the
 owner should also set a monthly limit in the Claude Console.
@@ -245,8 +254,8 @@ they answer `404` and the page goes home, as for every module.
 
 | Method and path | Request | Response | Auth |
 | --- | --- | --- | --- |
-| GET `/api/ask` | none | `{ engine, provider, model, agreed, left, suggestions: [{ id, text }] }` | signed-in user |
-| POST `/api/ask` | `{ question }` or `{ suggestion }`, plus `history: [{ question, answer }]` (6 at most) | a `text/event-stream`: `status` `{ text }`, `sentence` `{ text }`, `figures` `[{ id, label, value, unit, asOf, href }]`, `done` `{ left }`, `error` `{ code }` | signed-in user |
+| GET `/api/ask` | none | `{ engine, model, problem, suggestions: [{ id, text }] }`; `claude` adds `agreed` and `left` | signed-in user |
+| POST `/api/ask` | `{ question }` or `{ suggestion }`, plus `history: [{ question, answer, lookUps: [{ name, input }] }]` (6 at most) | a `text/event-stream`: `status` `{ text }`, `sentence` `{ text }`, `lookUps` `[{ name, input }]`, `figures` `[{ id, label, value, unit, asOf, href }]`, `done` `{ left }`, `error` `{ code }` | signed-in user |
 | PUT / DELETE `/api/ask/consent` | `{ version }` / none | `{ agreed }`: agree to the version shown, or withdraw | signed-in user |
 
 Errors before the stream starts: `400` empty or over 500 characters, `403` not
@@ -256,10 +265,10 @@ limit reached. A model that doesn't answer ends the stream with
 
 ## Logic
 
-New: `src/lib/ask.ts` (pure: suggestions, scrubbing, figure check, sentence
+New: `src/lib/askAnswers.ts` (pure: suggestions, scrubbing, figure check, sentence
 splitting), `src/lib/askTools.ts` (server: tool list and runners),
 `src/lib/askLoop.ts` (server: the loop), `src/lib/askOllama.ts` and
-`src/lib/askClaude.ts` (adapters), `src/lib/askUsageDb.ts`,
+`src/lib/askClaude.ts` (adapters), `src/lib/askClient.ts` (browser), `src/lib/askUsageDb.ts`,
 `src/lib/speech.ts` (browser), `src/components/ask/`.
 
 Each tool has a strict argument schema and takes the person from the session,
@@ -299,7 +308,8 @@ tools see the same SIP amounts (with the person's own edits) as the pages.
   for a person who has none, so the tool passes a new option that skips that
   and answers "no budget set up yet". A month missing from `dataMonths` is "no
   data", not ₹0 spent.
-- **Follow-ups** ("and October?") are worked out by the model from the history.
+- **Follow-ups** ("and October?") are worked out by the model from the earlier
+  answer and its look-up, which is run again.
 - **Amounts** like "1 crore" or "50 lakh" are turned into rupees by the model
   and shown back as a figure ("Target ₹1,00,00,000"), so a misheard one is seen.
 - **Dates**: one "today" in India's time zone is worked out per request and
@@ -327,7 +337,8 @@ tools see the same SIP amounts (with the person's own edits) as the pages.
 | Statement lines, payees, salary slips | never in a tool's output | never in a tool's output |
 | Voice recording | never reaches Miradhana | never reaches Miradhana |
 
-The scrubbing and labels below apply to both, so the tools are the same.
+Scrubbing applies to both. With `local` the person's own asset names stay as they
+are, because nothing leaves; the labels below come with `claude`.
 
 - **Retention** (checked 22 December 2026): Anthropic deletes API inputs and
   outputs within 30 days, but keeps those flagged for breaking its usage policy
@@ -380,7 +391,7 @@ Each slice is one pull request through the feature loop.
 | 4. Ask box everywhere | the box on other pages opens Ask | platform | the question never appears in an address |
 | 5. Hosted model | the `claude` engine, agreement, caps, the migration | platform | waits for the owner's yes; the same stand-in plus refusal and limits |
 
-- **Unit** (`scripts/test-ask.ts`): scrubbing (PAN, e-mail, phone, but not
+- **Unit** (`scripts/test-ask-answers.ts`): scrubbing (PAN, e-mail, phone, but not
   "₹10,00,000", "10000000" or "Rs 9876543210"), figure check, sentence splitting around "₹1.25 L" and "Rs.",
   argument checks, limits, number words, and that no tool result has a field outside its list.
 - **Caps**: 20 parallel requests with 5 left let exactly 5 through, for one

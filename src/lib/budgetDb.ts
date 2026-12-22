@@ -120,13 +120,14 @@ async function insertItems(rows: ReturnType<typeof itemRow>[]) {
   check(error);
 }
 
-/** Recurring items with their amount history; creates the default items the first time. */
-export async function loadItems(userId: string, month: string): Promise<BudgetItem[]> {
+/** Recurring items with their amount history; creates the default items the first time, unless `createDefaults` is false (reads that must not write). */
+export async function loadItems(userId: string, month: string, { createDefaults = true } = {}): Promise<BudgetItem[]> {
   const connection = client();
   // select * so this works with and without the is_group column (migration 0008)
   const { data: itemRows, error } = await connection.from("budget_items").select("*").eq("user_id", userId).order("position");
   check(error);
   if (!itemRows?.length) {
+    if (!createDefaults) return [];
     const defaults = defaultItems(month);
     await insertItems(defaults.map((item) => itemRow(userId, item)));
     return defaults;
@@ -195,13 +196,14 @@ export async function loadRules(userId: string): Promise<CategoryRule[]> {
  * Everything needed to show a month: items, the fixed salary, the month's
  * extras, month settings and transactions for the month and the six before
  * it, rules, and every month that has data (for the month picker).
- * `setupReady` says whether migration 0008 is applied.
+ * `setupReady` says whether migration 0008 is applied. With `createDefaults`
+ * false it only reads.
  */
-export async function loadBudget(userId: string, month: string): Promise<{ data: BudgetData; dataMonths: string[]; setupReady: boolean }> {
+export async function loadBudget(userId: string, month: string, options: { createDefaults?: boolean } = {}): Promise<{ data: BudgetData; dataMonths: string[]; setupReady: boolean }> {
   const connection = client();
   const from = addMonths(month, -HISTORY_MONTHS);
   const [items, rules, salaryState, extras, months, transactions, allDates, allMonthRows] = await Promise.all([
-    loadItems(userId, month),
+    loadItems(userId, month, options),
     loadRules(userId),
     loadSalaries(userId),
     connection.from("budget_extras").select("id, month, name, category, amount").eq("user_id", userId).gte("month", from).lte("month", month),

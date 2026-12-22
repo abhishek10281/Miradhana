@@ -118,6 +118,15 @@ Without migration 0004 the routes answer `502 {"error": "Run migration 0004_budg
 | POST | `/api/stocks/trades/import` | `{ trades: [...] }` parsed in the browser from a Console equity tradebook (up to 20,000); returns `{ imported, alreadySaved, skipped }`. Trades already saved (same key) are left alone. `502` with "Run migration 0006_stock_trades.sql first." until the table exists |
 | GET | `/api/stocks/tax?fy=2026-27` | stock numbers for the Tax module: `realisedShortTerm`, `realisedLongTerm` and `intraday` from imported trades (FIFO), `unrealisedShortTerm` and `unrealisedLongTerm` of shares held today at the latest saved prices, `unpriced` symbols, `trades`, `asOf`. The ₹1.25 L allowance isn't applied (it's shared with funds) |
 
+## Ask
+
+Module `ask`. Nothing asked or answered is stored or logged.
+
+| Method | Path | Does |
+| --- | --- | --- |
+| GET | `/api/ask` | `{ engine: "builtin" \| "local", model, problem, suggestions: [{ id, text }] }`. `problem` says in words why typed questions don't work (Ollama not running, model not downloaded, a setting refused), or is null |
+| POST | `/api/ask` | body `{ question }` (1 to 500 characters) or `{ suggestion }` (an id from GET), plus `history: [{ question, answer, lookUps: [{ name, input }] }]`, the last 6 used; `lookUps` are the ones received with that answer, and the last 3 are checked and run again. Answers a `text/event-stream` of `data:` lines: `{ type: "status", text }`, `{ type: "lookUps", lookUps: [{ name, input }] }`, `{ type: "sentence", text }`, `{ type: "figures", figures: [{ id, label, value, unit, asOf, href }] }`, then `{ type: "done" }` or `{ type: "error", code: "model_unavailable" \| "failed" }`. Before the stream: `400` not a valid question, `403` from another site or a typed question with no model here, `413` over 16 KB, `415` not JSON |
+
 ## Change log
 
 Newest first. Every pull request that adds, changes or removes a route adds a
@@ -126,6 +135,7 @@ this file). Earlier routes are described in the sections above.
 
 | Date | Pull request | Change |
 | --- | --- | --- |
+| 2026-12-22 | — | Added `GET` and `POST /api/ask` (module `ask`): suggested questions, and typed ones with a local model. |
 | 2026-12-22 | — | `GET /api/brokers`: `options` (only the connectors this install allows) is replaced by `connectors` (every connector, with `on`, `disabled` and `connected`). Broker, Kite and Kite MCP sign-ins now return to `/settings/brokers` by default. |
 | 2026-12-22 | — | `POST /api/brokers/upload` takes CAS statement fund rows (`broker: "cas"`), refuses PAN- or e-mail-shaped content, and answers `403` on the public demo. Every page now sends a Content-Security-Policy. |
 | 2026-12-22 | — | Brokers: added `GET`/`DELETE /api/brokers`, `POST /api/brokers/sync`, `POST /api/brokers/upload`, `GET /api/brokers/<broker>/login` and `/callback`. `/api/portfolio` and `/api/portfolio/ingest` return holdings with `brokers` parts; `/api/finance/history` adds `broker` to money in/out rows. |
