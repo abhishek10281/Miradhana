@@ -244,7 +244,7 @@ export function BrokersSection() {
                 <p className="small mute">
                   {data.demo ? "On your own copy, add" : "Add"} <code>{connector.dataSource}</code> to <code>MIRADHANA_DATA_SOURCES</code> to switch it on.
                 </p>
-              ) : connector.connected ? null : (
+              ) : connector.connected && connector.method !== "upload" ? null : (
                 <div className="row-actions">
                   {connector.method === "upload" ? (
                     <button type="button" className="btn" disabled={blocked} onClick={() => setUploading(connector.broker)}>

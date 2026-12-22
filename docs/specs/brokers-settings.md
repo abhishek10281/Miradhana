@@ -21,7 +21,8 @@ owner asked for one settings page for every broker connector.
    every way Miradhana can read holdings, one card each.
 3. Each connector card says what it reads and where it stands: Connected, Not
    connected with its Connect / Upload / Read button, or Off on this install
-   with the data source the owner switches on.
+   with the data source the owner switches on. Upload connectors (Angel One,
+   CAS) keep their button once connected, to upload a newer file.
 4. Below: your own Kite app (keys), the Kite sync token, and manual holdings.
 
 ## Screens
