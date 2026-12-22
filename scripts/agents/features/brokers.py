@@ -1,7 +1,9 @@
 """
-Brokers check: Settings lists the connections, Overview splits the money by
-broker, every fund shows its broker pills, and the broker filter narrows the
-fund table to one broker.
+Brokers check: Settings → Brokers (its own page) lists the connections and a
+card for every connector with its state, General settings no longer carries
+them, Overview splits the money by broker and links to the page, every fund
+shows its broker pills, and the broker filter narrows the fund table to one
+broker.
 """
 
 from feature_checks import FeatureRun  # type: ignore[import-not-found]
@@ -17,16 +19,46 @@ async def check(run: FeatureRun) -> None:
         run.problem("/api/brokers lists no connections in demo mode")
 
     await run.open("/settings")
-    if not await run.page.get_by_role("heading", name="Brokers").count():
-        run.problem("Settings has no Brokers section")
+    tabs = run.page.get_by_role("navigation", name="Settings")
+    if not await tabs.get_by_role("link", name="Brokers").count():
+        run.problem("Settings has no Brokers tab")
+    if await run.page.get_by_role("heading", name="All connectors").count():
+        run.problem("General settings still carries the broker connectors; they belong on Settings → Brokers")
+
+    await run.open("/settings/brokers")
+    if not await run.page.get_by_role("heading", name="Brokers", exact=True).count():
+        run.problem("/settings/brokers has no Brokers heading")
     for connection in connections:
         label = connection.get("via") or connection.get("broker")
         if label and not await run.page.get_by_text(label, exact=False).count():
             run.problem(f"Settings → Brokers doesn't show the {label} connection")
+    connectors = answer.get("connectors") or []
+    if len(connectors) < 5:
+        run.problem(f"/api/brokers lists {len(connectors)} connectors; Miradhana has 5 (Kite quick connect, your own Kite app, Groww, Angel One, CAS)")
+    catalog = run.page.locator(".connector-list")
+    try:
+        await catalog.wait_for(timeout=10000)
+    except Exception:  # noqa: BLE001 - reported below as missing cards
+        pass
+    for connector in connectors:
+        card = catalog.locator("li", has_text=connector.get("label", ""))
+        if not await card.count():
+            run.problem(f"All connectors has no card for {connector.get('label')}")
+            continue
+        text = await card.first.inner_text()
+        expected = "Off on this install" if not connector.get("on") else None
+        if expected and expected not in text:
+            run.problem(f"{connector.get('label')} is off on this install but its card doesn't say so: {text!r}")
+        if connector.get("reads") and connector["reads"] not in text:
+            run.problem(f"{connector.get('label')}'s card doesn't say what it reads")
+    await run.shot("settings")
 
     await run.open("/")
     if not await run.page.get_by_role("heading", name="By broker").count():
         run.problem("Overview has no By broker card")
+    manage = run.page.get_by_role("link", name="Manage brokers")
+    if not await manage.count() or (await manage.first.get_attribute("href")) != "/settings/brokers":
+        run.problem("Overview's 'Manage brokers' doesn't link to /settings/brokers")
     fund_rows = run.page.locator("tr:has(.broker-pills)")
     if not await fund_rows.count():
         run.problem("no fund row on Overview shows broker pills")

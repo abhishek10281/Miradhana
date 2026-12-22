@@ -317,29 +317,50 @@ export function tokenStatus(connection: { hasToken: boolean; expiresAt: string |
 /** True when the install has the demo on and no source a real broker could come from. */
 export const demoOnly = (sources: readonly DataSourceKey[]) => sources.includes("demo") && !sources.some((source) => source !== "demo");
 
-/** A broker that can be added in Settings, and whether the button works on this install. */
-export interface AddOption {
+/** One way Miradhana can read holdings, as Settings → Brokers lists it. */
+export interface Connector {
+  /** matches the connection id it makes: `zerodha-mcp`, `zerodha-app`, `groww`, `angelone`, `cas` */
+  id: string;
   broker: BrokerId;
+  /** the card's title: "Kite quick connect", "Groww MCP"… */
   label: string;
   method: ConnectMethod;
-  description: string;
+  /** what it brings in, in a few words */
+  reads: string;
+  /** the data source (MIRADHANA_DATA_SOURCES) that switches it on */
+  dataSource: DataSourceKey;
+  /** its data source is on for this install */
+  on: boolean;
+  /** listed but not usable: the public demo, except the CAS statement */
   disabled: boolean;
+  /** a connection made this way exists */
+  connected: boolean;
 }
 
+/** Every connector, in the order Settings → Brokers lists them. */
+const CONNECTORS: readonly Omit<Connector, "on" | "disabled" | "connected">[] = [
+  { id: "zerodha-mcp", broker: "zerodha", label: "Kite quick connect", method: "mcp-oauth", reads: "Mutual funds and stocks", dataSource: "kite-mcp" },
+  { id: "zerodha-app", broker: "zerodha", label: "Your own Kite app", method: "api-key", reads: "Mutual funds, stocks and SIPs", dataSource: "kite" },
+  { id: "groww", broker: "groww", label: "Groww MCP", method: "mcp-oauth", reads: "Stocks (funds once Groww adds them)", dataSource: "groww-mcp" },
+  { id: "angelone", broker: "angelone", label: "Angel One holdings file", method: "upload", reads: "Mutual funds and stocks from its CSV", dataSource: "manual" },
+  { id: "cas", broker: "cas", label: "CAS statement", method: "upload", reads: "Every mutual fund folio, any platform", dataSource: "manual" },
+];
+
 /**
- * The brokers someone can add: those whose data source is on. On a demo-only
- * install (the public demo) every broker is listed with its button disabled,
- * to show what a real install offers, except the CAS statement: it is read in
- * the browser, so the demo lets people try it (saving stays off).
+ * Every connector Miradhana has, whether or not this install switches it on:
+ * `on` when its data source is enabled, `disabled` on a demo-only install
+ * (the public demo) except the CAS statement, which is read in the browser
+ * so the demo lets people try it (it counts as on there; saving stays off),
+ * and `connected` when one of `connectionIds` was made by it (the demo's
+ * made-up connections don't count: nothing can connect there).
  */
-export function addOptions(sources: readonly DataSourceKey[]): AddOption[] {
+export function connectorCatalog(sources: readonly DataSourceKey[], connectionIds: readonly string[]): Connector[] {
   const demo = demoOnly(sources);
-  return BROKERS.filter((broker) => broker.method && (demo || broker.dataSources.some((source) => sources.includes(source)))).map((broker) => ({
-    broker: broker.id,
-    label: broker.label,
-    method: broker.method!,
-    description: broker.description,
-    disabled: demo && broker.id !== "cas",
+  return CONNECTORS.map((connector) => ({
+    ...connector,
+    on: sources.includes(connector.dataSource) || (demo && connector.id === "cas"),
+    disabled: demo && connector.id !== "cas",
+    connected: connectionIds.includes(connector.id),
   }));
 }
 

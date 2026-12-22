@@ -26,7 +26,10 @@ file under 100 lines and delete what stops being true.
   database ([decision 0010](docs/decisions/0010-plug-and-play.md)). It is worded as
   planning and analytics, not advice.
 - Several brokers, one portfolio, read-only: it never places orders
-  ([specs/brokers.md](docs/specs/brokers.md)).
+  ([specs/brokers.md](docs/specs/brokers.md)). Since 22 Dec 2026 every broker
+  connector lives on its own page, Settings → Brokers (`/settings/brokers`),
+  listed whether or not the install switches it on
+  ([specs/brokers-settings.md](docs/specs/brokers-settings.md)).
 - Statements (CAS, bank, salary slips) are read in the browser. Keeping the PAN
   off the server matters to the owner ([specs/cas-import.md](docs/specs/cas-import.md)).
 

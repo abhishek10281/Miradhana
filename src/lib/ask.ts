@@ -29,7 +29,7 @@ const QUESTIONS: readonly { module: ModuleKey | null; label: string; href: strin
   { module: "insights", label: "Should I rebalance?", href: "/insights#reb-h", keywords: "equity debt gold allocation target" },
   { module: "insights", label: "When can I stop working?", href: "/insights#fire-h", keywords: "fire retire financial independence" },
   { module: "insights", label: "What happens if I sell a fund?", href: "/insights#sell-h", keywords: "exit load lock-in elss redeem tax" },
-  { module: null, label: "Connect a broker", href: "/settings#brokers", keywords: "zerodha kite groww angel one cas import settings" },
+  { module: null, label: "Connect a broker", href: "/settings/brokers", keywords: "zerodha kite groww angel one cas import settings" },
   { module: null, label: "Settings", href: "/settings", keywords: "modules data sources alerts account export" },
 ];
 

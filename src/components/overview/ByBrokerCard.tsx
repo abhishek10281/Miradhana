@@ -19,7 +19,7 @@ export function ByBrokerCard() {
     <section className="panel section" aria-labelledby="bybroker-h">
       <div className="panel-head">
         <h2 id="bybroker-h">By broker</h2>
-        <Link href="/settings#brokers" className="small">
+        <Link href="/settings/brokers" className="small">
           Manage brokers
         </Link>
       </div>

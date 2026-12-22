@@ -16,8 +16,8 @@ export async function GET(request: Request) {
   if (user.error) return user.error;
   const url = new URL(request.url);
   const origin = url.origin;
-  const nextParam = url.searchParams.get("next") ?? "/settings";
-  const next = /^\/(?!\/)[\w\-/]*$/.test(nextParam) ? nextParam : "/settings";
+  const nextParam = url.searchParams.get("next") ?? "/settings/brokers";
+  const next = /^\/(?!\/)[\w\-/]*$/.test(nextParam) ? nextParam : "/settings/brokers";
   if (!dbConfigured() || !encryptionConfigured()) return NextResponse.redirect(`${origin}${next}?kite=setup-missing`);
 
   const redirectUri = `${origin}/api/kite-mcp/callback`;

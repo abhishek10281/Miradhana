@@ -19,8 +19,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ bro
   const target = signInBroker((await context.params).broker);
   if (!target) return NextResponse.json({ error: "not found" }, { status: 404 });
   const origin = request.nextUrl.origin;
-  const saved = request.cookies.get("bmcp_next")?.value ?? "/settings";
-  const next = /^\/(?!\/)[\w\-/]*$/.test(saved) ? saved : "/settings";
+  const saved = request.cookies.get("bmcp_next")?.value ?? "/settings/brokers";
+  const next = /^\/(?!\/)[\w\-/]*$/.test(saved) ? saved : "/settings/brokers";
   const back = (code: string) => {
     const response = NextResponse.redirect(`${origin}${next}?broker=${code}&which=${target.broker}`);
     for (const name of ["bmcp_state", "bmcp_verifier", "bmcp_next"]) response.cookies.delete({ name, path: `/api/brokers/${target.broker}` });
