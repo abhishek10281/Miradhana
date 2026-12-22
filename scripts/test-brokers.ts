@@ -85,8 +85,8 @@ const now = new Date("2026-12-18T10:00:00Z");
 ok(tokenStatus({ hasToken: true, expiresAt: null, saved: "connected" }, now) === "connected" && tokenStatus({ hasToken: true, expiresAt: "2026-12-18T09:00:00Z", saved: "connected" }, now) === "expired", "tokenStatus: no expiry means valid until refused; past expiry is expired");
 ok(tokenStatus({ hasToken: false, expiresAt: null, saved: null }, now) === "expired" && tokenStatus({ hasToken: true, expiresAt: null, saved: "no-holdings-tool" }, now) === "no-holdings-tool", "tokenStatus: no token, and a saved missing-tool status");
 ok(demoOnly(["demo"]) && !demoOnly(["demo", "manual"]) && !demoOnly([]), "demoOnly: only the demo source on");
-ok(addOptions(["demo"]).map((option) => `${option.broker}:${option.disabled}`).join() === "zerodha:true,groww:true,angelone:true", "addOptions: the public demo lists every broker, disabled");
-ok(addOptions(["demo", "manual"]).map((option) => option.broker).join() === "angelone" && addOptions(["kite", "groww-mcp"]).map((option) => option.broker).join() === "zerodha,groww", "addOptions: only brokers whose data source is on; CAS stays planned");
+ok(addOptions(["demo"]).map((option) => `${option.broker}:${option.disabled}`).join() === "zerodha:true,groww:true,angelone:true,cas:false", "addOptions: the public demo lists every broker, disabled, except the CAS (read in the browser)");
+ok(addOptions(["demo", "manual"]).map((option) => option.broker).join() === "angelone,cas" && addOptions(["kite", "groww-mcp"]).map((option) => option.broker).join() === "zerodha,groww", "addOptions: only brokers whose data source is on; CAS comes with manual");
 const demo = demoConnections(brokerSplit([...merged, ...stocks, ...tagWithBroker([fund("X", 1, 1, 1)], "demo")]), "2026-12-05T04:30:00Z");
 ok(demo.map((connection) => connection.id).join() === "demo-zerodha,demo-groww,demo-angelone" && demo.every((connection) => !connection.canSync && !connection.canDisconnect && connection.status === "demo"), "demoConnections: one made-up connection per broker held, none can sync or disconnect");
 
@@ -94,7 +94,7 @@ ok(demo.map((connection) => connection.id).join() === "demo-zerodha,demo-groww,d
 // --- words and filters
 ok(brokerNames(["groww", "zerodha"]) === "Zerodha and Groww" && brokerNames(["angelone", "zerodha", "groww", "groww"]) === "Zerodha, Groww and Angel One" && brokerNames(["groww"]) === "Groww" && brokerNames([]) === "", "brokerNames: registry order, joined in words");
 ok(chosenBroker("groww", ["zerodha", "groww"]) === "groww" && chosenBroker("angelone", ["zerodha", "groww"]) === "all" && chosenBroker("all", ["zerodha"]) === "all", "chosenBroker: a broker that holds nothing any more reads as all");
-ok(BROKERS.every((broker) => broker.color === `var(--b-${broker.id})`) && brokerDefinition("cas").planned, "every broker has its own pill colour variable");
+ok(BROKERS.every((broker) => broker.color === `var(--b-${broker.id})`) && brokerDefinition("cas").method === "upload", "every broker has its own pill colour variable; the CAS connects by upload");
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -2,7 +2,7 @@
 
 /**
  * Reads the text of a PDF in the browser with pdf.js, line by line, for
- * salary slips. The file stays on this device: nothing is uploaded and
+ * salary slips and CAS statements. The file stays on this device: nothing is uploaded and
  * nothing is kept once the lines are returned.
  */
 
@@ -38,7 +38,7 @@ export async function readPdfLines(file: File, password?: string): Promise<strin
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
   const data = new Uint8Array(await file.arrayBuffer());
-  const loadingTask = pdfjs.getDocument({ data, password });
+  const loadingTask = pdfjs.getDocument({ data, password, useWasm: false });
   let documentProxy;
   try {
     documentProxy = await loadingTask.promise;

@@ -129,7 +129,7 @@ platform               self-hosting, modules, data sources, built-in database, t
 
 Finance sub-agent pull requests are reviewed by `finance`, and every pull
 request's docs by `docs`, before `ship.sh` merges them.
-New migrations take the next number after `0009`.
+New migrations take the next number after the highest in `supabase/migrations/` (`0010` today).
 
 Shared files (`docs/*.md`, `README.md`, `src/lib/store.ts`, `src/lib/syncKeys.ts`,
 `src/lib/modules.ts`, `src/components/Nav.tsx`) are edited by several agents:
