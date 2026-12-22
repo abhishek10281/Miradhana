@@ -129,8 +129,8 @@ export function GoalReach({
                   </>
                 ) : (
                   <>
-                    <p className={`plan-answer-line${unrealistic ? " loss" : ""}`}>{needed == null ? "Over 100%" : formatRate(needed)} a year</p>
-                    <p className={`small ${unrealistic ? "loss" : "mute"}`}>{unrealistic ? "Not realistic: raise the SIP or push the date." : `at ${inrFull(monthlySip)} a month`}</p>
+                    <p className={`plan-answer-line${unrealistic ? " warn" : ""}`}>{needed == null ? "Over 100%" : formatRate(needed)} a year</p>
+                    <p className={`small ${unrealistic ? "warn" : "mute"}`}>{unrealistic ? "Not realistic: raise the SIP or push the date." : `at ${inrFull(monthlySip)} a month`}</p>
                   </>
                 )}
               </div>

@@ -4,9 +4,12 @@ import { useMemo, useState } from "react";
 import { useHydrated } from "@/lib/store";
 import { usePortfolio, type StockHolding } from "@/lib/portfolio";
 import { DataStatus, EmptyPortfolio } from "@/components/DataStatus";
-import { inr, inrFull, signedInr as signed, signedPct as pct } from "@/lib/format";
+import { fmtDate, inr, inrFull, signedInr as signed, signedPct as pct } from "@/lib/format";
 import { toneOf as tone } from "@/lib/colors";
 import { Stat, PageSkeleton } from "@/components/ui";
+import { Sparkline } from "@/components/Sparkline";
+import { trendOf } from "@/lib/trend";
+import { useOverviewData } from "@/lib/useOverviewData";
 import { concentration, movers } from "@/lib/stockInsights";
 import { SectorAllocation } from "@/components/stocks/SectorAllocation";
 import { StockTrades } from "@/components/stocks/StockTrades";
@@ -16,6 +19,8 @@ import { BrokerFilter } from "@/components/brokers/BrokerFilter";
 import { brokerDefinition, brokerParts, brokersHeld, chosenBroker, filterByBroker, type BrokerId } from "@/lib/brokers";
 
 type SortKey = "symbol" | "invested" | "current" | "pnl" | "pnlPct" | "day";
+
+const NO_MONTHS: string[] = [];
 
 const profit = (stockHolding: StockHolding) => stockHolding.current - stockHolding.invested;
 const pnlPct = (stockHolding: StockHolding) => (stockHolding.invested ? (profit(stockHolding) / stockHolding.invested) * 100 : 0);
@@ -27,6 +32,7 @@ export default function Stocks() {
   const [asc, setAsc] = useState(false);
   const [brokerChoice, setBrokerChoice] = useState<BrokerId | "all">("all");
   const portfolio = usePortfolio();
+  const { history } = useOverviewData(NO_MONTHS);
   const list = portfolio.stocks;
   const stockBrokers = useMemo(() => brokersHeld(list), [list]);
   const broker = chosenBroker(brokerChoice, stockBrokers);
@@ -56,6 +62,7 @@ export default function Stocks() {
   const shownCurrent = shown.reduce((total, stockHolding) => total + stockHolding.current, 0);
   const shownGain = shownCurrent - shownInvested;
   const gain = current - invested;
+  const trend = trendOf(history?.snapshots ?? [], portfolio, "stocks");
   const winners = list.filter((stockHolding) => profit(stockHolding) > 0).length;
   const top = [...list].sort((left, right) => right.invested - left.invested)[0];
   const byInvested = [...list].sort((left, right) => right.invested - left.invested);
@@ -105,8 +112,8 @@ export default function Stocks() {
         <>
       <div className="figs">
         <Stat lead label="Invested" value={inrFull(invested)} sub={`${list.length} holdings, at cost`} />
-        <Stat label="Current value" value={inrFull(current)} sub={`at last traded price, ${synced}`} />
-        <Stat label="Gain so far" value={<span style={tone(gain)}>{signed(gain)}</span>} sub={`${pct((gain / invested) * 100)} on what you put in`} />
+        <Stat label="Current value" value={inrFull(current)} sub={`at last traded price, ${synced}`} trend={trend && <Sparkline values={trend.worth} tone="accent" label={`Stocks' worth since ${fmtDate(trend.since)}, money put in included`} />} />
+        <Stat label="Gain so far" value={<span style={tone(gain)}>{signed(gain)}</span>} sub={`${pct((gain / invested) * 100)} on what you put in`} trend={trend && <Sparkline values={trend.gain} tone={gain >= 0 ? "gain" : "loss"} label={`Gain on stocks since ${fmtDate(trend.since)}: from ${inr(trend.gain[0])} to ${inr(gain)}`} />} />
         <Stat label="In profit" value={`${winners} of ${list.length}`} sub={top ? `Largest: ${top.symbol} (${inr(top.invested)})` : undefined} />
       </div>
 
@@ -125,7 +132,7 @@ export default function Stocks() {
               {moved.up.length ? moved.up.map((mover) => (
                 <div key={mover.symbol} className="mover">
                   <b>{mover.symbol}</b>
-                  <span className="num" style={tone(mover.pct)}>{pct(mover.pct)}</span>
+                  <span className={`delta ${mover.pct >= 0 ? "gain" : "loss"}`}>{pct(mover.pct)}</span>
                   <span className="num small mute">{signed(mover.amount)}</span>
                 </div>
               )) : <p className="small mute">Nothing up today.</p>}
@@ -135,7 +142,7 @@ export default function Stocks() {
               {moved.down.length ? moved.down.map((mover) => (
                 <div key={mover.symbol} className="mover">
                   <b>{mover.symbol}</b>
-                  <span className="num" style={tone(mover.pct)}>{pct(mover.pct)}</span>
+                  <span className={`delta ${mover.pct >= 0 ? "gain" : "loss"}`}>{pct(mover.pct)}</span>
                   <span className="num small mute">{signed(mover.amount)}</span>
                 </div>
               )) : <p className="small mute">Nothing down today.</p>}
@@ -196,7 +203,7 @@ export default function Stocks() {
         </div>
       )}
       <div className={`panel flush scroll${stockBrokers.length > 1 ? "" : " section"}`}>
-        <table className="cards-sm">
+        <table className="cards-sm" id="stock-holdings">
           <thead>
             <tr>
               {headerCell("symbol", "Holding", false)}

@@ -124,7 +124,7 @@ export function BudgetTransactions({ view, reload }: { view: BudgetView; reload:
                       </select>
                     </td>
                     <td className="num cell-amount">
-                      <span className={transaction.direction === "in" ? "gain" : undefined}>{transaction.direction === "in" ? `+${inrFull(transaction.amount)}` : inrFull(transaction.amount)}</span>
+                      <span className={transaction.direction === "in" ? "good" : undefined}>{transaction.direction === "in" ? `+${inrFull(transaction.amount)}` : inrFull(transaction.amount)}</span>
                     </td>
                     <td className="cell-actions">
                       <div className="row-actions">
