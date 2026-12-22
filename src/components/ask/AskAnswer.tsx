@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { figureText, type Figure } from "@/lib/askAnswers";
+import { figureText, type Figure, type LookUp } from "@/lib/askAnswers";
 import { fmtDate } from "@/lib/format";
 
 /** One question in the chat with its answer so far. */
@@ -10,6 +10,8 @@ export interface AskEntry {
   question: string;
   sentences: string[];
   figures: Figure[];
+  /** what was looked up, sent back with a follow-up so it can be looked up again */
+  lookUps: LookUp[];
   /** what is being looked up, while waiting */
   status: string | null;
   /** what went wrong, in words */

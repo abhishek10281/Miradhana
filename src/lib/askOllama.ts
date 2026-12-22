@@ -3,8 +3,8 @@
  * network (`/api/chat` with tools). Nothing is sent anywhere else, and a
  * redirect is refused. Tested in scripts/test-ask-answers.ts against a stand-in server.
  */
-import type { AskSettings } from "./askAnswers";
-import type { SendToModel, ToolCall } from "./askLoop";
+import type { AskSettings, LookUp } from "./askAnswers";
+import type { SendToModel } from "./askLoop";
 
 /** Room for the instructions, the tool list and results. Ollama's own default is small and cuts them off silently. */
 const CONTEXT_TOKENS = 16_384;
@@ -17,7 +17,7 @@ interface OllamaReply {
 }
 
 /** The tool calls in a reply. Arguments are an object; a few models send them as JSON text. */
-function toolCallsOf(reply: OllamaReply): ToolCall[] {
+function toolCallsOf(reply: OllamaReply): LookUp[] {
   return (reply.message?.tool_calls ?? []).flatMap((call) => {
     if (!call.function?.name) return [];
     let input = call.function.arguments;

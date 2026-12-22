@@ -690,8 +690,9 @@ sequenceDiagram
     R->>T: its one tool
     T-->>L: figures
   else typed question (local engine)
+    L->>T: up to 3 look-ups of earlier answers, checked and run again
     loop 4 rounds and 8 look-ups at most
-      L->>O: rules, tools, question (PAN, e-mail, phone removed)
+      L->>O: rules, tools, earlier turns, question (PAN, e-mail, phone removed)
       O-->>L: call a tool, or answer
       L->>T: checked arguments
       T-->>L: figures with ids

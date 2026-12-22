@@ -125,7 +125,7 @@ Module `ask`. Nothing asked or answered is stored or logged.
 | Method | Path | Does |
 | --- | --- | --- |
 | GET | `/api/ask` | `{ engine: "builtin" \| "local", model, problem, suggestions: [{ id, text }] }`. `problem` says in words why typed questions don't work (Ollama not running, model not downloaded, a setting refused), or is null |
-| POST | `/api/ask` | body `{ question }` (1 to 500 characters) or `{ suggestion }` (an id from GET), plus `history: [{ question, answer }]`, the last 6 used. Answers a `text/event-stream` of `data:` lines: `{ type: "status", text }`, `{ type: "sentence", text }`, `{ type: "figures", figures: [{ id, label, value, unit, asOf, href }] }`, then `{ type: "done" }` or `{ type: "error", code: "model_unavailable" \| "failed" }`. Before the stream: `400` not a valid question, `403` from another site or a typed question with no model here, `413` over 16 KB, `415` not JSON |
+| POST | `/api/ask` | body `{ question }` (1 to 500 characters) or `{ suggestion }` (an id from GET), plus `history: [{ question, answer, lookUps: [{ name, input }] }]`, the last 6 used; `lookUps` are the ones received with that answer, and the last 3 are checked and run again. Answers a `text/event-stream` of `data:` lines: `{ type: "status", text }`, `{ type: "lookUps", lookUps: [{ name, input }] }`, `{ type: "sentence", text }`, `{ type: "figures", figures: [{ id, label, value, unit, asOf, href }] }`, then `{ type: "done" }` or `{ type: "error", code: "model_unavailable" \| "failed" }`. Before the stream: `400` not a valid question, `403` from another site or a typed question with no model here, `413` over 16 KB, `415` not JSON |
 
 ## Change log
 

@@ -59,9 +59,10 @@ const portfolioTool = (userId: string): AskTool => ({
         figure(`${prefix}_gain`, `${title}: gain`, current - invested),
         ...(invested > 0 ? [figure(`${prefix}_gain_percent`, `${title}: gain on money put in`, ((current - invested) / invested) * 100, "percent")] : []),
         ...holdings.slice(0, LISTED).flatMap((holding, index) => [
-          figure(`holding_${index + 1}_name`, `Holding ${index + 1} by value: name`, holding.name, "name"),
-          figure(`holding_${index + 1}_current`, `${holding.name}: worth today`, holding.current),
-          figure(`holding_${index + 1}_gain`, `${holding.name}: gain`, holding.current - holding.invested),
+          // The kind is part of each id, so gold and debt in one answer don't overwrite each other.
+          figure(`${prefix}_holding_${index + 1}_name`, `${title}: holding ${index + 1} by value`, holding.name, "name"),
+          figure(`${prefix}_holding_${index + 1}_current`, `${holding.name}: worth today`, holding.current),
+          figure(`${prefix}_holding_${index + 1}_gain`, `${holding.name}: gain`, holding.current - holding.invested),
         ]),
       ],
     };
@@ -102,8 +103,8 @@ function rankedReturns(kind: "fund" | "stock", holdings: readonly TrackedReturn[
     ...pick(`weakest_${kind}_by_return`, `Weakest ${kind}, by yearly return`, byReturn.at(-1)),
     ...pick(`best_${kind}_by_gain`, `${kind === "fund" ? "Fund" : "Stock"} with the largest gain in rupees`, byGain[0]),
     ...byGain.slice(0, LISTED).flatMap((holding, index) => [
-      figure(`${kind}_${index + 1}_gain`, `${holding.name} (${kind}): gain since tracking began`, holding.gain),
-      ...(holding.xirr == null ? [] : [figure(`${kind}_${index + 1}_xirr`, `${holding.name} (${kind}): yearly return`, holding.xirr * 100, "percent")]),
+      figure(`returns_${kind}_${index + 1}_gain`, `${holding.name} (${kind}): gain since tracking began`, holding.gain),
+      ...(holding.xirr == null ? [] : [figure(`returns_${kind}_${index + 1}_xirr`, `${holding.name} (${kind}): yearly return`, holding.xirr * 100, "percent")]),
     ]),
   ];
 }

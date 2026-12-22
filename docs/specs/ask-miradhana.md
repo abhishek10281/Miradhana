@@ -155,8 +155,12 @@ question set under Checks measures.
 `local` and `claude` share one hand-written tool loop (`src/lib/askLoop.ts`),
 because every tool call is checked and counted before it runs. Each engine is
 only an adapter that sends messages and returns text and tool calls. Earlier
-questions and answers go in as quoted text inside the new question, never as
-model turns, so a browser can't forge a tool result.
+questions and answers go in as the conversation they were, with their
+look-ups. The page sends back only which tools were used and with what
+arguments; the server checks them and runs the last 3 again, so a browser
+can't forge a tool result. (Quoting earlier turns as text was tried first: with
+qwen3:14b, 1 of 4 test follow-ups looked up the right month, against 4 of 4 with
+the earlier look-up in the conversation.)
 
 - **`local`** calls Ollama's `/api/chat` with `tools`. It refuses to start
   when the address isn't this machine or a private network, or when the model
@@ -251,7 +255,7 @@ they answer `404` and the page goes home, as for every module.
 | Method and path | Request | Response | Auth |
 | --- | --- | --- | --- |
 | GET `/api/ask` | none | `{ engine, model, problem, suggestions: [{ id, text }] }`; `claude` adds `agreed` and `left` | signed-in user |
-| POST `/api/ask` | `{ question }` or `{ suggestion }`, plus `history: [{ question, answer }]` (6 at most) | a `text/event-stream`: `status` `{ text }`, `sentence` `{ text }`, `figures` `[{ id, label, value, unit, asOf, href }]`, `done` `{ left }`, `error` `{ code }` | signed-in user |
+| POST `/api/ask` | `{ question }` or `{ suggestion }`, plus `history: [{ question, answer, lookUps: [{ name, input }] }]` (6 at most) | a `text/event-stream`: `status` `{ text }`, `sentence` `{ text }`, `lookUps` `[{ name, input }]`, `figures` `[{ id, label, value, unit, asOf, href }]`, `done` `{ left }`, `error` `{ code }` | signed-in user |
 | PUT / DELETE `/api/ask/consent` | `{ version }` / none | `{ agreed }`: agree to the version shown, or withdraw | signed-in user |
 
 Errors before the stream starts: `400` empty or over 500 characters, `403` not
@@ -304,7 +308,8 @@ tools see the same SIP amounts (with the person's own edits) as the pages.
   for a person who has none, so the tool passes a new option that skips that
   and answers "no budget set up yet". A month missing from `dataMonths` is "no
   data", not ₹0 spent.
-- **Follow-ups** ("and October?") are worked out by the model from the history.
+- **Follow-ups** ("and October?") are worked out by the model from the earlier
+  answer and its look-up, which is run again.
 - **Amounts** like "1 crore" or "50 lakh" are turned into rupees by the model
   and shown back as a figure ("Target ₹1,00,00,000"), so a misheard one is seen.
 - **Dates**: one "today" in India's time zone is worked out per request and

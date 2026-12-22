@@ -37,6 +37,9 @@ ok(filled("You spent it in November 2026.") === "You spent it in Nov 2026." && f
 ok(filled("The six largest.") === "The 6 largest." && filled("The five largest.") === null, "fillSentence: a count in words needs a count figure");
 ok(closestFirst([figure("salary", 1), { ...figure("food", 2), label: "Food in Nov 2026" }], "How much on food?")[0].id === "food", "closestFirst: the figure asked about comes first");
 
+const sameSpend = [{ ...figure("december", 64879), label: "Spent in Dec 2026" }, { ...figure("november", 64879), label: "Spent in Nov 2026" }, figure("month_1", "2026-12", "month"), figure("month_2", "2026-11", "month")];
+ok(fillSentence("₹64,879 in Dec 2026 and ₹64,879 in Nov 2026.", sameSpend)?.used.filter((id) => !id.startsWith("month")).sort().join() === "december,november" && fillSentence("₹64,879 in Nov 2026.", sameSpend)?.used.includes("november") === true, "fillSentence: equal values count as the figures the sentence is about");
+
 // --- private strings
 ok(scrubPrivate("PAN ABCDE1234F mail you@example.com") === "PAN [removed] mail [removed]", "scrubPrivate: PAN and e-mail");
 ok(scrubPrivate("call 9876543210 or +91 9876543210") === "call [removed] or [removed]" && scrubPrivate("account 123456789012") === "account [removed]", "scrubPrivate: phone and account numbers");
@@ -48,6 +51,9 @@ ok([null, {}, { question: "" }, { question: "x".repeat(501) }, { suggestion: "no
 const manyTurns = Array.from({ length: 9 }, (_unused, index) => ({ question: `q${index}`, answer: "a".repeat(2000) }));
 const parsed = parseAskRequest({ question: "next", history: [...manyTurns, { question: 5 }] });
 ok(parsed?.history.length === 6 && parsed.history[0].question === "q3" && parsed.history[0].answer.length === 1000, "parseAskRequest: six earlier turns, answers cut");
+
+const withLookUps = parseAskRequest({ question: "next", history: [{ question: "a", answer: "b", lookUps: [{ name: "get_spend", input: { month: "2026-11" }, figures: [1] }, { name: 5 }, null] }, { question: "c", answer: "d", lookUps: "x" }] });
+ok(JSON.stringify(withLookUps?.history.map((turn) => turn.lookUps)) === '[[{"name":"get_spend","input":{"month":"2026-11"}}],[]]', "parseAskRequest: earlier look-ups keep only a name and arguments");
 
 // --- settings
 ok(["http://127.0.0.1:11434", "http://localhost:11434", "http://[::1]:11434", "http://192.168.1.5", "http://ollama:11434", "http://172.20.0.2", "http://studio.local"].every(isPrivateAddress), "isPrivateAddress: this machine and private networks");
@@ -88,7 +94,7 @@ const { signal } = new AbortController();
 
 async function main() {
   const good = scripted([call({ month: "2026-11" }), say("You spent [[food]] on food. That is 20% of your salary.")]);
-  const answer = await collect(answerQuestion("food? mail you@example.com", [{ question: "PAN ABCDE1234F", answer: "ok" }], "2026-12-22", [spendTool], good.send, signal));
+  const answer = await collect(answerQuestion("food? mail you@example.com", [{ question: "PAN ABCDE1234F", answer: "ok", lookUps: [] }], "2026-12-22", [spendTool], good.send, signal));
   ok(answer.text === "You spent ₹8,250 on food." && answer.figures.join() === "food" && answer.list.at(-1)?.type === "done", "answerQuestion: fills figures, drops a made-up number, lists only the figures used");
   const everythingSent = JSON.stringify(good.seen);
   ok(!everythingSent.includes("ABCDE1234F") && !everythingSent.includes("you@example.com"), "answerQuestion: no PAN or e-mail reaches the model, from the question, history or a fund name");
@@ -111,6 +117,20 @@ async function main() {
 
   const leaning = await collect(answerQuestion("food?", [], "2026-12-22", [spendTool], scripted([call(), say("You spent 5 on food. It includes snacks. Food cost [[food]].")]).send, signal));
   ok(leaning.text === "Food cost ₹8,250.", "answerQuestion: a sentence leaning on one that was left out goes too");
+
+  asked.length = 0;
+  const followUp = scripted([say("That was [[food]], as before.")]);
+  const lookUp = (month: string, name = "get_spend") => ({ name, input: { month } });
+  const earlierTurn = { question: "food last month?", answer: "You spent ₹1 on food.", lookUps: [lookUp("2026-11"), lookUp("bad"), lookUp("2026-11", "delete_all")] };
+  const followed = await collect(answerQuestion("and that is?", [earlierTurn], "2026-12-22", [spendTool], followUp.send, signal));
+  const sent = followUp.seen[0].messages;
+  ok(sent.map((message) => message.role).join() === "system,user,assistant,tool,assistant,user" && sent[2].toolCalls?.length === 1 && sent[3].content.includes("₹8,250") && asked.length === 1, "answerQuestion: a follow-up repeats the earlier look-up itself; bad ones never run");
+  ok(followed.text === "That was ₹8,250, as before." && followed.figures.join() === "food", "answerQuestion: a follow-up can use an earlier answer's fresh figures");
+  asked.length = 0;
+  await collect(answerQuestion("more?", Array.from({ length: 6 }, () => ({ ...earlierTurn, lookUps: [lookUp("2026-11")] })), "2026-12-22", [spendTool], scripted([say("No.")]).send, signal));
+  ok(asked.length === 3, "answerQuestion: at most 3 earlier look-ups are repeated");
+  ok(JSON.stringify(answer.list.find((event) => event.type === "lookUps")) === '{"type":"lookUps","lookUps":[{"name":"get_spend","input":{"month":"2026-11"}}]}', "answerQuestion: says what it looked up");
+
   const goal = scripted([call(), say("never asked")]);
   const goalAnswer = await collect(answerQuestion("1 crore?", [], "2026-12-22", [{ ...spendTool, run: async () => ({ figures: [], note: "Open Plan.", final: true }) }], goal.send, signal));
   ok(goalAnswer.text === "Open Plan." && goal.seen.length === 1, "answerQuestion: a final note is the whole answer");

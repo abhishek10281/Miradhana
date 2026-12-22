@@ -33,14 +33,21 @@ export interface ToolResult {
 /** The engines that answer free-form questions, and `builtin`, which answers only the suggested ones. */
 type AskEngine = "builtin" | "local";
 
-/** An earlier question and its answer, sent back by the page for follow-ups. */
+/** One look-up: a tool's name and its arguments. */
+export interface LookUp {
+  name: string;
+  input: Record<string, unknown>;
+}
+
+/** An earlier question and its answer, sent back by the page for follow-ups. `lookUps` says what to look up again, never what was found. */
 export interface AskTurn {
   question: string;
   answer: string;
+  lookUps: LookUp[];
 }
 
 /** Limits per question, enforced by the server. */
-export const ASK_LIMITS = { bodyBytes: 16_384, question: 500, turns: 6, answer: 1000 } as const;
+export const ASK_LIMITS = { bodyBytes: 16_384, question: 500, turns: 6, answer: 1000, lookUps: 8 } as const;
 
 /** A figure's value as people read it: ₹10,45,620, 12.5%, Nov 2026. */
 export function figureText(figure: Pick<Figure, "value" | "unit">): string {
@@ -84,15 +91,24 @@ export interface AskRequest {
   history: AskTurn[];
 }
 
+/** The look-ups a page says an earlier answer used. Only the shape is checked here: the loop checks names and arguments before running any. */
+function parseLookUps(input: unknown): LookUp[] {
+  if (!Array.isArray(input)) return [];
+  return input
+    .filter((lookUp): lookUp is LookUp => typeof lookUp?.name === "string" && typeof lookUp?.input === "object" && lookUp.input !== null)
+    .slice(0, ASK_LIMITS.lookUps)
+    .map(({ name, input: argumentsGiven }) => ({ name, input: argumentsGiven }));
+}
+
 /** Reads a request body: a question or a suggestion id, and at most six earlier turns. Null when it isn't valid. */
 export function parseAskRequest(body: unknown): AskRequest | null {
   if (typeof body !== "object" || body === null) return null;
   const input = body as { question?: unknown; suggestion?: unknown; history?: unknown };
   const turns = Array.isArray(input.history) ? input.history : [];
   const history = turns
-    .filter((turn): turn is AskTurn => typeof turn?.question === "string" && typeof turn?.answer === "string")
+    .filter((turn): turn is { question: string; answer: string; lookUps?: unknown } => typeof turn?.question === "string" && typeof turn?.answer === "string")
     .slice(-ASK_LIMITS.turns)
-    .map((turn) => ({ question: turn.question.slice(0, ASK_LIMITS.question), answer: turn.answer.slice(0, ASK_LIMITS.answer) }));
+    .map((turn) => ({ question: turn.question.slice(0, ASK_LIMITS.question), answer: turn.answer.slice(0, ASK_LIMITS.answer), lookUps: parseLookUps(turn.lookUps) }));
   if (typeof input.suggestion === "string") {
     const suggestion = SUGGESTIONS.find((candidate) => candidate.id === input.suggestion);
     return suggestion ? { question: suggestion.text, suggestion, history } : null;
@@ -172,10 +188,12 @@ export function fillSentence(sentence: string, figures: readonly Figure[]): { te
     return hold(figure);
   });
   if (unknown) return null;
+  // Two figures can have the same value, such as two months' spending. Those whose label fits the sentence come first.
+  const copies = new Map<string, Figure[]>();
+  for (const figure of closestFirst(figures, sentence)) for (const written of writtenForms(figure)) copies.set(written, [...(copies.get(written) ?? []), figure]);
   // Longest first, so "₹10,45,620" isn't taken for "₹10".
-  const copies = figures.flatMap((figure) => writtenForms(figure).map((written) => ({ figure, written }))).sort((left, right) => right.written.length - left.written.length);
-  for (const { figure, written } of copies) {
-    text = text.replace(new RegExp(`(?<![\\w.,₹−-])${escapePattern(written)}(?![\\w%]|[.,]\\d)`, "g"), () => hold(figure));
+  for (const [written, same] of [...copies].sort(([left], [right]) => right.length - left.length)) {
+    text = text.replace(new RegExp(`(?<![\\w.,₹−-])${escapePattern(written)}(?![\\w%]|[.,]\\d)`, "g"), () => hold(same.find((figure) => !used.includes(figure.id)) ?? same[0]));
   }
   // A "₹" or "Rs" the model put in front of a value that already has one.
   text = text.replace(/(?:₹|\bRs)\s*(?=\u0001)/gi, "");
