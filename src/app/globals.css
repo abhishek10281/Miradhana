@@ -888,7 +888,12 @@ tr.subrow td { background: var(--surface-2); }
 .broker-add li { display: grid; gap: 8px; align-content: space-between; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); }
 .broker-add li p { margin: 0; }
 .broker-upload { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.cas-preview { display: grid; gap: 8px; }
+.cas-preview td { vertical-align: top; }
+.cas-fund { display: block; font-weight: 500; color: var(--ink); }
+.cas-totals { margin: 0; font-weight: 500; }
 @media (max-width: 720px) {
   .broker-split-row { grid-template-columns: minmax(84px, 104px) minmax(0, 1fr) auto; }
   .broker-list li { flex-direction: column; align-items: stretch; gap: 10px; }
+  .cas-preview th, .cas-preview td { padding: 8px 6px; }
 }

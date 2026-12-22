@@ -627,15 +627,19 @@ sequenceDiagram
 
 `src/lib/brokers.ts` is the broker registry: Zerodha and Groww connect by
 signing in on the broker's MCP server (`mcp-oauth`), Angel One by uploading
-its holdings file (`upload`); `cas`, `manual` and `demo` are places holdings
-come from. Each saved holding names its broker (`holding_snapshots.broker`,
+its holdings file (`upload`), and a CAS statement (`cas`, `upload`) is read in the
+browser by `src/lib/cas.ts` (only fund rows reach the server, and only the part
+no connected broker counts is added); `manual` and `demo` are places holdings
+come from. Every page carries a Content-Security-Policy (`next.config.ts`) so a
+statement read in the browser can't be sent anywhere in the background. Each saved holding names its broker (`holding_snapshots.broker`,
 migration 0010), so the same fund at two brokers is two rows of one snapshot
 and one row on screen whose `brokers` parts add up.
 
 A sync (`src/lib/brokerSync.ts`) reads the brokers it can, and `consolidate`
 replaces only those brokers' holdings, keeping the last saved holdings of
-every other broker still connected. A broker that is slow or signed out never
-looks sold. Snapshots are saved only when something changed, as before.
+every other broker until it is disconnected in Settings (holdings pushed with
+the Kite sync token or seeded by the demo have no stored connection, and still
+stay). A broker that is slow or signed out never looks sold. Snapshots are saved only when something changed, as before.
 
 ```mermaid
 sequenceDiagram
@@ -838,7 +842,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/lib/kiteMcp.ts`, `src/lib/kiteMcpStore.ts` | Kite MCP OAuth + MCP client, stored quick-connect tokens |
 | `src/app/api/portfolio` | live fetch, snapshots, fallback to saved data |
 | `src/app/api/kite/*`, `src/app/api/kite-mcp/*` | the two Kite sign-in routes |
-| `src/lib/brokers.ts`, `brokerMcp.ts`, `mcpClient.ts`, `brokerStore.ts`, `brokerSync.ts`, `instruments.ts`, `src/app/api/brokers/*`, `src/components/brokers/`, `src/components/settings/BrokersSection.tsx`, `BrokerUpload.tsx`, `src/components/overview/ByBrokerCard.tsx` | brokers ([4k](#4k-brokers-one-portfolio-from-several)): registry, read-only MCP rule, generic MCP OAuth client, stored connections, consolidated sync, broker pills, filter and By-broker card |
+| `src/lib/brokers.ts`, `brokerMcp.ts`, `mcpClient.ts`, `brokerStore.ts`, `brokerSync.ts`, `instruments.ts`, `src/app/api/brokers/*`, `src/components/brokers/`, `src/components/settings/BrokersSection.tsx`, `BrokerUpload.tsx`, `CasUpload.tsx`, `src/lib/cas.ts`, `src/components/overview/ByBrokerCard.tsx` | brokers ([4k](#4k-brokers-one-portfolio-from-several)): registry, read-only MCP rule, generic MCP OAuth client, stored connections, consolidated sync, CAS statements read in the browser, broker pills, filter and By-broker card |
 | `src/lib/sim.ts`, `src/lib/simDefaults.ts` | SIP projection (monthly compounding) with Plan's step-ups and Fine-tune returns, used by the FI year and saved plans |
 | `src/lib/sipPlan.ts`, `src/lib/goalSimulator.ts`, `src/components/finance/SipPlanner.tsx` (with `PlanSnapshot`, `GoalReverse` for "What SIP do I need?", `GoalReach` for "Can my SIP get me there?", `PlanSimulationChart`, `PlanReturnChoice`, `PlanGoalFields`, `PlanYearsTable`, `PlanRoadAhead`, `SavedPlans`, `SipStepUps`); method in [projections.md](projections.md) | Plan: monthly SIP from the saved SIPs (never saved here), one yearly step-up with per-fund overrides, changes and single months; the month the money put in reaches the target, and (`whenWorthReaches`) the month its worth does at the return set in Plan (`effectiveReturns` in `src/lib/sim.ts`: one rate, 10% by default, or rates by fund type), added monthly (`growWithReturns`); `requiredSip`, `requiredReturn`, `simulateNeed` and `simulateReach` give each answer with the chart lines it comes from; `planYears` for the table by year and `planSips` + `firstCrossings` for the road ahead (`PlanRoadAhead.tsx`) |
 | `src/lib/planning.ts`, `src/app/api/finance/lots`, `src/components/finance/SipCalendar.tsx`, `SellCheck.tsx` | mutual fund planning: SIP calendar, purchase lots with ELSS lock-in and exit load |

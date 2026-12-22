@@ -32,6 +32,7 @@ and updated in the same pull request as any change to the feature.
 | Record | Feature | Owner agent | Status |
 | --- | --- | --- | --- |
 | [specs/brokers.md](specs/brokers.md) | Several brokers, one portfolio, broker pills | finance-brokers | Shipped |
+| [specs/cas-import.md](specs/cas-import.md) | CAS statement import: read in the browser, only fund rows leave it | finance-brokers | Building |
 
 Features shipped before records existed are described in architecture.md and
 features.md; the `docs` agent adds their records as they next change.

@@ -305,7 +305,7 @@ Ranked by how much they'd change decisions. 🔌 = needs an outside data source.
 | Monthly report | One page each month: money in, gains, SIP changes, net worth, budget; download as PDF. | 📋 |
 | Fund overlap from SEBI's monthly data 🔌 | Overlap between the funds you hold from the monthly overlap figures AMCs must publish under SEBI's 2026 categorisation rules (no start date yet), instead of parsing each fund's holdings. Waits on the data. | 📋 |
 | SWP and STP on demat units | Track SWP and STP set up on fund units held in demat (SEBI: unit-based mandates by 31 Jan 2027, amount-based by 30 Apr 2027), next to the Coin plans already tracked. Waits on Zerodha supporting it. | 📋 |
-| Funds outside Zerodha | CAS import for funds held at other platforms or directly with AMCs. | 📋 |
+| Funds outside Zerodha | CAS import (Settings → Brokers → CAS statement): a CAMS or KFintech detailed CAS is read in the browser, and the funds no connected broker holds are added under a CAS pill. Only fund rows leave the device; strict security policy on every page. Design record: docs/specs/cas-import.md. | ✅ · 📋 summary and demat CAS |
 | More brokers | Settings → Brokers: Zerodha (Kite MCP or own app), Groww (Groww MCP, stocks; funds when Groww adds them) and Angel One (holdings file upload), merged into one portfolio with a broker pill on every fund and stock, a broker filter and a By-broker card on Overview. Read-only. A live Angel One connection (SmartAPI) is still open. | ✅ · 📋 Angel One live |
 | Family view | Combine your and a partner's portfolios (each signs in separately and opts in). | 📋 |
 

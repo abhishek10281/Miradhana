@@ -9,6 +9,7 @@ import { usePortfolioStore } from "@/lib/portfolio";
 import { useToast } from "@/components/Toast";
 import { BrokerPills } from "@/components/brokers/BrokerPills";
 import { BrokerUpload } from "./BrokerUpload";
+import { CasUpload } from "./CasUpload";
 
 /** `GET /api/brokers`, as this section reads it. */
 interface BrokersAnswer {
@@ -214,7 +215,8 @@ export function BrokersSection() {
         </p>
       )}
 
-      {uploading && <BrokerUpload broker={uploading} onSaved={afterChange} onCancel={() => setUploading(null)} />}
+      {uploading === "cas" && <CasUpload demo={data.demo} onSaved={afterChange} onCancel={() => setUploading(null)} />}
+      {uploading && uploading !== "cas" && <BrokerUpload broker={uploading} onSaved={afterChange} onCancel={() => setUploading(null)} />}
 
       {data.options.length > 0 && (
         <>
@@ -240,7 +242,7 @@ export function BrokersSection() {
                   <div className="row-actions">
                     {option.method === "upload" ? (
                       <button type="button" className="btn" disabled={off} onClick={() => setUploading(option.broker)}>
-                        Upload {option.label} holdings
+                        {option.broker === "cas" ? "Read a CAS statement" : `Upload ${option.label} holdings`}
                       </button>
                     ) : off || !href ? (
                       <button type="button" className="btn primary" disabled>
