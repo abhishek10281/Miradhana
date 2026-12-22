@@ -260,7 +260,7 @@ limit reached. A model that doesn't answer ends the stream with
 
 ## Logic
 
-New: `src/lib/ask.ts` (pure: suggestions, scrubbing, figure check, sentence
+New: `src/lib/askAnswers.ts` (pure: suggestions, scrubbing, figure check, sentence
 splitting), `src/lib/askTools.ts` (server: tool list and runners),
 `src/lib/askLoop.ts` (server: the loop), `src/lib/askOllama.ts` and
 `src/lib/askClaude.ts` (adapters), `src/lib/askClient.ts` (browser), `src/lib/askUsageDb.ts`,
@@ -385,7 +385,7 @@ Each slice is one pull request through the feature loop.
 | 4. Ask box everywhere | the box on other pages opens Ask | platform | the question never appears in an address |
 | 5. Hosted model | the `claude` engine, agreement, caps, the migration | platform | waits for the owner's yes; the same stand-in plus refusal and limits |
 
-- **Unit** (`scripts/test-ask.ts`): scrubbing (PAN, e-mail, phone, but not
+- **Unit** (`scripts/test-ask-answers.ts`): scrubbing (PAN, e-mail, phone, but not
   "₹10,00,000", "10000000" or "Rs 9876543210"), figure check, sentence splitting around "₹1.25 L" and "Rs.",
   argument checks, limits, number words, and that no tool result has a field outside its list.
 - **Caps**: 20 parallel requests with 5 left let exactly 5 through, for one

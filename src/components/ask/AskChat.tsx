@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ASK_LIMITS } from "@/lib/ask";
+import { ASK_LIMITS } from "@/lib/askAnswers";
 import { askMiradhana, loadAskInfo, type AskInfo } from "@/lib/askClient";
 import { AskAnswer, type AskEntry } from "./AskAnswer";
 
@@ -84,12 +84,12 @@ export function AskChat() {
   const freeForm = info?.engine === "local" && !info.problem;
 
   return (
-    <div className="ask">
+    <div className="chat">
       {entries.map((entry) => (
         <AskAnswer key={entry.id} entry={entry} />
       ))}
       <div ref={latest} />
-      <section className="ask-suggestions" aria-label="Suggested questions">
+      <section className="chat-suggestions" aria-label="Suggested questions">
         {info?.suggestions.map((suggestion) => (
           <button key={suggestion.id} type="button" className="chip" disabled={busy} onClick={() => void ask(suggestion.text, suggestion.id)}>
             {suggestion.text}
@@ -102,7 +102,7 @@ export function AskChat() {
         )}
       </section>
       {freeForm && (
-        <form className="ask-box" onSubmit={submit}>
+        <form className="chat-box" onSubmit={submit}>
           <textarea ref={box} rows={2} maxLength={ASK_LIMITS.question} value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={onKeyDown} aria-label="Your question" placeholder="How much did I spend on food last month?" />
           <button type="submit" className="btn primary" disabled={busy || !question.trim()}>
             Ask

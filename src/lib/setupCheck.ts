@@ -4,7 +4,7 @@
  * environment object it is given and never returns a variable's value, only
  * whether it is there and looks right.
  */
-import { readAskSettings } from "./ask";
+import { readAskSettings } from "./askAnswers";
 import type { MigrationState } from "./migrations";
 import { MODULES, parseModuleList, unknownModules } from "./modules";
 import { DATA_SOURCES, parseDataSources, unknownDataSources } from "./dataSources";

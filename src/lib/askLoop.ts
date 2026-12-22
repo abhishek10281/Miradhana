@@ -2,9 +2,9 @@
  * The tool loop behind free-form questions: the model asks for read-only
  * tools, Miradhana runs them and returns figures, and the model writes
  * sentences around them. The model is passed in, so tests use a scripted one.
- * Tested in scripts/test-ask.ts.
+ * Tested in scripts/test-ask-answers.ts.
  */
-import { figureText, fillSentence, scrubPrivate, splitSentences, type AskTurn, type Figure, type Suggestion, type ToolResult } from "./ask";
+import { figureText, fillSentence, scrubPrivate, splitSentences, type AskTurn, type Figure, type Suggestion, type ToolResult } from "./askAnswers";
 
 /** A tool the model can call. `run` gets checked arguments; the person comes from the session, never from the model. */
 export interface AskTool {

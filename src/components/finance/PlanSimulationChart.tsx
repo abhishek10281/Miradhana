@@ -185,7 +185,7 @@ export function PlanSimulationChart({
                 ) : null,
               )}
               {showGap && gap && gapValue != null && (
-                <ReferenceDot x={targetMonth} y={gapValue} r={4} fill="var(--loss)" stroke="var(--surface)" label={{ value: `${inrCompact(-gap.amount)} short`, fill: "var(--loss)", fontSize: 12, position: targetMonth > horizon * 0.6 ? "left" : "right" }} />
+                <ReferenceDot x={targetMonth} y={gapValue} r={4} fill="var(--warn)" stroke="var(--surface)" label={{ value: `${inrCompact(-gap.amount)} short`, fill: "var(--warn)", fontSize: 12, position: targetMonth > horizon * 0.6 ? "left" : "right" }} />
               )}
               {showBandLabel && <ReferenceDot x={bandLabelMonth} y={bandMiddle} r={0} label={{ value: "returns", fill: "var(--strong)", fontSize: 12, position: "center" }} />}
             </ComposedChart>

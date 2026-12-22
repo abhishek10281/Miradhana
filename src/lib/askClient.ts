@@ -1,6 +1,6 @@
 "use client";
 
-import type { AskTurn } from "./ask";
+import type { AskTurn } from "./askAnswers";
 import type { AskEvent } from "./askLoop";
 
 /** What GET /api/ask says about this install. */

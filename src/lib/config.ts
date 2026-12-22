@@ -5,7 +5,7 @@
  * no sign-in.
  */
 import { parseModuleList, type ModuleKey } from "./modules";
-import { readAskSettings } from "./ask";
+import { readAskSettings } from "./askAnswers";
 import { parseDataSources, type DataSourceKey } from "./dataSources";
 
 /** Who the app serves when Google sign-in isn't configured. */

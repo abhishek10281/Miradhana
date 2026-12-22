@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { figureText, type Figure } from "@/lib/ask";
+import { figureText, type Figure } from "@/lib/askAnswers";
 import { fmtDate } from "@/lib/format";
 
 /** One question in the chat with its answer so far. */
@@ -19,17 +19,17 @@ export interface AskEntry {
 /** A question, its answer in plain text, and the figures behind it with their date and page. */
 export function AskAnswer({ entry }: { entry: AskEntry }) {
   return (
-    <article className="panel ask-entry">
-      <h2 className="ask-question">{entry.question}</h2>
+    <article className="panel chat-entry">
+      <h2 className="chat-question">{entry.question}</h2>
       <div aria-live="polite">
-        {entry.sentences.length > 0 && <p className="ask-text">{entry.sentences.join(" ")}</p>}
+        {entry.sentences.length > 0 && <p className="chat-text">{entry.sentences.join(" ")}</p>}
         {entry.status && <p className="mute small">{entry.status}…</p>}
         {entry.error && <p className="field-error">{entry.error}</p>}
       </div>
       {entry.figures.length > 0 && (
         <section aria-label="Figures used">
           <h3 className="eyebrow">Figures used</h3>
-          <ul className="ask-figures">
+          <ul className="chat-figures">
             {entry.figures.map((figure) => (
               <li key={figure.id}>
                 <Link href={figure.href}>{figure.label}</Link>

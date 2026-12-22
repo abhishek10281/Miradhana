@@ -68,7 +68,7 @@ export function BrandMark() {
       <path d="M17 41a15 15 0 0 1 30 0z" fill="var(--accent)" />
       <rect x="10" y="44" width="44" height="4" rx="2" fill="currentColor" opacity=".55" />
       <rect x="18" y="51" width="28" height="4" rx="2" fill="currentColor" opacity=".32" />
-      <circle cx="32" cy="14" r="3.5" fill="var(--accent)" opacity=".7" />
+      <circle cx="32" cy="14" r="3.5" fill="var(--accent-2)" />
     </svg>
   );
 }

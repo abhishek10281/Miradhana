@@ -66,7 +66,7 @@ export function SpendingPatterns({ patterns, month }: { patterns: Patterns; mont
                         {inr(change.amount)} vs usual {inr(change.usual)}
                       </span>
                     </span>
-                    <b className={change.change > 0 ? "loss" : "gain"}>
+                    <b className={change.change > 0 ? "warn" : "good"}>
                       {change.change > 0 ? "+" : "−"}
                       {inr(Math.abs(change.change))}
                       {change.changePct != null && <span className="small"> ({change.change > 0 ? "+" : "−"}{Math.abs(Math.round(change.changePct * 100))}%)</span>}

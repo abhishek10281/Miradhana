@@ -1,212 +1,78 @@
 /**
- * Ask Miradhana, the parts with no database or network: figures, suggested
- * questions, reading the request, removing private strings, and the check that
- * keeps made-up numbers off the screen. Shared by the server and the page.
- * Design: docs/specs/ask-miradhana.md. Tested in scripts/test-ask.ts.
+ * What the ask box on top of every page can find: common questions with the
+ * page that answers them, the pages themselves, and the person's own funds and
+ * stocks. It only jumps to what Miradhana already shows; it doesn't answer
+ * free-form questions, and what is typed never leaves the browser. Pure;
+ * tested in scripts/test-ask.ts.
  */
-import { fmtDate, fmtMonth, inrFull } from "./format";
-import type { ModuleKey } from "./modules";
+import type { ModuleDefinition, ModuleKey } from "./modules";
 
-/** How a figure's value is written: ₹, %, a count, a month (2026-11), a date, or plain text such as a fund name. */
-export type FigureUnit = "rupees" | "percent" | "count" | "month" | "date" | "name";
-
-/** One value worked out by Miradhana. An answer may only contain values that are figures. */
-export interface Figure {
-  id: string;
+/** One thing the ask box can jump to. */
+export interface AskTarget {
+  key: string;
   label: string;
-  value: number | string;
-  unit: FigureUnit;
-  /** when the value was true (ISO time or date), if it has a date */
-  asOf: string | null;
-  /** the page that shows it */
+  /** what kind of thing it is, shown on the right */
+  hint: string;
   href: string;
+  /** more words it can be found by */
+  keywords: string;
 }
 
-/** What a tool found: figures, plus a plain note such as "no data for that month". */
-export interface ToolResult {
-  figures: Figure[];
-  note?: string;
-}
-
-/** The engines that answer free-form questions, and `builtin`, which answers only the suggested ones. */
-type AskEngine = "builtin" | "local";
-
-/** An earlier question and its answer, sent back by the page for follow-ups. */
-export interface AskTurn {
-  question: string;
-  answer: string;
-}
-
-/** Limits per question, enforced by the server. */
-export const ASK_LIMITS = { bodyBytes: 16_384, question: 500, turns: 6, answer: 1000 } as const;
-
-/** A figure's value as people read it: ₹10,45,620, 12.5%, Nov 2026. */
-export function figureText(figure: Pick<Figure, "value" | "unit">): string {
-  const { value, unit } = figure;
-  if (unit === "rupees") return inrFull(Number(value)).replace("₹-", "−₹");
-  if (unit === "percent") return `${Number(value) < 0 ? "−" : ""}${Math.abs(Number(value)).toFixed(1)}%`;
-  if (unit === "count") return Number(value).toLocaleString("en-IN");
-  if (unit === "month") return fmtMonth(String(value));
-  if (unit === "date") return fmtDate(String(value));
-  return String(value);
-}
-
-// ---------------------------------------------------------------- suggested questions
-
-/** A question that needs no model: one tool, and sentences with `[[figure id]]` where the values go. */
-export interface Suggestion {
-  id: string;
-  text: string;
-  /** the module that must be on, or null for any install */
-  module: ModuleKey | null;
-  tool: string;
-  sentences: string[];
-}
-
-/** Every suggested question. A sentence whose figure is missing is left out of the answer. */
-export const SUGGESTIONS: readonly Suggestion[] = [
-  { id: "worth", text: "What is my portfolio worth?", module: null, tool: "get_portfolio", sentences: ["Your portfolio is worth [[portfolio_current]].", "You put in [[portfolio_invested]], so the gain is [[portfolio_gain]] ([[portfolio_gain_percent]])."] },
-  { id: "net-worth", text: "What is my net worth?", module: null, tool: "get_net_worth", sentences: ["Your net worth is [[net_worth]].", "That is [[net_worth_portfolio]] in your portfolio and [[net_worth_owned]] in other things you own, minus [[net_worth_owed]] you owe."] },
-  { id: "sips", text: "Which SIPs am I running?", module: null, tool: "get_sips", sentences: ["You run [[sip_count]] SIPs, [[sip_total]] a month in all.", "SIPs with no instalment seen lately: [[sip_missed_count]]."] },
-  { id: "budget", text: "How much have I spent this month?", module: "budget", tool: "get_budget_month", sentences: ["You have spent [[budget_spent]] in [[budget_month]].", "Your salary for the month is [[budget_salary]].", "[[budget_left]] is left after spending and savings."] },
-  { id: "returns", text: "What return have I made?", module: "insights", tool: "get_returns", sentences: ["Since [[returns_since]], your holdings have gained [[returns_gain]].", "That is [[returns_xirr]] a year (XIRR)."] },
-  { id: "stocks", text: "How concentrated are my stocks?", module: "stocks", tool: "get_stocks", sentences: ["Your largest stock is [[stock_1_name]], [[stock_1_share]] of your stocks.", "The largest [[stocks_top_count]] make up [[stocks_top3_share]].", "Stocks are [[stocks_share_of_everything]] of your whole portfolio."] },
+/** Questions people ask often, each with the part of the app that answers it. `module` null: always there. */
+const QUESTIONS: readonly { module: ModuleKey | null; label: string; href: string; keywords: string }[] = [
+  { module: "plan", label: "What SIP do I need?", href: "/plan", keywords: "goal target monthly crore reach plan" },
+  { module: "stocks", label: "How are my stocks doing today?", href: "/stocks#today-h", keywords: "movers up down change price" },
+  { module: "insights", label: "Did I miss a SIP?", href: "/insights#sipc-h", keywords: "missed skipped instalment check" },
+  { module: "tax", label: "How much tax do I owe?", href: "/tax", keywords: "income regime advance refund" },
+  { module: "budget", label: "What's left to spend this month?", href: "/budget", keywords: "salary bills spending money" },
+  { module: "insights", label: "What are my returns?", href: "/insights#ret-h", keywords: "xirr profit gain performance" },
+  { module: "insights", label: "Should I rebalance?", href: "/insights#reb-h", keywords: "equity debt gold allocation target" },
+  { module: "insights", label: "When can I stop working?", href: "/insights#fire-h", keywords: "fire retire financial independence" },
+  { module: "insights", label: "What happens if I sell a fund?", href: "/insights#sell-h", keywords: "exit load lock-in elss redeem tax" },
+  { module: null, label: "Connect a broker", href: "/settings#brokers", keywords: "zerodha kite groww angel one cas import settings" },
+  { module: null, label: "Settings", href: "/settings", keywords: "modules data sources alerts account export" },
 ];
 
-// ---------------------------------------------------------------- reading the request
-
-/** A checked request to POST /api/ask. */
-export interface AskRequest {
-  question: string;
-  suggestion: Suggestion | null;
-  history: AskTurn[];
+/** A holding as the ask box needs it. */
+interface NamedHolding {
+  id: string;
+  name: string;
 }
 
-/** Reads a request body: a question or a suggestion id, and at most six earlier turns. Null when it isn't valid. */
-export function parseAskRequest(body: unknown): AskRequest | null {
-  if (typeof body !== "object" || body === null) return null;
-  const input = body as { question?: unknown; suggestion?: unknown; history?: unknown };
-  const turns = Array.isArray(input.history) ? input.history : [];
-  const history = turns
-    .filter((turn): turn is AskTurn => typeof turn?.question === "string" && typeof turn?.answer === "string")
-    .slice(-ASK_LIMITS.turns)
-    .map((turn) => ({ question: turn.question.slice(0, ASK_LIMITS.question), answer: turn.answer.slice(0, ASK_LIMITS.answer) }));
-  if (typeof input.suggestion === "string") {
-    const suggestion = SUGGESTIONS.find((candidate) => candidate.id === input.suggestion);
-    return suggestion ? { question: suggestion.text, suggestion, history } : null;
-  }
-  const question = typeof input.question === "string" ? input.question.trim() : "";
-  return question && question.length <= ASK_LIMITS.question ? { question, suggestion: null, history } : null;
+/** Everything the ask box can jump to, questions first, for the modules in the person's menu and the holdings they have. */
+export function askTargets(modules: readonly ModuleDefinition[], funds: readonly NamedHolding[], stocks: readonly NamedHolding[]): AskTarget[] {
+  const shown = new Set(modules.map((definition) => definition.key));
+  const questions = QUESTIONS.filter((question) => question.module === null || shown.has(question.module)).map((question) => ({
+    key: `question:${question.href}:${question.label}`,
+    label: question.label,
+    hint: modules.find((definition) => definition.key === question.module)?.label ?? "Settings",
+    href: question.href,
+    keywords: question.keywords,
+  }));
+  const pages = modules.map((definition) => ({ key: `page:${definition.key}`, label: definition.label, hint: "Page", href: definition.href, keywords: definition.description }));
+  const fundTargets = shown.has("overview") ? funds.map((fund) => ({ key: `fund:${fund.id}`, label: fund.name, hint: "Fund", href: "/#funds-h", keywords: "mutual fund" })) : [];
+  const stockTargets = shown.has("stocks") ? stocks.map((stock) => ({ key: `stock:${stock.id}`, label: stock.name, hint: "Stock", href: "/stocks#stock-holdings", keywords: "stock share" })) : [];
+  return [...questions, ...pages, ...fundTargets, ...stockTargets];
 }
 
-/**
- * Removes PAN-shaped strings, e-mail addresses, Indian mobile numbers and
- * account-like numbers (11 digits or more). Amounts written after ₹ or Rs, or
- * before lakh or crore, are kept.
- */
-export function scrubPrivate(text: string): string {
-  return text
-    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[removed]")
-    .replace(/\b[A-Za-z]{5}\d{4}[A-Za-z]\b/g, "[removed]")
-    .replace(/((?:₹|\brs\.?|\binr)\s*)?(\+91[\s-]?)?\b(\d{10,})\b(\s*(?:lakh|lac|crore|cr)\b)?/gi, (whole, money: string | undefined, _country, digits: string, scale: string | undefined) => {
-      if (money || scale) return whole;
-      return digits.length > 10 || /^[6-9]/.test(digits) ? "[removed]" : whole;
-    });
+/** How well a target fits the typed words: 0 the name starts with them, 1 the name has them all, 2 its other words do, null no fit. */
+function fit(target: AskTarget, typed: string, words: string[]): number | null {
+  const label = target.label.toLowerCase();
+  if (label.startsWith(typed)) return 0;
+  if (words.every((word) => label.includes(word))) return 1;
+  const everything = `${label} ${target.keywords.toLowerCase()}`;
+  return words.every((word) => everything.includes(word)) ? 2 : null;
 }
 
-// ---------------------------------------------------------------- the figure check
-
-/** Splits an answer into sentences. A full stop inside "Rs. 500", "1.25" or "[[id]]" doesn't end one. */
-export function splitSentences(text: string): string[] {
-  return text
-    .replace(/[*_`#]+(?=\S)|(?<=\S)[*`]+/g, (mark, offset: number, whole: string) => (mark.startsWith("_") && /\w/.test(whole[offset - 1] ?? "") ? mark : ""))
-    .replace(/\bRs\.\s*/gi, "Rs ")
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map((sentence) => sentence.replace(/^\s*(?:[-•]|\d+[.)])\s+/, "").trim())
-    .filter((sentence) => /[A-Za-z\]]/.test(sentence));
-}
-
-/** Words that state an amount without a digit. "One" is left out: it is mostly "one of". */
-const NUMBER_WORDS = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakhs?|crores?|million|billion|dozen|half|quarter|doubled?|tripled?|twice|thrice)\b/i;
-
-/** Telling someone what to buy or sell, which Ask never does. */
-const ADVICE = /\b(i(?:'d| would)? (?:recommend|suggest|advise)|you (?:should|could|may want to|might want to)|consider|it(?:'s| is) (?:a )?good (?:idea|time) to)\b[^.]*\b(buy|buying|sell|selling|invest|investing|switch|switching|redeem|redeeming|exit|exiting)\b/i;
-
-const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * Checks one sentence and fills in its figures. `[[id]]` becomes the figure's
- * value; a value or name copied exactly as Miradhana wrote it counts as that
- * figure. Any other digit or number word, an unknown id, or advice to buy or
- * sell fails the sentence: the answer is null and it isn't shown.
- */
-export function fillSentence(sentence: string, figures: readonly Figure[]): { text: string; used: string[] } | null {
-  const byId = new Map(figures.map((figure) => [figure.id, figure]));
-  const used: string[] = [];
-  const filled: string[] = [];
-  const hold = (figure: Figure) => {
-    used.push(figure.id);
-    filled.push(figureText(figure));
-    return `\u0001${"\u0002".repeat(filled.length)}\u0001`;
-  };
-  let unknown = false;
-  let text = sentence.replace(/\[\[?\s*([\w-]+)\s*\]?\]/g, (_whole, id: string) => {
-    const figure = byId.get(id);
-    if (!figure) {
-      unknown = true;
-      return "";
-    }
-    return hold(figure);
-  });
-  if (unknown) return null;
-  // Longest first, so "₹10,45,620" isn't taken for "₹10".
-  const copies = figures.map((figure) => ({ figure, written: figureText(figure) })).filter((copy) => copy.written.length > 1).sort((left, right) => right.written.length - left.written.length);
-  for (const { figure, written } of copies) {
-    text = text.replace(new RegExp(`(?<![\\w.,₹−-])${escapePattern(written)}(?![\\w%]|[.,]\\d)`, "g"), () => hold(figure));
-  }
-  if (/[\d[\]₹]/.test(text) || NUMBER_WORDS.test(text) || ADVICE.test(text)) return null;
-  // A symbol or "Rs" the model put in front of a value that already has one.
-  text = text.replace(/\bRs\s*(?=\u0001)/gi, "");
-  return { text: text.replace(/\u0001(\u0002+)\u0001/g, (_whole, marks: string) => filled[marks.length - 1]), used };
-}
-
-// ---------------------------------------------------------------- settings
-
-/** How free-form questions are answered on this install. `problem` says why a chosen engine is off. */
-export interface AskSettings {
-  engine: AskEngine;
-  model: string;
-  url: string;
-  problem: string | null;
-}
-
-/** True for this machine, a private network, or a name with no dots (a Docker service). */
-export function isPrivateAddress(address: string): boolean {
-  let host: string;
-  try {
-    const url = new URL(address);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-    host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  } catch {
-    return false;
-  }
-  if (host === "::1" || host.endsWith(".local") || host.endsWith(".internal")) return true;
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    const [first, second] = host.split(".").map(Number);
-    return first === 127 || first === 10 || (first === 192 && second === 168) || (first === 172 && second >= 16 && second <= 31) || (first === 100 && second >= 64 && second <= 127);
-  }
-  return !host.includes(".") && !host.includes(":");
-}
-
-/** Reads the Ask settings from environment variables; anything unsafe or unknown falls back to suggested questions. */
-export function readAskSettings(env: Record<string, string | undefined>): AskSettings {
-  const wanted = env.MIRADHANA_ASK_ENGINE?.trim().toLowerCase() || "builtin";
-  const model = env.MIRADHANA_ASK_MODEL?.trim() || "qwen3:8b";
-  const url = (env.MIRADHANA_OLLAMA_URL?.trim() || "http://127.0.0.1:11434").replace(/\/+$/, "");
-  const off = (problem: string | null): AskSettings => ({ engine: "builtin", model, url, problem });
-  if (wanted === "builtin") return off(null);
-  if (wanted !== "local") return off(`MIRADHANA_ASK_ENGINE is "${wanted.slice(0, 20)}"; use builtin or local.`);
-  if (!isPrivateAddress(url)) return off("MIRADHANA_OLLAMA_URL isn't this machine or a private network, so your figures would leave it.");
-  if (/[:-]cloud$/i.test(model)) return off("MIRADHANA_ASK_MODEL is an Ollama cloud model, so your figures would leave this machine.");
-  return { engine: "local", model, url, problem: null };
+/** The targets that fit what was typed, best first; with nothing typed, the first `limit` (the questions). */
+export function findTargets(targets: readonly AskTarget[], query: string, limit = 7): AskTarget[] {
+  const typed = query.trim().toLowerCase();
+  if (!typed) return targets.slice(0, limit);
+  const words = typed.split(/\s+/);
+  return targets
+    .map((target) => ({ target, rank: fit(target, typed, words) }))
+    .filter((match): match is { target: AskTarget; rank: number } => match.rank !== null)
+    .sort((left, right) => left.rank - right.rank)
+    .slice(0, limit)
+    .map((match) => match.target);
 }

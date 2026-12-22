@@ -189,7 +189,7 @@ export function FinanceHistory() {
                       )}
                     </td>
                     <td className="mute">{change.type === "invest" ? "Put in" : change.type === "withdraw" ? "Taken out" : "Exited"}</td>
-                    <td className="num" style={{ color: Number(change.amount) >= 0 ? "var(--gain)" : "var(--loss)" }}>
+                    <td className="num">
                       {Number(change.amount) >= 0 ? "+" : ""}
                       {inrFull(Number(change.amount))}
                     </td>

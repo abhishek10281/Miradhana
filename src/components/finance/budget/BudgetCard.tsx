@@ -28,7 +28,7 @@ export function BudgetCard() {
       <div className="grid cols-3">
         <Link href="/budget" className="tile">
           <span className="tile-name">
-            <span className="navdot" style={{ background: "#2f7a5c" }} />
+            <span className="navdot" style={{ background: "var(--accent-2)" }} />
             Budget · {fmtMonth(summary.month)}
           </span>
           <span className="figure">{summary.left != null ? `${summary.left < 0 ? "−" : ""}${inrFull(Math.abs(summary.left))} left` : `${inrFull(summary.spent)} spent`}</span>

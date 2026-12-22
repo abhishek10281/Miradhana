@@ -3,23 +3,11 @@
 import { useState } from "react";
 import { useSettings } from "@/lib/store";
 import { fmtMonth } from "@/lib/format";
-import { SPEND_CATS, type SpendCat } from "@/lib/insights";
+import { SPEND_CATS } from "@/lib/insights";
+import { BUDGET_COLOR } from "@/lib/colors";
 import { AllocationBar } from "@/components/viz";
 import { useUndoable } from "@/lib/undo";
 
-const CAT_COLOR: Record<SpendCat, string> = {
-  Food: "#b4533c",
-  Groceries: "#2f7a5c",
-  Shopping: "#6a5fb0",
-  Travel: "#4b6fa8",
-  Bills: "#7a8b3a",
-  Rent: "#a64d6e",
-  Health: "#2c7a7b",
-  Fun: "#b07a1f",
-  Fuel: "#8a6a3a",
-  Education: "#3a6a8a",
-  Other: "#8a8a8a",
-};
 const monthLabel = (monthKey: string) => fmtMonth(monthKey);
 
 /**
@@ -58,7 +46,7 @@ export function Spending() {
             label={`Spending in ${monthLabel(month!)}`}
             parts={SPEND_CATS.filter((category) => (monthSpend[category] ?? 0) > 0)
               .sort((left, right) => (monthSpend[right] ?? 0) - (monthSpend[left] ?? 0))
-              .map((category): { key: string; label: string; value: number; color: string } => ({ key: category, label: category, value: monthSpend[category] ?? 0, color: CAT_COLOR[category] }))}
+              .map((category): { key: string; label: string; value: number; color: string } => ({ key: category, label: category, value: monthSpend[category] ?? 0, color: BUDGET_COLOR[category] }))}
           />
         </section>
       )}

@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { financeInsights, financeNetWorth, loadPortfolio, stocksInsights } from "@/lib/financeDb";
 import { fmtMonth } from "@/lib/format";
 import type { ModuleKey } from "@/lib/modules";
-import type { Figure, FigureUnit } from "@/lib/ask";
+import type { Figure, FigureUnit } from "@/lib/askAnswers";
 import type { AskTool } from "@/lib/askLoop";
 
 /**

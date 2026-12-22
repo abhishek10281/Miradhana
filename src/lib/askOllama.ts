@@ -1,9 +1,9 @@
 /**
  * The local engine: a model run by Ollama on this machine or a private
  * network (`/api/chat` with tools). Nothing is sent anywhere else, and a
- * redirect is refused. Tested in scripts/test-ask.ts against a stand-in server.
+ * redirect is refused. Tested in scripts/test-ask-answers.ts against a stand-in server.
  */
-import type { AskSettings } from "./ask";
+import type { AskSettings } from "./askAnswers";
 import type { SendToModel, ToolCall } from "./askLoop";
 
 /** Room for the instructions, the tool list and results. Ollama's own default is small and cuts them off silently. */

@@ -206,7 +206,7 @@ function PlanRow({ plan, fund, toFund, fundLots, record, onToggle, onDelete }: {
                       <td>{day(check.date)}</td>
                       <td className="num">{units(check.unitsNeeded)}</td>
                       <td className="num">{units(check.unlockedBefore)}</td>
-                      <td className="small">{check.lockedNeeded > 0 ? <span className="loss">needs locked units</span> : check.maybeLockedNeeded > 0 ? <span className="loss">may need locked units</span> : check.missingUnits > 0 ? <span className="loss">not enough units</span> : "OK"}</td>
+                      <td className="small">{check.lockedNeeded > 0 ? <span className="warn">needs locked units</span> : check.maybeLockedNeeded > 0 ? <span className="warn">may need locked units</span> : check.missingUnits > 0 ? <span className="warn">not enough units</span> : "OK"}</td>
                     </tr>
                   ))}
                 </tbody>

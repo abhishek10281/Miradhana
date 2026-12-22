@@ -34,6 +34,7 @@ and updated in the same pull request as any change to the feature.
 | --- | --- | --- | --- |
 | [specs/brokers.md](specs/brokers.md) | Several brokers, one portfolio, broker pills | finance-brokers | Shipped |
 | [specs/cas-import.md](specs/cas-import.md) | CAS statement import: read in the browser, only fund rows leave it | finance-brokers | Shipped |
+| [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |
 | [specs/ask-miradhana.md](specs/ask-miradhana.md) | Ask Miradhana: typed and spoken questions about your own data | architect, then platform and finance | Planned |
 
 Features shipped before records existed are described in architecture.md and
