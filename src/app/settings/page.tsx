@@ -1,17 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { kiteAvailable, useMe } from "@/lib/me";
-import { PageSkeleton } from "@/components/ui";
-import { KiteConnect } from "@/components/KiteConnect";
-import { KiteSyncToken } from "@/components/settings/KiteSyncToken";
+import { useEffect, useState } from "react";
+import { useMe } from "@/lib/me";
 import { AccountSection } from "@/components/platform/AccountSection";
 import { ActivityLog } from "@/components/platform/ActivityLog";
 import { AlertSettings } from "@/components/settings/AlertSettings";
 import { ModuleSettings } from "@/components/settings/ModuleSettings";
 import { DataSourceSettings } from "@/components/settings/DataSourceSettings";
-import { HoldingsImport } from "@/components/settings/HoldingsImport";
-import { BrokersSection } from "@/components/settings/BrokersSection";
+import { SettingsTabs } from "@/components/settings/SettingsTabs";
 
 interface Member {
   email: string;
@@ -102,10 +98,9 @@ function InviteSection() {
   );
 }
 
-/** Settings: modules, data sources, brokers (one portfolio from Zerodha, Groww, Angel One…), holdings import, Kite, alerts, people (invites, for owners), account (export, delete) and activity. */
+/** Settings → General: modules, data sources, alerts, people (invites, for owners), account (export, delete) and activity. Brokers live on Settings → Brokers. */
 export default function Settings() {
   const load = useMe((state) => state.load);
-  const me = useMe((state) => state.me);
   useEffect(() => {
     load();
   }, [load]);
@@ -114,24 +109,13 @@ export default function Settings() {
       <header className="pagehead">
         <div>
           <h1>Settings</h1>
-          <p className="sub">Choose your modules and data sources, connect your brokers, choose your alerts, download or delete your data, and see recent activity.</p>
+          <p className="sub">Choose your modules and data sources, choose your alerts, download or delete your data, and see recent activity. Brokers have their own tab.</p>
         </div>
       </header>
+      <SettingsTabs />
       <div style={{ display: "grid", gap: 16 }}>
         <ModuleSettings />
         <DataSourceSettings />
-        <Suspense fallback={null}>
-          <BrokersSection />
-        </Suspense>
-        {me?.dataSources.includes("manual") && <HoldingsImport />}
-        {kiteAvailable(me) && (
-          <>
-            <Suspense fallback={<PageSkeleton />}>
-              <KiteConnect />
-            </Suspense>
-            <KiteSyncToken />
-          </>
-        )}
         <AlertSettings />
         <InviteSection />
         <AccountSection />

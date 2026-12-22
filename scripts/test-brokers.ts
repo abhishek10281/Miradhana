@@ -1,7 +1,7 @@
 /* Unit tests for src/lib/brokers.ts: the broker registry, holdings tagged with brokers, consolidating a sync, and Settings' connection helpers. */
 import {
   BROKERS,
-  addOptions,
+  connectorCatalog,
   asBrokerId,
   brokerDefinition,
   brokerForSource,
@@ -85,8 +85,15 @@ const now = new Date("2026-12-18T10:00:00Z");
 ok(tokenStatus({ hasToken: true, expiresAt: null, saved: "connected" }, now) === "connected" && tokenStatus({ hasToken: true, expiresAt: "2026-12-18T09:00:00Z", saved: "connected" }, now) === "expired", "tokenStatus: no expiry means valid until refused; past expiry is expired");
 ok(tokenStatus({ hasToken: false, expiresAt: null, saved: null }, now) === "expired" && tokenStatus({ hasToken: true, expiresAt: null, saved: "no-holdings-tool" }, now) === "no-holdings-tool", "tokenStatus: no token, and a saved missing-tool status");
 ok(demoOnly(["demo"]) && !demoOnly(["demo", "manual"]) && !demoOnly([]), "demoOnly: only the demo source on");
-ok(addOptions(["demo"]).map((option) => `${option.broker}:${option.disabled}`).join() === "zerodha:true,groww:true,angelone:true,cas:false", "addOptions: the public demo lists every broker, disabled, except the CAS (read in the browser)");
-ok(addOptions(["demo", "manual"]).map((option) => option.broker).join() === "angelone,cas" && addOptions(["kite", "groww-mcp"]).map((option) => option.broker).join() === "zerodha,groww", "addOptions: only brokers whose data source is on; CAS comes with manual");
+const demoCatalog = connectorCatalog(["demo"], ["demo-zerodha", "demo-groww"]);
+ok(demoCatalog.map((connector) => connector.id).join() === "zerodha-mcp,zerodha-app,groww,angelone,cas", "connectorCatalog: lists all five connectors, in order, whatever the install");
+ok(demoCatalog.map((connector) => `${connector.id}:${connector.disabled}`).join() === "zerodha-mcp:true,zerodha-app:true,groww:true,angelone:true,cas:false", "connectorCatalog: the public demo disables every connector except the CAS (read in the browser)");
+ok(demoCatalog.filter((connector) => connector.on).map((connector) => connector.id).join() === "cas", "connectorCatalog: on the demo only the CAS counts as on (people can try it there)");
+ok(demoCatalog.every((connector) => !connector.connected), "connectorCatalog: made-up demo connections don't mark a connector connected (nothing can connect on the demo)");
+const ownCatalog = connectorCatalog(["kite", "manual"], ["zerodha-app", "cas"]);
+ok(ownCatalog.filter((connector) => connector.on).map((connector) => connector.id).join() === "zerodha-app,angelone,cas", "connectorCatalog: on follows the data sources; CAS and Angel One come with manual");
+ok(ownCatalog.every((connector) => !connector.disabled), "connectorCatalog: nothing is disabled outside the demo");
+ok(ownCatalog.filter((connector) => connector.connected).map((connector) => connector.id).join() === "zerodha-app,cas", "connectorCatalog: connected matches the connection id it makes");
 const demo = demoConnections(brokerSplit([...merged, ...stocks, ...tagWithBroker([fund("X", 1, 1, 1)], "demo")]), "2026-12-05T04:30:00Z");
 ok(demo.map((connection) => connection.id).join() === "demo-zerodha,demo-groww,demo-angelone" && demo.every((connection) => !connection.canSync && !connection.canDisconnect && connection.status === "demo"), "demoConnections: one made-up connection per broker held, none can sync or disconnect");
 

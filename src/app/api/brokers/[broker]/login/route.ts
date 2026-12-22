@@ -23,8 +23,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ bro
   const target = signInBroker((await context.params).broker);
   if (!target) return NextResponse.json({ error: "not found" }, { status: 404 });
   const origin = request.nextUrl.origin;
-  const nextParam = request.nextUrl.searchParams.get("next") ?? "/settings";
-  const next = /^\/(?!\/)[\w\-/]*$/.test(nextParam) ? nextParam : "/settings";
+  const nextParam = request.nextUrl.searchParams.get("next") ?? "/settings/brokers";
+  const next = /^\/(?!\/)[\w\-/]*$/.test(nextParam) ? nextParam : "/settings/brokers";
   const back = (code: string) => NextResponse.redirect(`${origin}${next}?broker=${code}&which=${target.broker}`);
   if (!dbConfigured() || !encryptionConfigured()) return back("setup-missing");
 
