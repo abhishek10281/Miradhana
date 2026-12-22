@@ -32,6 +32,19 @@ file under 100 lines and delete what stops being true.
 - Statements (CAS, bank, salary slips) are read in the browser. Keeping the PAN
   off the server matters to the owner ([specs/cas-import.md](docs/specs/cas-import.md)).
 
+## Key decisions
+
+- 22 Dec 2026, **look**: follow Tapetide's layout logic (ask box on top, question
+  chips, rounded cards with a hairline border, small trend lines), never its
+  brand. Night is pitch black, Day is white, both with violet and cyan. Replaces
+  the white-and-stone look of 18 Dec ([DESIGN.md](DESIGN.md),
+  [specs/redesign.md](docs/specs/redesign.md)).
+- 22 Dec 2026, **green and red mean profit and loss alone**. Everything else
+  (loans, paid bills, targets, errors, categories) uses violet, amber, magenta or
+  the data colours; `scripts/test-theme.ts` enforces it.
+- 22 Dec 2026, **the ask box finds, it doesn't chat**: free-form questions belong
+  to Ask Miradhana, and nothing typed goes into an address.
+
 ## In flight
 
 - 22 Dec 2026, **Ask Miradhana**: a chat screen for typed and spoken questions.
@@ -40,12 +53,10 @@ file under 100 lines and delete what stops being true.
   [0014](docs/decisions/0014-voice-on-device.md). The owner chose a model run
   locally with Ollama (22 Dec); a paid hosted model is the last, optional slice.
   Built in slices: suggested questions, local model, voice.
-- 22 Dec 2026, **redesign** of the look, with an ask box on top. `DESIGN.md`
-  describes the current look until that merges.
 
 ## Good to know
 
-- Ask box: `src/components/AskBar.tsx` (redesign branch) only finds pages and
+- Ask box: `src/components/AskBar.tsx` only finds pages and
   existing answers; the chat's hand-over and microphone button go there later.
 - Numbers taken: decisions up to 0014, migrations up to 0010.
 - Groww and Zerodha sign-in haven't been tried with real accounts yet.

@@ -280,7 +280,7 @@ export function SipPlanner() {
                       </td>
                       <td className="num">
                         {inrFull(Math.round(row.invested))}
-                        {index === targetHitIndex && <div className="small gain">target reached</div>}
+                        {index === targetHitIndex && <div className="small good">target reached</div>}
                       </td>
                       <td className="small">
                         {row.overridden ? (

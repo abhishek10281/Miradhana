@@ -12,7 +12,7 @@ const KEY = "miradhana-theme";
  */
 const DEFAULT_THEME: ThemeChoice = "system";
 
-const BAR = { light: "#ffffff", dark: "#0b0b0b" };
+const BAR = { light: "#ffffff", dark: "#000000" };
 
 /** Runs before paint (inlined in <head>) so a saved Day/Night choice never flashes. */
 export const themeBootScript = `try{var t=localStorage.getItem("${KEY}"),e=document.documentElement;if(t==="light"||t==="dark")e.dataset.theme=t;else delete e.dataset.theme}catch(x){}`;

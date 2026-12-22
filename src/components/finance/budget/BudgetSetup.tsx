@@ -35,7 +35,7 @@ export function BudgetSetup({ view, reload }: { view: BudgetView; reload: () => 
             setup.leftAfterFixed == null ? (
               "—"
             ) : (
-              <span className={setup.leftAfterFixed >= 0 ? undefined : "loss"}>
+              <span className={setup.leftAfterFixed >= 0 ? undefined : "warn"}>
                 {setup.leftAfterFixed < 0 ? "−" : ""}
                 {inrFull(Math.abs(setup.leftAfterFixed))}
               </span>

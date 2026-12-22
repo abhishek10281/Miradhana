@@ -230,7 +230,7 @@ export function BrokersSection() {
         {data.connectors.map((connector) => {
           const href = connector.id === "zerodha-app" ? "#kite" : connector.method === "mcp-oauth" ? signInHref(connector.broker, null, kiteMcpOn) : null;
           const blocked = connector.disabled || !connector.on || (setupMissing && connector.method !== "upload") || Boolean(data.needsMigration && connector.broker !== "zerodha");
-          const state = !connector.on ? { label: "Off on this install", tone: "warn" } : connector.connected ? { label: "Connected", tone: "ok" } : { label: "Not connected", tone: "" };
+          const state = !connector.on ? { label: "Off on this install", tone: "" } : connector.connected ? { label: "Connected", tone: "ok" } : { label: "Not connected", tone: "" };
           return (
             <li key={connector.id} className={connector.on ? undefined : "off"}>
               <span className="broker-meta">

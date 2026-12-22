@@ -18,7 +18,7 @@ export function PlanRoadAhead({ crossings, years, startInvested, worthAtEnd }: {
         <span className="small mute">next {years} years</span>
       </div>
       <p className="plan-road-lede">
-        On this plan your funds are worth about <b className="gain">{inrCompact(worthAtEnd)}</b> by {horizonYear}. Each mark shows the month it&apos;s first reached.
+        On this plan your funds are worth about <b>{inrCompact(worthAtEnd)}</b> by {horizonYear}. Each mark shows the month it&apos;s first reached.
       </p>
       <RoadAhead projection={{ points: [], crossings }} years={years} start={startInvested} />
     </section>

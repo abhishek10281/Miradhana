@@ -36,7 +36,7 @@ export function AdvanceTaxCard({ estimate }: { estimate: TaxYearEstimate }) {
               <tr key={instalment.due}>
                 <td>{dateLabel(instalment.due)}</td>
                 <td className="num">{inrFull(instalment.dueByDate)}</td>
-                <td className="num">{instalment.short === 0 ? <span className="gain">paid up</span> : instalment.passed ? <span className="loss">{inrFull(instalment.short)} short</span> : <span className="mute">{inrFull(instalment.short)} to go</span>}</td>
+                <td className="num">{instalment.short === 0 ? <span className="good">paid up</span> : instalment.passed ? <span className="warn">{inrFull(instalment.short)} short</span> : <span className="mute">{inrFull(instalment.short)} to go</span>}</td>
               </tr>
             ))}
           </tbody>
