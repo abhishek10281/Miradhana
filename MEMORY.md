@@ -32,30 +32,44 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
-What was decided and why, newest first. The linked record has the detail.
-
-| Date | Decision | Why |
-| --- | --- | --- |
-| 22 Dec 2026 | Ask Miradhana's free-form answers come from a model run locally with Ollama. A hosted model (Claude API) is optional and waits for the owner ([0013](docs/decisions/0013-ask-tool-calling.md)) | Free, and figures never leave the machine. The public site can't reach a local model, so it answers suggested questions only |
-| 22 Dec 2026 | The model only picks read-only tools; Miradhana's code works out and fills in every figure ([0013](docs/decisions/0013-ask-tool-calling.md)) | A model can make amounts up |
-| 22 Dec 2026 | Chats aren't saved, and Ask never recommends buying or selling ([design](docs/specs/ask-miradhana.md)) | Privacy; investment advice in India needs SEBI registration |
-| 22 Dec 2026 | Voice becomes text on the device, no route takes audio. Proposed ([0014](docs/decisions/0014-voice-on-device.md)) | Recordings shouldn't leave the device |
-| 22 Dec 2026 | Agents merge their own pull requests, only through `ship.sh` ([0012](docs/decisions/0012-feature-loop-and-merging.md)) | The owner doesn't want to review each one |
-| 22 Dec 2026 | Several brokers, one portfolio, never an order ([0011](docs/decisions/0011-brokers.md)) | One view of everything, without the risk |
-| 18 Dec 2026 | Modules, data sources and a built-in database; runs with no settings ([0010](docs/decisions/0010-plug-and-play.md)) | Anyone can try it and host it |
-| 16 Dec 2026 | Everything in Next.js, no Python backend ([0007](docs/decisions/0007-next-js-only.md)) | One app to run and deploy |
+- 22 Dec 2026, **look**: follow Tapetide's layout logic (ask box on top, question
+  chips, rounded cards with a hairline border, small trend lines), never its
+  brand. Night is pitch black, Day is white, both with violet and cyan. Replaces
+  the white-and-stone look of 18 Dec ([DESIGN.md](DESIGN.md),
+  [specs/redesign.md](docs/specs/redesign.md)).
+- 22 Dec 2026, **green and red mean profit and loss alone**. Everything else
+  (loans, paid bills, targets, errors, categories) uses violet, amber, magenta or
+  the data colours; `scripts/test-theme.ts` enforces it.
+- 22 Dec 2026, **the ask box finds, it doesn't chat**: free-form questions belong
+  to Ask Miradhana, and nothing typed goes into an address.
+- 22 Dec 2026, **Ask runs on a local model** (Ollama), so it is free and figures
+  never leave the machine. A hosted model is optional and waits for the owner;
+  until then the public site answers suggested questions only
+  ([0013](docs/decisions/0013-ask-tool-calling.md)).
+- 22 Dec 2026, **the model never supplies a number**: it picks read-only tools and
+  Miradhana's code fills in every figure ([0013](docs/decisions/0013-ask-tool-calling.md)).
+- 22 Dec 2026, **chats aren't saved, and Ask never says buy or sell**: privacy, and
+  advice in India needs SEBI registration ([specs/ask-miradhana.md](docs/specs/ask-miradhana.md)).
+- 22 Dec 2026, **voice becomes text on the device**; no route takes audio. Proposed
+  ([0014](docs/decisions/0014-voice-on-device.md)).
+- 22 Dec 2026, **agents merge their own pull requests**, only through `ship.sh`
+  ([0012](docs/decisions/0012-feature-loop-and-merging.md)).
+- 22 Dec 2026, **several brokers, one portfolio, never an order**
+  ([0011](docs/decisions/0011-brokers.md)).
+- 18 Dec 2026, **modules, data sources and a built-in database**, so it runs with no
+  settings ([0010](docs/decisions/0010-plug-and-play.md)).
+- 16 Dec 2026, **everything in Next.js**, no Python backend
+  ([0007](docs/decisions/0007-next-js-only.md)).
 
 ## In flight
 
 - 22 Dec 2026, **Ask Miradhana**: a chat screen for typed and spoken questions.
   Plan: [specs/ask-miradhana.md](docs/specs/ask-miradhana.md). Built in slices:
   suggested questions, local model, voice.
-- 22 Dec 2026, **redesign** of the look, with an ask box on top. `DESIGN.md`
-  describes the current look until that merges.
 
 ## Good to know
 
-- Ask box: `src/components/AskBar.tsx` (redesign branch) only finds pages and
+- Ask box: `src/components/AskBar.tsx` only finds pages and
   existing answers; the chat's hand-over and microphone button go there later.
 - Numbers taken: decisions up to 0014, migrations up to 0010.
 - Groww and Zerodha sign-in haven't been tried with real accounts yet.

@@ -189,11 +189,11 @@ export function GoalReverse({
             <p className="small" style={{ margin: "12px 0 0" }}>
               {result.surplus >= 0 ? (
                 <>
-                  At today&apos;s SIP you&apos;d have {inrCompact(result.corpusWithExisting)} by then: <span className="gain">{inrCompact(result.surplus)} more than you need</span>.
+                  At today&apos;s SIP you&apos;d have {inrCompact(result.corpusWithExisting)} by then: <span className="good">{inrCompact(result.surplus)} more than you need</span>.
                 </>
               ) : (
                 <>
-                  At today&apos;s SIP you&apos;d have {inrCompact(result.corpusWithExisting)} by then: <span className="loss">{inrCompact(-result.surplus)} short</span>;{" "}
+                  At today&apos;s SIP you&apos;d have {inrCompact(result.corpusWithExisting)} by then: <span className="warn">{inrCompact(-result.surplus)} short</span>;{" "}
                   {lateBy != null && lateBy > 0 ? `or reach it in ${monthLabel(result.monthWithExisting!)}, ${durationLabel(lateBy)} later.` : "and today's SIP doesn't get there within 50 years."}
                 </>
               )}

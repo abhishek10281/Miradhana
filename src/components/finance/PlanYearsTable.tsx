@@ -45,7 +45,7 @@ export function PlanYearsTable({ years, target, caption }: { years: PlanYear[]; 
               <td className="num">{inrCompact(planYear.returnsThisYear)}</td>
               <td className="num">
                 {inrCompact(planYear.worthAtEnd)}
-                {index === firstReached && <div className="small gain">target reached</div>}
+                {index === firstReached && <div className="small good">target reached</div>}
               </td>
             </tr>
           ))}

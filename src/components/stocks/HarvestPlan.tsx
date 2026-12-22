@@ -33,7 +33,7 @@ export function HarvestPlan({ plan, fy, bookedFromStocks, bookedEntered }: { pla
                   </b>
                   <div className="small mute">{step.lots.map((lot) => `${lot.quantity} bought ${fmtDate(lot.boughtOn)}`).join(" · ")}</div>
                 </div>
-                <span className="num" style={{ color: "var(--strong)" }}>
+                <span className="num gain">
                   +{inrFull(step.gain)}
                 </span>
               </li>

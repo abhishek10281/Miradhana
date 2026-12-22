@@ -10,15 +10,15 @@ import { AllocationBar } from "@/components/viz";
 import { useUndoable } from "@/lib/undo";
 
 const KIND_COLOR: Record<AssetKind, string> = {
-  EPF: "#4b6fa8",
-  PPF: "#2c7a7b",
-  NPS: "#6a5fb0",
-  Bank: "#2f7a5c",
-  FD: "#7a8b3a",
+  EPF: "var(--c-2)",
+  PPF: "var(--c-5)",
+  NPS: "var(--c-1)",
+  Bank: "var(--c-8)",
+  FD: "var(--c-6)",
   Gold: "var(--d-gold)",
-  Property: "#b4533c",
-  Other: "#8a8a8a",
-  Loan: "var(--loss)",
+  Property: "var(--c-4)",
+  Other: "var(--c-7)",
+  Loan: "var(--warn)",
 };
 
 /** Net worth: Kite portfolio plus assets and loans entered by hand. */
@@ -51,10 +51,10 @@ export function NetWorth() {
 
   return (
     <>
-      <div className="figs">
+      <div className="figs section">
         <Stat lead label="Net worth" value={inrFull(worth.total)} sub="everything you own, minus loans" />
         <Stat label="Other assets" value={inrFull(worth.owned)} sub={`${owned.length} entered by hand`} />
-        <Stat label="Loans" value={worth.owed ? <span className="loss">−{inrFull(worth.owed)}</span> : "₹0"} sub={`${loans.length} ${loans.length === 1 ? "loan" : "loans"}`} />
+        <Stat label="Loans" value={worth.owed ? `−${inrFull(worth.owed)}` : "₹0"} sub={`${loans.length} ${loans.length === 1 ? "loan" : "loans"}`} />
       </div>
       {parts.length > 1 && (
         <section className="panel section" aria-labelledby="nwmix-h">

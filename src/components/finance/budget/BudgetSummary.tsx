@@ -23,7 +23,7 @@ export function BudgetSummary({ summary }: { summary: MonthSummary }) {
       <Stat
         lead
         label={`Left in ${fmtMonth(summary.month)}`}
-        value={summary.left == null ? "—" : <span className={summary.left >= 0 ? undefined : "loss"}>{summary.left < 0 ? "−" : ""}{inrFull(Math.abs(summary.left))}</span>}
+        value={summary.left == null ? "—" : <span className={summary.left >= 0 ? undefined : "warn"}>{summary.left < 0 ? "−" : ""}{inrFull(Math.abs(summary.left))}</span>}
         sub={
           salary != null ? (
             `of ${inrFull(salary)} salary${summary.stillDue > 0 ? ` · ${inr(summary.stillDue)} still due` : ""}`
