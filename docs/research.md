@@ -68,11 +68,10 @@ hold real free text, in build order:
 
 ## One MCP server for every broker
 
-Status: ❓ researched, December 2026: [specs/broker-mcp-router.md](specs/broker-mcp-router.md),
-decision [0016](decisions/0016-broker-mcp-router.md) (Proposed). Recommended:
-Miradhana's own read-only tools over a router, not a pass-through of the
-brokers' tools. Building it waits for the owner's yes on sending holdings to
-an assistant's provider.
+Status: ✔️ decided, December 2026, to be built later: [specs/broker-mcp-router.md](specs/broker-mcp-router.md),
+decision [0016](decisions/0016-broker-mcp-router.md). Miradhana's own read-only
+tools over a router, not a pass-through of the brokers' tools, run from its own
+screen and from Claude. The record has the feature list.
 
 ---
 
@@ -81,7 +80,6 @@ an assistant's provider.
 | Question | Why it matters | Status |
 | --- | --- | --- |
 | Also pay for a hosted model for Ask Miradhana? | The live site can't reach a local model; it is the only paid piece, and figures would go to the provider (decision 0013) | ❓ |
-| May holdings go to an assistant's provider through a Miradhana MCP server? | It is what connecting an assistant means; off by default either way (decision 0016) | ❓ |
 | Does INDmoney mark holdings linked from other brokers? | Without it the same shares can be counted twice | 🔍 needs a real sign-in |
 | Does all-MiniLM-L6-v2 fit Vercel's function size and cold start? | The model and runtime must load inside a free-tier function | 🧪 measure during case 1 |
 | English-only model, or a multilingual one (e5-small) for statement lines in Indian languages? | Changes the model and the vector size | ❓ |
