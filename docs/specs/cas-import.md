@@ -32,7 +32,7 @@ your own copy to save").
 
 ## Screens
 
-- **Settings → Brokers**, "All connectors": the CAS statement card with a **Read a CAS statement** button. It stays enabled on the demo.
+- **Settings → Brokers**: the CAS statement row with an **Import** button (**Upload again** once a statement is saved). It stays enabled on the demo.
 - **CasUpload** (new, `src/components/settings/CasUpload.tsx`), opened under
   the list like the CSV upload:
   - choose file → "Reading…" → password field (type password, no autofill)

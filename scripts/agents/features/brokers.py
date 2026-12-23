@@ -1,13 +1,17 @@
 """
-Brokers check: Settings → Brokers (its own page) has Your brokers (the
-connections, with no dead buttons on the demo) and Add a broker (every
-connector this install switches on, with its action, and the rest folded under
-"off on this install"), General settings no longer carries them, Overview
-splits the money by broker and links to the page, every fund shows its broker
-pills, and the broker filter narrows the fund table to one broker.
+Brokers check: Settings → Brokers (its own page) is one list with a row per
+broker (Zerodha, Groww, Angel One, the CAS statement), and every row can be
+clicked to connect: Connect signs in, opens the upload, or, where it can't
+work on this install, opens a note saying why. Each connection sits under its
+broker's row; the demo's made-up ones carry no buttons. General settings no
+longer carries brokers, Overview splits the money by broker and links to the
+page, every fund shows its broker pills, and the broker filter narrows the
+fund table to one broker.
 """
 
 from feature_checks import FeatureRun  # type: ignore[import-not-found]
+
+ROWS = (("zerodha", "Zerodha"), ("groww", "Groww"), ("angelone", "Angel One"), ("cas", "CAS statement"))
 
 
 async def check(run: FeatureRun) -> None:
@@ -18,52 +22,86 @@ async def check(run: FeatureRun) -> None:
     connections = answer.get("connections") or []
     if not connections:
         run.problem("/api/brokers lists no connections in demo mode")
+    connectors = answer.get("connectors") or []
+    if len(connectors) < 5:
+        run.problem(f"/api/brokers lists {len(connectors)} connectors; Miradhana has 5 (Kite quick connect, your own Kite app, Groww, Angel One, CAS)")
 
     await run.open("/settings")
     tabs = run.page.get_by_role("navigation", name="Settings")
     if not await tabs.get_by_role("link", name="Brokers").count():
         run.problem("Settings has no Brokers tab")
-    if await run.page.get_by_role("heading", name="Add a broker").count():
-        run.problem("General settings still carries the broker connectors; they belong on Settings → Brokers")
+    if await run.page.locator("ul.broker-rows").count():
+        run.problem("General settings still carries the broker list; it belongs on Settings → Brokers")
 
     await run.open("/settings/brokers")
-    for heading in ("Your brokers", "Add a broker"):
-        if not await run.page.get_by_role("heading", name=heading, exact=True).count():
-            run.problem(f"/settings/brokers has no '{heading}' heading")
-    for connection in connections:
-        label = connection.get("via") or connection.get("broker")
-        if label and not await run.page.get_by_text(label, exact=False).count():
-            run.problem(f"Settings → Brokers doesn't show the {label} connection")
-    if answer.get("demo") and await run.page.locator(".broker-list").get_by_role("button").count():
-        run.problem("The demo's made-up connections show buttons that can't work")
-    connectors = answer.get("connectors") or []
-    if len(connectors) < 5:
-        run.problem(f"/api/brokers lists {len(connectors)} connectors; Miradhana has 5 (Kite quick connect, your own Kite app, Groww, Angel One, CAS)")
-    usable = run.page.locator("ul.connector-list:not(.off)")
-    folded = run.page.locator("details.connectors-off ul.connector-list.off")
+    if not await run.page.get_by_role("heading", name="Brokers", exact=True).count():
+        run.problem("/settings/brokers has no 'Brokers' heading")
+    listing = run.page.locator("ul.broker-rows")
     try:
-        await run.page.locator(".connector-list").first.wait_for(state="attached", timeout=10000)
-    except Exception:  # noqa: BLE001 - reported below as missing rows
-        pass
-    for connector in connectors:
-        label = connector.get("label", "")
-        where = usable if connector.get("on") else folded
-        row = where.locator("li", has_text=label)
+        await listing.first.wait_for(state="attached", timeout=10000)
+    except Exception:  # noqa: BLE001 - reported below as a missing list
+        run.problem("Settings → Brokers has no list of brokers")
+        await run.shot("no-list")
+        return
+    names = [name.strip() for name in await listing.locator(":scope > li .broker-row-head b").all_inner_texts()]
+    expected = [label for _, label in ROWS]
+    if names[: len(expected)] != expected:
+        run.problem(f"Settings → Brokers lists {names}; it should list {expected}, a row each")
+
+    for broker, label in ROWS:
+        row = listing.locator(f":scope > li.broker-{broker}")
         if not await row.count():
-            place = "the connectors you can use" if connector.get("on") else "the folded 'off on this install' group"
-            run.problem(f"{label} isn't listed under {place}")
             continue
-        text = await row.first.text_content() or ""
-        if not connector.get("on") and "Off on this install" not in text:
-            run.problem(f"{label} is off on this install but its row doesn't say so: {text!r}")
-        if connector.get("reads") and connector["reads"] not in text:
+        row = row.first
+        own = [connector for connector in connectors if connector.get("broker") == broker]
+        row_text = await row.text_content() or ""
+        if own and not any(connector.get("reads", "") in row_text for connector in own):
             run.problem(f"{label}'s row doesn't say what it reads")
-        if connector.get("on") and not connector.get("connected") and not await row.first.locator("a.btn, button.btn").count():
-            run.problem(f"{label} is on but its row has no action")
-    if await folded.count():
-        hint = await run.page.locator("details.connectors-off").first.text_content() or ""
-        if "MIRADHANA_DATA_SOURCES" not in hint:
-            run.problem("The folded group doesn't say which setting switches its connectors on")
+        if any(connector.get("connected") for connector in own):
+            continue
+        action = row.locator(".broker-row-head > a.btn, .broker-row-head > button.btn")
+        if not await action.count():
+            run.problem(f"{label} has no Connect: every broker should be one click from connecting")
+            continue
+        action = action.first
+        if await action.is_disabled():
+            run.problem(f"{label}'s Connect is disabled; it should connect or say why it can't")
+            continue
+        href = await action.get_attribute("href")
+        if href:
+            if not (href == "#kite" or href.startswith("/api/kite-mcp/login") or href.startswith(f"/api/brokers/{broker}/login")):
+                run.problem(f"{label}'s Connect goes to {href!r}, not its sign-in")
+            continue
+        await action.click()
+        await run.page.wait_for_timeout(300)
+        note = row.locator(".notice[role=status]")
+        upload = row.locator('input[type="file"]')
+        if await upload.count():
+            pass
+        elif await note.count():
+            words = (await note.first.text_content() or "").strip()
+            if not any(reason in words for reason in ("public demo", "MIRADHANA_DATA_SOURCES", "encryption key", "a database", "migration", "database update")):
+                run.problem(f"{label}'s Connect opened a note that doesn't say why it can't connect: {words!r}")
+            if "encryption key" in words and not await note.first.get_by_role("link", name="Open the setup check").count():
+                run.problem(f"{label}'s note asks for an encryption key but doesn't link to the setup check")
+        else:
+            run.problem(f"Clicking {label}'s Connect did nothing: no sign-in, no upload and no note")
+        if await action.get_attribute("aria-expanded") != "true":
+            run.problem(f"{label}'s Connect doesn't say it opened something (aria-expanded)")
+        await run.shot(f"connect-{broker}")
+        await action.click()
+
+    for connection in connections:
+        broker = connection.get("broker")
+        label = connection.get("via") or broker
+        row = listing.locator(f":scope > li.broker-{broker}")
+        if not await row.count() or label not in (await row.first.text_content() or ""):
+            run.problem(f"the {label} connection isn't under its broker's row on Settings → Brokers")
+            continue
+        if connection.get("status") == "demo" or answer.get("demo"):
+            line = row.first.locator(".broker-connection", has_text=label)
+            if await line.get_by_role("button").count():
+                run.problem(f"the made-up {label} connection shows buttons that can't work")
     await run.shot("settings")
 
     await run.open("/")

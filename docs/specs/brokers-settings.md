@@ -16,35 +16,47 @@ owner asked for one settings page for every broker connector.
 
 1. Settings has two tabs: **General** and **Brokers**. Overview's By-broker
    card and every "connect" link go straight to Settings → Brokers.
-2. Settings → Brokers shows two panels. **Your brokers** opens with one line
-   of totals (connections, holdings, value today), then a row per connection
-   (status, holdings, last sync, Sync now, Upload again, Disconnect).
-3. **Add a broker** says up front that Miradhana only reads. It lists the
-   connectors this install switches on, each with what it reads and one
-   action (Connect, Upload, Read a CAS statement, or a Connected pill). Upload
-   connectors (Angel One, CAS) keep their button once connected, to upload a
-   newer file.
-4. The connectors that are off fold under "N more connectors are off on this
-   install", with one line naming the `MIRADHANA_DATA_SOURCES` keys that
-   switch them on. The group opens by itself when nothing else is on.
-5. Below: your own Kite app (keys), the Kite sync token, and manual holdings.
+2. Settings → Brokers is one list, **Brokers**, under one line of totals
+   (connections, holdings, value today). It has a row per broker, in order:
+   Zerodha, Groww, Angel One, then the CAS statement (funds bought anywhere).
+   Each row says what it reads and how it connects.
+3. Every row has one action, **Connect** (**Import** for the CAS), until it
+   has a real connection. Connect does what the install allows:
+   - Zerodha and Groww: open the broker's own sign-in page and come back here
+     (Kite quick connect, Groww MCP). With only your own Kite app on, it opens
+     the Kite keys form instead.
+   - Angel One and the CAS: open the upload under the row.
+   - Where it can't work here, it opens a note under the row saying why and
+     what fixes it: the public demo ("run your own"), the broker switched off
+     (the `MIRADHANA_DATA_SOURCES` key to add), no database or encryption key
+     (link to the setup check), or the brokers migration not applied.
+4. A broker's connections sit under its row: status, account, holdings,
+   value, last sync, and their own Sign in again, Sync now, Upload again and
+   Disconnect. The demo's made-up connections carry a Demo pill, no buttons,
+   and don't hide Connect.
+5. Zerodha with both Kite sources on also offers "Or use your own Kite app",
+   which adds SIPs. Below the list: your own Kite app's keys (when `kite` is
+   on), the Kite sync token, and manual holdings.
 
 ## Screens
 
 - `src/app/settings/brokers/page.tsx` (thin) with `SettingsTabs` (also on
   `/settings`).
-- `BrokersSection` renders both panels as rows (the Data sources row pattern
-  in DESIGN.md), never cards inside a card. Made-up demo connections show one
-  notice instead of a line each, and no Sync or Disconnect buttons. A missing
-  database or encryption key is a notice with a link to the setup check.
-  Loading shows skeleton rows.
+- `BrokersSection` renders the list as rows (the Data sources row pattern in
+  DESIGN.md), never cards inside a card. Notes and uploads open inline under
+  their row. Loading shows skeleton rows.
 - General settings has no broker, Kite or holdings sections.
-- Desktop 1440 px and phone 390 px: the same order; on phones each row's
-  action moves under its text.
+- Desktop 1440 px and phone 390 px: the same order; on phones a connection's
+  buttons move under its facts.
 - 23 Dec 2026: reworked from a grid of connector cards after a design review
-  (Impeccable's critique, layout and polish playbooks): nested cards, a line
-  repeated on every made-up connection, buttons that could never work on the
-  demo, and the same setting hint on three cards.
+  (Impeccable's critique, layout and polish playbooks).
+- 23 Dec 2026, later: distilled (Impeccable's distill playbook) after the
+  owner asked to click and connect every broker. Two panels (Your brokers,
+  Add a broker) and a folded "off on this install" group became one list
+  with one Connect per broker. Removed: the read-only line repeated under the
+  page title, the made-up-connections notice (the Demo pill says it), the
+  setup notice shown before anyone asked (each Connect explains instead), and
+  a second row per connector for brokers with two ways in.
 
 ## Data model
 
@@ -67,21 +79,35 @@ connect, your own Kite app, Groww MCP, Angel One holdings file, CAS
 statement) with the data source each needs; `connectorCatalog(sources)`
 marks which are on, which are disabled on the demo (all but the CAS, which
 counts as on there), and which have a connection of their own (the demo's
-made-up connections don't count). It replaces
-`addOptions`, which only listed the connectors that were on.
+made-up connections don't count). `brokerRows(connectors, ready)` turns them
+into one row per broker: the connector Connect uses (the first this install
+can use) and what Connect does (`sign-in` with its address from
+`signInPath`, `keys`, `upload`, or `blocked` with the reason and the data
+source that switches it on).
+
+Since 23 Dec 2026 the default data sources include `kite-mcp` and
+`groww-mcp` ([decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)),
+so on a normal install with a database and an encryption key every broker
+connects in one click.
 
 ## Privacy and security
 
 Nothing new is read or stored. Tokens stay encrypted; the page only shows
-status. "Off on this install" names the environment setting, never a value.
+status. A switched-off broker's note names the environment setting, never a value.
 
 ## Checks
 
-- Unit: `scripts/test-brokers.ts` covers `connectorCatalog` (on, off, demo).
+- Unit: `scripts/test-brokers.ts` covers `connectorCatalog` (on, off, demo)
+  and `brokerRows` (each reason Connect can't work, the CAS on the demo,
+  Zerodha's two ways in, made-up connections); `scripts/test-modules.ts` the
+  new defaults; `scripts/test-platform.ts` keeps an empty environment free of
+  warnings.
 - Feature: `scripts/agents/features/brokers.py` opens Settings → Brokers,
-  checks every connector from `/api/brokers` has a card with its state, that
-  the General tab no longer carries the broker list, and that Overview's
-  "Manage brokers" link lands on the page. `cas.py` reads its statement there.
+  checks the four rows in order, clicks every Connect and expects a sign-in
+  address, an upload or a note that says why, checks each connection sits
+  under its broker with no buttons when made up, that the General tab no
+  longer carries brokers, and that Overview's "Manage brokers" link lands on
+  the page. `cas.py` imports its statement from the CAS row.
 - Smoke: `/settings/brokers` is in the page list.
 
 ## Open questions

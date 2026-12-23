@@ -25,7 +25,7 @@ ok(menuModules(["plan"], ["plan"]).map((definition) => definition.key).join() ==
 ok(homeHref(["plan", "tax"]) === "/plan" && homeHref(["overview", "plan"]) === "/", "homeHref: the first module that is on");
 
 // --- data sources
-ok(parseDataSources(undefined).join() === DEFAULT_DATA_SOURCES.join() && DEFAULT_DATA_SOURCES.join() === "demo,manual", "parseDataSources: demo and manual by default, nothing that needs an account");
+ok(parseDataSources(undefined).join() === DEFAULT_DATA_SOURCES.join() && DEFAULT_DATA_SOURCES.join() === "demo,manual,kite-mcp,groww-mcp", "parseDataSources: by default demo, manual and the brokers that sign in on their own page; your own Kite app stays opt-in");
 ok(parseDataSources("KITE-MCP, manual").join() === "manual,kite-mcp", "parseDataSources: a list, in Settings order");
 ok(parseDataSources("all").length === 5 && parseDataSources("none").length === 0 && parseDataSources("bank").length === 0, "parseDataSources: all, none, and unknown names");
 ok(unknownDataSources("kite,bank,none").join() === "bank", "unknownDataSources");

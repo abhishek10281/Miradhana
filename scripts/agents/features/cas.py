@@ -15,7 +15,7 @@ SECRETS = {"PAN": FAKE_PAN, "name": FAKE_NAME, "e-mail": FAKE_EMAIL, "phone": FA
 
 
 async def check(run: FeatureRun) -> None:
-    """Settings → Brokers → Read a CAS statement, end to end in demo mode."""
+    """Settings → Brokers → the CAS statement row's Import, end to end in demo mode."""
     page_answer = await run.page.request.get(f"{run.base_url}/settings/brokers")
     policy = page_answer.headers.get("content-security-policy", "")
     for rule in ("connect-src 'self'", "form-action 'self'", "object-src 'none'", "frame-ancestors 'none'"):
@@ -41,18 +41,20 @@ async def check(run: FeatureRun) -> None:
     run.page.on("request", watch)
     try:
         await run.open("/settings/brokers")
-        button = run.page.get_by_role("button", name="Read a CAS statement")
+        # Import while the CAS isn't connected yet, Upload again once a statement is saved.
+        row = run.page.locator("ul.broker-rows > li.broker-cas")
+        button = row.get_by_role("button", name="Import CAS statement").or_(row.get_by_role("button", name="Upload again"))
         try:
             await button.first.wait_for(timeout=10000)
         except Exception:  # noqa: BLE001 - reported below as a missing button
             pass
         if not await button.count():
-            run.problem("Settings → Brokers has no 'Read a CAS statement' button")
+            run.problem("Settings → Brokers has no 'Import' (or 'Upload again') button on the CAS statement row")
             return
-        if await button.is_disabled():
-            run.problem("'Read a CAS statement' is disabled on the demo; reading should work, only saving is off")
+        if await button.first.is_disabled():
+            run.problem("The CAS statement's button is disabled on the demo; reading should work, only saving is off")
             return
-        await button.click()
+        await button.first.click()
 
         # The browser reads a chosen file lazily, so it stays on disk for the whole check.
         statement = run.output / "fake-cas.pdf"

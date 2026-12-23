@@ -509,8 +509,9 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - Seven modules (`src/lib/modules.ts`): Overview, Plan, Insights, Budget, Tax, Stocks, History. `MIRADHANA_MODULES`
   picks them for the install; Settings → Modules hides them per person. A module that is off redirects home and its
   API answers 404.
-- Four data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
-  connect. `MIRADHANA_DATA_SOURCES` (default `demo,manual`); the routes of a source that is off answer 404.
+- Five data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
+  connect, Groww. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,groww-mcp` since 23 Dec 2026, so every broker
+  that signs in on its own page is one click away); the routes of a source that is off answer 404.
 - Holdings CSV import (Settings → Your holdings): paste or upload `type,name,id,category,units,invested,current,sip`, saved as a
   snapshot from source "manual". Logic in `src/lib/holdingsCsv.ts`.
 

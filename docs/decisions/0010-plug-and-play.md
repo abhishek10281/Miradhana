@@ -21,7 +21,8 @@ Kite. Which sections someone saw came from a `menu_items` table.
   modules from their own menu (a synced setting). `menu_items` is gone.
 - **Data sources** (`src/lib/dataSources.ts`): demo, manual (CSV and imports),
   Kite with your own app, Kite quick connect. `MIRADHANA_DATA_SOURCES`, default
-  `demo,manual`. Nothing requires Kite.
+  `demo,manual` (since 23 Dec 2026 also `kite-mcp,groww-mcp`, see
+  [0015](0015-sign-in-brokers-on-by-default.md)). Nothing requires Kite.
 - **Built-in database**: when Supabase isn't set, PGlite runs in the server
   process and a small PostgREST translator (`src/lib/postgrest.ts`) answers
   supabase-js, so every data-access module works unchanged. In memory by
