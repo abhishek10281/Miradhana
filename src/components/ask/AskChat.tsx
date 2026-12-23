@@ -1,14 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ASK_LIMITS } from "@/lib/askAnswers";
+import { useEffect, useRef, useState } from "react";
+import { ASK_LIMITS, type OfferedSuggestion } from "@/lib/askAnswers";
 import { askMiradhana, loadAskInfo, type AskInfo } from "@/lib/askClient";
 import { AskAnswer, type AskEntry } from "./AskAnswer";
+import { AskBox } from "./AskBox";
+import { AskStart } from "./AskStart";
 
 const UNAVAILABLE = "The model didn't answer. Check that Ollama is running, then ask again.";
 const FAILED = "Something went wrong while answering. Your question is back in the box.";
 
-/** The chat: suggested questions, the question box and the answers. It lives in memory only and is gone on reload. */
+/** Ready-made questions offered above the box once a chat has started. */
+const NEXT_COUNT = 4;
+
+/** Questions not asked yet, the last one's topic first. */
+function nextQuestions(suggestions: readonly OfferedSuggestion[], entries: readonly AskEntry[]): OfferedSuggestion[] {
+  const asked = new Set(entries.map((entry) => entry.suggestion));
+  const last = suggestions.find((suggestion) => suggestion.id === entries.at(-1)?.suggestion);
+  const rank = (suggestion: OfferedSuggestion) => (suggestion.topic === last?.topic ? 0 : suggestion.popular ? 1 : 2);
+  return suggestions
+    .filter((suggestion) => !asked.has(suggestion.id))
+    .sort((left, right) => rank(left) - rank(right))
+    .slice(0, NEXT_COUNT);
+}
+
+/** The full-screen chat: ready-made questions, the answers and the question box. It lives in memory only and is gone on reload. */
 export function AskChat() {
   const [info, setInfo] = useState<AskInfo | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -17,18 +33,21 @@ export function AskChat() {
   const [busy, setBusy] = useState(false);
   const running = useRef<AbortController | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const latest = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void loadAskInfo().then((answer) => {
       setInfo(answer);
       setLoaded(true);
     });
+    // On a phone, focus would open the keyboard over the questions.
+    if (window.matchMedia("(pointer: fine)").matches) box.current?.focus();
     return () => running.current?.abort();
   }, []);
+  // Keeps the newest answer in view while it arrives.
   useEffect(() => {
-    if (entries.length) latest.current?.scrollIntoView({ block: "nearest" });
-  }, [entries.length]);
+    if (entries.length) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  }, [entries]);
 
   const ask = async (text: string, suggestion?: string) => {
     if (busy || !text.trim()) return;
@@ -41,7 +60,7 @@ export function AskChat() {
     };
     const controller = new AbortController();
     running.current = controller;
-    setEntries((list) => [...list, { id, question: text.trim(), sentences: [], figures: [], lookUps: [], status: "Looking it up", error: null }]);
+    setEntries((list) => [...list, { id, suggestion: suggestion ?? null, question: text.trim(), sentences: [], figures: [], lookUps: [], status: "Looking it up", error: null }]);
     setQuestion("");
     setBusy(true);
     try {
@@ -58,11 +77,12 @@ export function AskChat() {
         controller.signal,
       );
     } catch {
-      if (!controller.signal.aborted) fail(FAILED);
+      if (controller.signal.aborted) change((entry) => ({ ...entry, status: null, error: "Stopped." }));
+      else fail(FAILED);
     }
     if (running.current === controller) {
       setBusy(false);
-      box.current?.focus();
+      if (window.matchMedia("(pointer: fine)").matches) box.current?.focus();
     }
   };
 
@@ -73,52 +93,42 @@ export function AskChat() {
     setBusy(false);
     box.current?.focus();
   };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    void ask(question);
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    void ask(question);
-  };
+  const pick = (suggestion: OfferedSuggestion) => void ask(suggestion.text, suggestion.id);
   const freeForm = info?.engine === "local" && !info.problem;
+  const suggestions = info?.suggestions ?? [];
 
   return (
     <div className="chat">
-      {entries.map((entry) => (
-        <AskAnswer key={entry.id} entry={entry} />
-      ))}
-      <div ref={latest} />
-      <section className="chat-suggestions" aria-label="Suggested questions">
-        {info?.suggestions.map((suggestion) => (
-          <button key={suggestion.id} type="button" className="chip" disabled={busy} onClick={() => void ask(suggestion.text, suggestion.id)}>
-            {suggestion.text}
-          </button>
-        ))}
+      <header className="chat-head">
+        <h1>Ask</h1>
         {entries.length > 0 && (
           <button type="button" className="btn ghost sm" onClick={clear}>
             New chat
           </button>
         )}
-      </section>
-      {freeForm && (
-        <form className="chat-box" onSubmit={submit}>
-          <textarea ref={box} rows={2} maxLength={ASK_LIMITS.question} value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={onKeyDown} aria-label="Your question" placeholder="How much did I spend on food last month?" />
-          <button type="submit" className="btn primary" disabled={busy || !question.trim()}>
-            Ask
-          </button>
-        </form>
-      )}
-      {loaded && (
-        <p className="mute small">
-          {!info
-            ? "Ask can't be reached right now. Reload the page to try again."
-            : freeForm
-              ? `Answered on this machine by ${info.model}. Nothing you ask leaves it or is saved. It explains your figures and doesn't give investment advice.`
-              : (info.problem ?? "Pick a question above. To type your own, run a model on your computer with Ollama: the self-hosting guide shows how.")}
-        </p>
-      )}
+      </header>
+      <div className="chat-scroll" ref={scroller}>
+        <div className={`chat-column${entries.length ? "" : " starting"}`}>
+          {entries.map((entry) => (
+            <AskAnswer key={entry.id} entry={entry} />
+          ))}
+          {!entries.length && suggestions.length > 0 && <AskStart suggestions={suggestions} onPick={pick} />}
+          {loaded && !info && <p className="mute">Ask can&apos;t be reached right now. Reload the page to try again.</p>}
+        </div>
+      </div>
+      <footer className="chat-foot">
+        {entries.length > 0 && !busy && (
+          <div className="chips" role="group" aria-label="More questions">
+            {nextQuestions(suggestions, entries).map((suggestion) => (
+              <button key={suggestion.id} type="button" className="chip" onClick={() => pick(suggestion)}>
+                {suggestion.text}
+              </button>
+            ))}
+          </div>
+        )}
+        <AskBox box={box} freeForm={freeForm} busy={busy} suggestions={suggestions} value={question} onChange={setQuestion} onAsk={(text) => void ask(text)} onPick={pick} onStop={() => running.current?.abort()} />
+        {info && <p className="mute chat-note">{freeForm ? `Answered on this machine by ${info.model}. Not saved, not advice.` : (info.problem ?? "From your own data. Not saved, not advice.")}</p>}
+      </footer>
     </div>
   );
 }

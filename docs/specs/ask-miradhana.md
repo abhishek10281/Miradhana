@@ -2,7 +2,7 @@
 
 - Status: Typed questions shipped (slices 1 and 2 without goals, tax and rebalancing); voice, goals and the ask box on other pages planned. Decisions [0013](../decisions/0013-ask-tool-calling.md) and [0014](../decisions/0014-voice-on-device.md)
 - Owner agent: architect (this plan), then platform (route, engines, screen) with finance (tools and their figures)
-- Last updated: 2026-12-22
+- Last updated: 2026-12-23
 
 ## Problem
 
@@ -18,7 +18,7 @@ and it cannot change anything.
 
 1. Open **Ask** from the menu, or type into the ask box on another page, which
    opens Ask with the question filled in.
-2. Tap a suggested question, type one, or press the microphone and speak.
+2. Pick a topic and tap a ready-made question, type one, or press the microphone and speak.
    Spoken words appear in the box, to be corrected before sending.
 3. With a model on the same machine, nothing more is asked. With a hosted
    model, the first free-form question shows what will be sent to the provider
@@ -30,15 +30,24 @@ and it cannot change anything.
 
 ## Screens
 
-**`/ask`**, a new module page. It follows whatever tokens `DESIGN.md` has when
-it is built (a redesign is under way).
+**`/ask`** (`AskChat`), a full-screen chat (the owner's ask, 23 Dec 2026). It
+fills the window beside the menu: a slim top row with **New chat**, the
+conversation, which scrolls by itself, and the question box fixed at the bottom.
 
-- **Empty**: one line on what it can answer, six suggested questions as chips
-  (only for modules that are on), the question box.
-- **Question box** (`AskBox`): a growing text field, microphone button, Ask
-  button. Enter sends, Shift+Enter adds a line. At most 500 characters.
-- **Answer** (`AskAnswer`): plain sentences; figures stand out in the text;
-  below, **Figures used** (`AskFigures`): label, value, "as of" date, page link.
+- **Empty** (`AskStart`): "What do you want to know about your money?", topic
+  chips (Popular, Portfolio, Returns, SIPs, Spending, Stocks) and the topic's
+  ready-made questions as buttons; a tap asks one. 24 in all, only for modules
+  that are on; eight are under Popular.
+- **Question box** (`AskBox`): a growing text field and a round Ask button,
+  which becomes Stop while an answer is on its way. Enter sends, Shift+Enter
+  adds a line. At most 500 characters. A microphone button comes with voice.
+  **Without a model** the box finds instead: it lists the ready-made questions
+  that fit what is typed, Enter asks the marked one, and it says when none fits.
+- **Answer** (`AskAnswer`): the question in a bubble on the right, the answer as
+  plain text on the left; **Figures used** is folded below it: label, value,
+  "as of" date, page link.
+- **Next questions**: up to four not asked yet, the last one's topic first, as
+  chips above the box.
 - **Listening**: the button shows a stop icon and the word "Listening"; words
   appear as they are recognised; Escape stops.
 - **Agreement** (`AskConsent`): who receives the question, what is sent, what
@@ -254,7 +263,7 @@ they answer `404` and the page goes home, as for every module.
 
 | Method and path | Request | Response | Auth |
 | --- | --- | --- | --- |
-| GET `/api/ask` | none | `{ engine, model, problem, suggestions: [{ id, text }] }`; `claude` adds `agreed` and `left` | signed-in user |
+| GET `/api/ask` | none | `{ engine, model, problem, suggestions: [{ id, text, topic, popular }] }`; `claude` adds `agreed` and `left` | signed-in user |
 | POST `/api/ask` | `{ question }` or `{ suggestion }`, plus `history: [{ question, answer, lookUps: [{ name, input }] }]` (6 at most) | a `text/event-stream`: `status` `{ text }`, `sentence` `{ text }`, `lookUps` `[{ name, input }]`, `figures` `[{ id, label, value, unit, asOf, href }]`, `done` `{ left }`, `error` `{ code }` | signed-in user |
 | PUT / DELETE `/api/ask/consent` | `{ version }` / none | `{ agreed }`: agree to the version shown, or withdraw | signed-in user |
 
@@ -391,6 +400,9 @@ Each slice is one pull request through the feature loop.
 | 4. Ask box everywhere | the box on other pages opens Ask | platform | the question never appears in an address |
 | 5. Hosted model | the `claude` engine, agreement, caps, the migration | platform | waits for the owner's yes; the same stand-in plus refusal and limits |
 
+- **Screen** (`features/ask.py`, both widths): every ready-made question is
+  reached by its topic and compared with the pages' API; the page itself never
+  scrolls, the box is never cut off, a long chat scrolls to its newest answer.
 - **Unit** (`scripts/test-ask-answers.ts`): scrubbing (PAN, e-mail, phone, but not
   "₹10,00,000", "10000000" or "Rs 9876543210"), figure check, sentence splitting around "₹1.25 L" and "Rs.",
   argument checks, limits, number words, and that no tool result has a field outside its list.

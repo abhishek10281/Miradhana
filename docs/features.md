@@ -436,15 +436,17 @@ from Insights, over 20 years.
 
 ### ✅ Ask: questions about your own money, answered from your own data
 
-- **Ask** in the menu (`/ask`, module `ask`). Six suggested questions work on
-  every install with no model: portfolio, net worth, SIPs, this month's
-  spending, returns, and how concentrated the stocks are.
+- **Ask** in the menu (`/ask`, module `ask`) is a full-screen chat: the
+  conversation in the middle, the question box fixed at the bottom.
+- 24 ready-made questions in five topics (Portfolio, Returns, SIPs, Spending,
+  Stocks) work on every install with no model. Tap one, or type a few words and
+  the box finds the one that fits. More are offered after each answer.
 - With a model run by [Ollama](https://ollama.com) on the same machine or
   private network (`MIRADHANA_ASK_ENGINE=local`), type any question and follow
   up. Nothing leaves the network and there is no fee.
 - The model only picks what to look up. Miradhana works out every figure, and
   leaves out any sentence with a number that isn't one of them.
-- **Figures used** sit under each answer with their date and page. Chats aren't
+- **Figures used** fold out under each answer with their date and page. Chats aren't
   saved. It never recommends buying or selling.
 - Design: [specs/ask-miradhana.md](specs/ask-miradhana.md).
 
