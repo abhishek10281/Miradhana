@@ -5,6 +5,8 @@ import { clearSession, getKite, markSynced, tokenValid } from "@/lib/kiteStore";
 import { fetchPortfolioViaMcp } from "@/lib/kiteMcp";
 import { clearMcp, getMcp, markMcpSynced, mcpValid } from "@/lib/kiteMcpStore";
 import { McpError, discoverAuth, fetchMcpHoldings, refreshAccessToken } from "@/lib/mcpClient";
+import { db } from "@/lib/db";
+import { dropDemoHoldings } from "@/lib/demoSeed";
 import { saveOrders } from "@/lib/mfOrdersDb";
 import { categoryOverrides, knownSips, maybeSnapshot, savedHoldings } from "@/lib/portfolioDb";
 import { brokerConnections, updateConnection, type StoredConnection } from "@/lib/brokerStore";
@@ -15,6 +17,7 @@ import {
   brokerSplit,
   consolidate,
   demoConnections,
+  demoOnly,
   isBrokerId,
   snapshotSource,
   tokenStatus,
@@ -200,16 +203,24 @@ async function keptBrokers(userId: string, connections: StoredConnection[]): Pro
   return keep;
 }
 
+/** Outside the public demo, drops the demo's made-up stocks and funds (`dropDemoHoldings`), so a real save starts from real data only and they never sit next to real ones. */
+export async function dropDemoBeforeSave(userId: string): Promise<void> {
+  if (!demoOnly(enabledDataSources())) await dropDemoHoldings(db(), userId);
+}
+
 /**
  * Saves fresh reads as one consolidated snapshot (only when something
  * changed): `reads` replace their brokers' holdings, every other broker keeps
  * its last saved holdings (connected or not: holdings pushed with the Kite
- * sync token or seeded by the demo have no stored connection, and a broker
- * that is signed out never looks sold), and brokers in `drop` lose theirs (a
- * disconnect). Used by the live sync, CSV imports and uploads, the Kite sync
- * token ingest and disconnecting a broker.
+ * sync token have no stored connection, and a broker that is signed out never
+ * looks sold), and brokers in `drop` lose theirs (a disconnect). Outside the
+ * public demo, the made-up stocks and funds the demo seeded are dropped first
+ * (`dropDemoHoldings`), so the first real save starts from real data only.
+ * Used by the live sync, CSV imports and uploads, the Kite sync token ingest
+ * and disconnecting a broker.
  */
 export async function saveConsolidated(userId: string, options: { reads: BrokerRead[]; sips: Record<string, SipInfo> | null; drop?: BrokerId[]; now?: Date }) {
+  await dropDemoBeforeSave(userId);
   const connections = (await brokerConnections(userId).catch(() => null)) ?? [];
   const keep = await keptBrokers(userId, connections);
   const saved = await savedHoldings(userId);
@@ -279,7 +290,7 @@ export async function connectionViews(userId: string): Promise<{ connections: Br
   const now = new Date();
   const [stored, saved, kiteApp, mcp] = await Promise.all([
     brokerConnections(userId).catch(() => null),
-    savedHoldings(userId).catch(() => ({ takenAt: null, funds: [], stocks: [] })),
+    savedHoldings(userId).catch(() => ({ takenAt: null, source: null, funds: [], stocks: [] })),
     sources.includes("kite") ? getKite(userId).catch(() => null) : null,
     sources.includes("kite-mcp") ? getMcp(userId).catch(() => null) : null,
   ]);
@@ -322,6 +333,6 @@ export async function connectionViews(userId: string): Promise<{ connections: Br
   const manual = held("manual");
   if (manual.holdings) views.push({ id: "manual", broker: "manual", via: "Your holdings (CSV or typed in)", status: "uploaded", detail: "Stays next to your brokers until you remove it.", account: null, lastSyncedAt: saved.takenAt, ...manual, canSync: false, canDisconnect: true });
   const realConnections = Boolean(mcp || kiteApp || (stored ?? []).length);
-  if (!realConnections && sources.includes("demo")) views.push(...demoConnections(split, saved.takenAt));
+  if (!realConnections && sources.includes("demo") && saved.source === "demo") views.push(...demoConnections(split, saved.takenAt));
   return { connections: views, needsMigration: stored === null };
 }

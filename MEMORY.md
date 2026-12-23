@@ -37,6 +37,12 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 23 Dec 2026, **The demo makes way for real data.** The owner asked to drop
+  the demo's stocks and funds so the broker connectors are what he sees. The
+  first real save, outside the public demo, deletes exactly what the seed wrote
+  for stocks and funds (snapshots, SIPs, orders, SWP/STP, trades); so does
+  starting with `demo` off. Budget and settings stay
+  ([specs/demo-makes-way.md](docs/specs/demo-makes-way.md)).
 - 23 Dec 2026, **one MCP server for every broker, to be built later**: Miradhana's own
   few read-only tools over a router, never a pass-through of brokers' tools, run
   from its own screen and from Claude. Don't build until the owner says so

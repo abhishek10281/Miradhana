@@ -81,7 +81,9 @@ MIRADHANA_ALLOW_OPEN=true
 Apply the migrations with
 `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres npm run db:migrate`,
 then `npm run build && npx next start -H 127.0.0.1`. Demo data loads only into the
-built-in database.
+built-in database. Its made-up stocks and funds go as soon as you connect a broker,
+upload a file or import a CSV, or when you take `demo` out of `MIRADHANA_DATA_SOURCES`
+and restart; budget and settings examples stay until you change them.
 
 ## 2. Live from Kite
 

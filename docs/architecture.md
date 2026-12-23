@@ -323,7 +323,9 @@ insert, upsert, update, delete, rpc) by turning it into SQL on PGlite
 (`src/lib/embeddedDb.ts`, a server-only singleton). On first use it applies
 every migration (they are re-runnable) and, when the `demo` source is on and
 the local user has no snapshots, loads `demoSeedSql()` from `src/lib/demoSeed.ts`
-(dates relative to today). `MIRADHANA_DATA_DIR` keeps the database on disk;
+(dates relative to today). With the `demo` source off it runs
+`dropDemoHoldings()` instead, so a database kept on disk loses the demo's
+made-up stocks and funds. `MIRADHANA_DATA_DIR` keeps the database on disk;
 otherwise it lives in memory. `npm run db:fake` serves the same thing over HTTP
 on port 54321 for testing the Supabase path.
 
@@ -640,8 +642,20 @@ and one row on screen whose `brokers` parts add up.
 A sync (`src/lib/brokerSync.ts`) reads the brokers it can, and `consolidate`
 replaces only those brokers' holdings, keeping the last saved holdings of
 every other broker until it is disconnected in Settings (holdings pushed with
-the Kite sync token or seeded by the demo have no stored connection, and still
-stay). A broker that is slow or signed out never looks sold. Snapshots are saved only when something changed, as before.
+the Kite sync token have no stored connection, and still stay). A broker that
+is slow or signed out never looks sold. Snapshots are saved only when something changed, as before.
+
+**The demo makes way for real data.** The demo seeds its made-up holdings at
+real broker names (Zerodha, Groww, Angel One), so a sync would keep them next
+to real ones. Outside the public demo, every real save (`saveConsolidated`,
+and a CAS upload before it compares) first calls `dropDemoBeforeSave`, which
+deletes exactly the rows the seed wrote for stocks and funds: demo snapshots
+(their holdings and money moves go with them), SIPs and SIP history of the
+made-up funds, fund orders, the SWP and STP, and stock trades. Budget and
+settings stay. `GET /api/portfolio` says `madeUp: true` while the demo is what
+it shows, so the CAS preview doesn't count made-up funds as already held, and
+Settings lists the demo's made-up connections only then. Design record:
+[demo-makes-way](specs/demo-makes-way.md).
 
 Everything about brokers lives on its own page, **Settings → Brokers**
 (`/settings/brokers`, tabs General | Brokers): the connections, then **All

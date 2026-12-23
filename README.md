@@ -46,7 +46,7 @@ Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual,ki
 
 | Source (key) | What it does | What it needs |
 | --- | --- | --- |
-| Demo data (`demo`) | A made-up portfolio loaded into the built-in database on first start | Nothing. Only used with the built-in database |
+| Demo data (`demo`) | A made-up portfolio loaded into the built-in database on first start. Your first real connection, upload or import clears its stocks and funds, so only your own holdings show; switching `demo` off clears them on the next start | Nothing. Only used with the built-in database |
 | Manual entry and CSV (`manual`) | Paste or upload holdings as CSV in Settings → Your holdings (template included: `type,name,id,category,units,invested,current,sip`), import Console tradebooks, bank and card statements, type in assets and salary slips | A database (the built-in one works) |
 | Kite, own app (`kite`) | Live mutual funds, SIPs, stocks and fund orders from your own free Kite Connect **Personal** app; the API secret is encrypted (AES-256-GCM) before it's stored. Also enables the sync token and Coin SWP/STP ingest | A Kite Connect app with Redirect URL `https://<your-domain>/api/kite/callback`, an encryption key (`MIRADHANA_ENCRYPTION_KEY` or `AUTH_SECRET`) |
 | Kite quick connect (`kite-mcp`) | One click: sign in on Zerodha's page; funds and stocks through Zerodha's hosted Kite MCP service (OAuth with PKCE). No API keys, no SIP list | An encryption key; optional `KITE_MCP_URL` for a self-hosted Kite MCP server |

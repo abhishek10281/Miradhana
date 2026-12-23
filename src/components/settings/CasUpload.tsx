@@ -51,7 +51,8 @@ export function CasUpload({ demo, onSaved, onCancel }: { demo: boolean; onSaved:
     if (usePortfolioStore.getState().status === "idle") void usePortfolioStore.getState().load({ quiet: true });
   }, []);
 
-  const remainder = useMemo(() => (statement ? casRemainder(statement.funds, portfolio.funds) : null), [statement, portfolio.funds]);
+  // The demo's made-up funds go when this is saved, so nothing counts as already held there.
+  const remainder = useMemo(() => (statement ? casRemainder(statement.funds, portfolio.madeUp ? [] : portfolio.funds) : null), [statement, portfolio.madeUp, portfolio.funds]);
   const added = remainder?.rows.reduce((sum, row) => sum + row.adds.current, 0) ?? 0;
   const alreadyCounted = remainder?.rows.filter((row) => row.alreadyAt.length).length ?? 0;
 

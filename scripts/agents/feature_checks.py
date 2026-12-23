@@ -6,7 +6,9 @@ database with demo data), at desktop and phone width. Where smoke.py only asks
 it clicks, types, reads the API and compares the numbers on screen with it.
 
 A check is a Python file with a `check(run)` coroutine (see `FeatureRun`
-below). Write the check for a new feature first, watch it fail, then build
+below). Checks run in file-name order, except that a check setting
+`RUNS_LAST = True` (one that replaces the demo data, like the first real save)
+runs after the rest. Write the check for a new feature first, watch it fail, then build
 until it passes (CLAUDE.md, "Harness and loop").
 
 Usage: python3 scripts/agents/feature_checks.py <app port> <output folder> [feature ...]
@@ -108,7 +110,8 @@ def load_checks(names: list[str]) -> dict[str, Any]:
     missing = [name for name in names if name not in modules]
     if missing:
         raise SystemExit(f"No feature check named {', '.join(missing)} in {FEATURE_FOLDER}")
-    return modules
+    # A check that replaces the demo data goes last, so every other check still sees it.
+    return dict(sorted(modules.items(), key=lambda item: bool(getattr(item[1], "RUNS_LAST", False))))
 
 
 async def main(port: str, output_folder: str, names: list[str]) -> int:
