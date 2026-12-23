@@ -871,7 +871,7 @@ The loop each agent runs, the agents and who reviews what:
 | `scripts/agents/feature_checks.py` + `features/*.py` | uses each feature in demo mode at 1440 and 390 px and compares the screen with the API |
 | `scripts/agents/docs-check.ts` | routes in api.md, design records complete and listed, features change with their docs |
 | `scripts/agents/loop.sh` | verify, then Claude Code fixes what failed, repeated (5 rounds at most) |
-| `scripts/agents/ship.sh` | merges a pull request only when the verify stamp matches its code and CI is green |
+| `scripts/agents/ship.sh` | merges a pull request only when the verify stamp matches its code, CI is green, and a change to the screen has screenshots attached in its description |
 
 Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
