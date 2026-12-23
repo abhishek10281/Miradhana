@@ -1,9 +1,10 @@
 """
-Brokers check: Settings → Brokers (its own page) lists the connections and a
-card for every connector with its state, General settings no longer carries
-them, Overview splits the money by broker and links to the page, every fund
-shows its broker pills, and the broker filter narrows the fund table to one
-broker.
+Brokers check: Settings → Brokers (its own page) has Your brokers (the
+connections, with no dead buttons on the demo) and Add a broker (every
+connector this install switches on, with its action, and the rest folded under
+"off on this install"), General settings no longer carries them, Overview
+splits the money by broker and links to the page, every fund shows its broker
+pills, and the broker filter narrows the fund table to one broker.
 """
 
 from feature_checks import FeatureRun  # type: ignore[import-not-found]
@@ -22,35 +23,47 @@ async def check(run: FeatureRun) -> None:
     tabs = run.page.get_by_role("navigation", name="Settings")
     if not await tabs.get_by_role("link", name="Brokers").count():
         run.problem("Settings has no Brokers tab")
-    if await run.page.get_by_role("heading", name="All connectors").count():
+    if await run.page.get_by_role("heading", name="Add a broker").count():
         run.problem("General settings still carries the broker connectors; they belong on Settings → Brokers")
 
     await run.open("/settings/brokers")
-    if not await run.page.get_by_role("heading", name="Brokers", exact=True).count():
-        run.problem("/settings/brokers has no Brokers heading")
+    for heading in ("Your brokers", "Add a broker"):
+        if not await run.page.get_by_role("heading", name=heading, exact=True).count():
+            run.problem(f"/settings/brokers has no '{heading}' heading")
     for connection in connections:
         label = connection.get("via") or connection.get("broker")
         if label and not await run.page.get_by_text(label, exact=False).count():
             run.problem(f"Settings → Brokers doesn't show the {label} connection")
+    if answer.get("demo") and await run.page.locator(".broker-list").get_by_role("button").count():
+        run.problem("The demo's made-up connections show buttons that can't work")
     connectors = answer.get("connectors") or []
     if len(connectors) < 5:
         run.problem(f"/api/brokers lists {len(connectors)} connectors; Miradhana has 5 (Kite quick connect, your own Kite app, Groww, Angel One, CAS)")
-    catalog = run.page.locator(".connector-list")
+    usable = run.page.locator("ul.connector-list:not(.off)")
+    folded = run.page.locator("details.connectors-off ul.connector-list.off")
     try:
-        await catalog.wait_for(timeout=10000)
-    except Exception:  # noqa: BLE001 - reported below as missing cards
+        await run.page.locator(".connector-list").first.wait_for(state="attached", timeout=10000)
+    except Exception:  # noqa: BLE001 - reported below as missing rows
         pass
     for connector in connectors:
-        card = catalog.locator("li", has_text=connector.get("label", ""))
-        if not await card.count():
-            run.problem(f"All connectors has no card for {connector.get('label')}")
+        label = connector.get("label", "")
+        where = usable if connector.get("on") else folded
+        row = where.locator("li", has_text=label)
+        if not await row.count():
+            place = "the connectors you can use" if connector.get("on") else "the folded 'off on this install' group"
+            run.problem(f"{label} isn't listed under {place}")
             continue
-        text = await card.first.inner_text()
-        expected = "Off on this install" if not connector.get("on") else None
-        if expected and expected not in text:
-            run.problem(f"{connector.get('label')} is off on this install but its card doesn't say so: {text!r}")
+        text = await row.first.text_content() or ""
+        if not connector.get("on") and "Off on this install" not in text:
+            run.problem(f"{label} is off on this install but its row doesn't say so: {text!r}")
         if connector.get("reads") and connector["reads"] not in text:
-            run.problem(f"{connector.get('label')}'s card doesn't say what it reads")
+            run.problem(f"{label}'s row doesn't say what it reads")
+        if connector.get("on") and not connector.get("connected") and not await row.first.locator("a.btn, button.btn").count():
+            run.problem(f"{label} is on but its row has no action")
+    if await folded.count():
+        hint = await run.page.locator("details.connectors-off").first.text_content() or ""
+        if "MIRADHANA_DATA_SOURCES" not in hint:
+            run.problem("The folded group doesn't say which setting switches its connectors on")
     await run.shot("settings")
 
     await run.open("/")
