@@ -32,12 +32,13 @@ export function AlertsCard() {
             </Link>
             <span className="small mute">{alert.detail}</span>
             <div className="alert-actions">
-              <button type="button" className="btn sm" onClick={() => undoable("Snoozed until tomorrow", () => dismissAlert(alert.id, 1))}>
-                Snooze a day
-              </button>
-              <button type="button" className="btn sm" onClick={() => undoable("Snoozed for a week", () => dismissAlert(alert.id, 7))}>
-                Snooze a week
-              </button>
+              <select className="btn sm" aria-label={`Snooze: ${alert.title}`} value="" onChange={(event) => undoable(event.target.value === "1" ? "Snoozed until tomorrow" : "Snoozed for a week", () => dismissAlert(alert.id, Number(event.target.value)))}>
+                <option value="" disabled>
+                  Snooze
+                </option>
+                <option value="1">For a day</option>
+                <option value="7">For a week</option>
+              </select>
               <button type="button" className="btn ghost sm" onClick={() => undoable("Alert dismissed", () => dismissAlert(alert.id, null))}>
                 Dismiss
               </button>

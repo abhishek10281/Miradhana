@@ -122,27 +122,27 @@ function FundGroup({ title, rows, empty, orders }: { title: string; rows: FundRo
                           {open ? "Hide NAV history" : "NAV history and returns"}
                         </button>
                       </td>
-                      <td className="num">{inrFull(fund.invested)}</td>
-                      <td className="num">{inrFull(fund.current)}</td>
-                      <td className="num">
+                      <td className="num" data-label="Put in">{inrFull(fund.invested)}</td>
+                      <td className="num" data-label="Value today">{inrFull(fund.current)}</td>
+                      <td className="num" data-label="Gain">
                         <span className={gain >= 0 ? "gain" : "loss"}>{signedInr(gain)}</span>
                         <div><span className={`delta ${gain >= 0 ? "gain" : "loss"}`}>{signedPct(gainPct)}</span></div>
                       </td>
-                      <td className="num">
+                      <td className="num" data-label="Share">
                         {share.toFixed(1)}%
                         <div className="sharebar" aria-hidden>
                           <i style={{ width: `${Math.min(100, share)}%`, background: CATEGORY_COLOR[fund.category] }} />
                         </div>
                       </td>
-                      <td className="num">
+                      <td className="num" data-label="NAV">
                         ₹{fund.lastNav.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
                         <div className="small mute" title={`${fund.units.toLocaleString("en-IN", { maximumFractionDigits: 3 })} units at an average of ₹${fund.avgNav.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`}>
                           avg ₹{fund.avgNav.toLocaleString("en-IN", { maximumFractionDigits: 2 })} ({signedPct(navMove, 1)})
                         </div>
                         <div className="small mute">{fund.units.toLocaleString("en-IN", { maximumFractionDigits: 3 })} units</div>
                       </td>
-                      <td className="num">{xirr == null ? <span className="mute">—</span> : signedPct(xirr * 100, 1)}</td>
-                      <td className="num">
+                      <td className="num" data-label="XIRR">{xirr == null ? <span className="mute">—</span> : signedPct(xirr * 100, 1)}</td>
+                      <td className="num" data-label="Monthly SIP ₹">
                         <input
                           type="number"
                           inputMode="numeric"
@@ -154,7 +154,7 @@ function FundGroup({ title, rows, empty, orders }: { title: string; rows: FundRo
                           onChange={(event) => setSip(fund.id, Number(event.target.value))}
                         />
                       </td>
-                      <td>
+                      <td data-label="Purpose">
                         <PurposeSelect id={fund.id} name={fund.name} />
                       </td>
                     </tr>
@@ -172,13 +172,13 @@ function FundGroup({ title, rows, empty, orders }: { title: string; rows: FundRo
             <tfoot>
               <tr className="tot">
                 <td>Total</td>
-                <td className="num">{inrFull(invested)}</td>
-                <td className="num">{inrFull(current)}</td>
-                <td className="num">
+                <td className="num" data-label="Put in">{inrFull(invested)}</td>
+                <td className="num" data-label="Value today">{inrFull(current)}</td>
+                <td className="num" data-label="Gain">
                   <span className={current - invested >= 0 ? "gain" : "loss"}>{signedInr(current - invested)}</span>
                 </td>
                 <td colSpan={3} />
-                <td className="num">{inrFull(sip)}/mo</td>
+                <td className="num" data-label="Monthly SIPs">{inrFull(sip)}/mo</td>
                 <td />
               </tr>
             </tfoot>
