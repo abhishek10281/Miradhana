@@ -60,27 +60,83 @@ export function figureText(figure: Pick<Figure, "value" | "unit">): string {
   return String(value);
 }
 
-// ---------------------------------------------------------------- suggested questions
+// ---------------------------------------------------------------- ready-made questions
+
+/** What a ready-made question is about: the tabs on an empty chat. */
+type SuggestionTopic = "Portfolio" | "Returns" | "SIPs" | "Spending" | "Stocks";
 
 /** A question that needs no model: one tool, and sentences with `[[figure id]]` where the values go. */
 export interface Suggestion {
   id: string;
   text: string;
+  topic: SuggestionTopic;
+  /** shown first, before a topic is picked */
+  popular?: boolean;
   /** the module that must be on, or null for any install */
   module: ModuleKey | null;
   tool: string;
+  /** the tool's arguments, when it needs any */
+  input?: Record<string, string>;
   sentences: string[];
 }
 
-/** Every suggested question. A sentence whose figure is missing is left out of the answer. */
+/** What the page needs to offer a ready-made question. */
+export type OfferedSuggestion = Pick<Suggestion, "id" | "text" | "topic"> & { popular: boolean };
+
+const portfolio = { topic: "Portfolio", module: null, tool: "get_portfolio" } as const;
+const returns = { topic: "Returns", module: "insights", tool: "get_returns" } as const;
+const sips = { topic: "SIPs", module: null, tool: "get_sips" } as const;
+const spending = { topic: "Spending", module: "budget", tool: "get_budget_month" } as const;
+const stocks = { topic: "Stocks", module: "stocks", tool: "get_stocks" } as const;
+
+/** What one kind of fund is worth, put in and has gained. */
+const kindSentences = (kind: string, words: string) => [`Your ${words} are worth [[${kind}_current]].`, `You put in [[${kind}_invested]], so the gain is [[${kind}_gain]].`];
+
+/** Every ready-made question. A sentence whose figure is missing is left out of the answer. */
 export const SUGGESTIONS: readonly Suggestion[] = [
-  { id: "worth", text: "What is my portfolio worth?", module: null, tool: "get_portfolio", sentences: ["Your portfolio is worth [[portfolio_current]].", "You put in [[portfolio_invested]], so the gain is [[portfolio_gain]] ([[portfolio_gain_percent]])."] },
-  { id: "net-worth", text: "What is my net worth?", module: null, tool: "get_net_worth", sentences: ["Your net worth is [[net_worth]].", "That is [[net_worth_portfolio]] in your portfolio and [[net_worth_owned]] in other things you own, minus [[net_worth_owed]] you owe."] },
-  { id: "sips", text: "Which SIPs am I running?", module: null, tool: "get_sips", sentences: ["You run [[sip_count]] SIPs, [[sip_total]] a month in all.", "SIPs with no instalment seen lately: [[sip_missed_count]]."] },
-  { id: "budget", text: "How much have I spent this month?", module: "budget", tool: "get_budget_month", sentences: ["You have spent [[budget_spent]] in [[budget_month]].", "Your salary for the month is [[budget_salary]].", "[[budget_left]] is left after spending and savings."] },
-  { id: "returns", text: "What return have I made?", module: "insights", tool: "get_returns", sentences: ["Since [[returns_since]], your holdings have gained [[returns_gain]].", "That is [[returns_xirr]] a year (XIRR)."] },
-  { id: "stocks", text: "How concentrated are my stocks?", module: "stocks", tool: "get_stocks", sentences: ["Your largest stock is [[stock_1_name]], [[stock_1_share]] of your stocks.", "The largest [[stocks_top_count]] make up [[stocks_top3_share]].", "Stocks are [[stocks_share_of_everything]] of your whole portfolio."] },
+  { ...portfolio, id: "worth", text: "What is my portfolio worth?", popular: true, sentences: ["Your portfolio is worth [[portfolio_current]].", "You put in [[portfolio_invested]], so the gain is [[portfolio_gain]] ([[portfolio_gain_percent]])."] },
+  { ...portfolio, id: "net-worth", text: "What is my net worth?", popular: true, tool: "get_net_worth", sentences: ["Your net worth is [[net_worth]].", "That is [[net_worth_portfolio]] in your portfolio and [[net_worth_owned]] in other things you own, minus [[net_worth_owed]] you owe."] },
+  { ...portfolio, id: "biggest-holding", text: "What is my biggest holding?", sentences: ["Your biggest holding is [[portfolio_holding_1_name]], worth [[portfolio_holding_1_current]].", "Next is [[portfolio_holding_2_name]], worth [[portfolio_holding_2_current]]."] },
+  { ...portfolio, id: "equity", text: "How much do I have in equity funds?", input: { category: "Equity" }, sentences: kindSentences("equity", "equity funds") },
+  { ...portfolio, id: "debt", text: "How much do I have in debt funds?", input: { category: "Debt" }, sentences: kindSentences("debt", "debt funds") },
+  { ...portfolio, id: "gold", text: "How much gold do I hold?", input: { category: "Gold" }, sentences: kindSentences("gold", "gold funds and ETFs") },
+  { ...portfolio, id: "loans", text: "How much do I owe on loans?", tool: "get_net_worth", sentences: ["You owe [[net_worth_owed]] on loans."] },
+  { ...returns, id: "returns", text: "What return have I made?", popular: true, sentences: ["Since [[returns_since]], your holdings have gained [[returns_gain]].", "That is [[returns_xirr]] a year (XIRR)."] },
+  { ...returns, id: "best-fund", text: "Which fund has done best?", popular: true, sentences: ["[[best_fund_by_return_name]] has done best, with a yearly return of [[best_fund_by_return_xirr]].", "It has gained [[best_fund_by_return_gain]] since tracking began."] },
+  { ...returns, id: "weakest-fund", text: "Which fund is the weakest?", sentences: ["[[weakest_fund_by_return_name]] is the weakest, with a yearly return of [[weakest_fund_by_return_xirr]].", "It has gained [[weakest_fund_by_return_gain]] since tracking began."] },
+  { ...returns, id: "largest-gain", text: "Which fund made me the most money?", sentences: ["[[best_fund_by_gain_name]] has gained the most in rupees: [[best_fund_by_gain_gain]]."] },
+  { ...sips, id: "sips", text: "Which SIPs am I running?", popular: true, sentences: ["You run [[sip_count]] SIPs, [[sip_total]] a month in all.", "The largest are [[sip_1_name]] at [[sip_1_amount]] and [[sip_2_name]] at [[sip_2_amount]].", "SIPs with no instalment seen lately: [[sip_missed_count]]."] },
+  { ...sips, id: "sip-total", text: "How much goes into SIPs each month?", sentences: ["[[sip_total]] goes into SIPs each month, across [[sip_count]] SIPs."] },
+  { ...sips, id: "biggest-sip", text: "What is my biggest SIP?", sentences: ["Your biggest SIP is [[sip_1_amount]] a month, in [[sip_1_name]]."] },
+  { ...sips, id: "missed-sips", text: "Have I missed a SIP?", module: "insights", sentences: ["SIPs with no recent instalment: [[sip_missed_count]], out of [[sip_count]] running."] },
+  { ...spending, id: "budget", text: "How much have I spent this month?", popular: true, sentences: ["You have spent [[budget_spent]] in [[budget_month]].", "Your salary for the month is [[budget_salary]].", "[[budget_left]] is left after spending and savings."] },
+  { ...spending, id: "budget-left", text: "What's left to spend this month?", sentences: ["[[budget_left]] is left in [[budget_month]], after [[budget_spent]] spent and [[budget_saved]] saved or invested."] },
+  { ...spending, id: "budget-top", text: "What did I spend the most on this month?", sentences: ["[[budget_top_1_name]] took the most in [[budget_month]]: [[budget_top_1_amount]].", "Next is [[budget_top_2_name]], at [[budget_top_2_amount]]."] },
+  { ...spending, id: "budget-last", text: "How much did I spend last month?", popular: true, input: { month: "last" }, sentences: ["You spent [[budget_spent_last_month]] in [[budget_month_last_month]].", "The largest part went on [[budget_top_1_name_last_month]]: [[budget_top_1_amount_last_month]]."] },
+  { ...spending, id: "saved-last", text: "How much did I save last month?", input: { month: "last" }, sentences: ["You saved or invested [[budget_saved_last_month]] in [[budget_month_last_month]]."] },
+  { ...stocks, id: "stocks", text: "How concentrated are my stocks?", popular: true, sentences: ["Your largest stock is [[stock_1_name]], [[stock_1_share]] of your stocks.", "The largest [[stocks_top_count]] make up [[stocks_top3_share]].", "Stocks are [[stocks_share_of_everything]] of your whole portfolio."] },
+  { ...stocks, id: "stocks-worth", text: "What are my stocks worth?", sentences: ["Your stocks are worth [[stocks_current]].", "You put in [[stocks_invested]], so the gain is [[stocks_gain]]."] },
+  { ...stocks, id: "best-stock", text: "Which stock has done best?", module: "insights", tool: "get_returns", sentences: ["[[best_stock_by_return_name]] has done best, with a yearly return of [[best_stock_by_return_xirr]].", "It has gained [[best_stock_by_return_gain]] since tracking began."] },
+  { ...stocks, id: "weakest-stock", text: "Which stock has done worst?", module: "insights", tool: "get_returns", sentences: ["[[weakest_stock_by_return_name]] is the weakest, with a yearly return of [[weakest_stock_by_return_xirr]].", "It has gained [[weakest_stock_by_return_gain]] since tracking began."] },
 ];
+
+/** Words in most questions, which say nothing about what is asked. */
+const COMMON_WORDS = new Set("how much many what whats which the and are was did does have has had for from into with this that you can should your mine".split(" "));
+
+/** The ready-made questions closest to what was typed, best first: every word that isn't a common one counts, by its start. */
+export function matchSuggestions<Offered extends Pick<Suggestion, "text" | "topic">>(offered: readonly Offered[], typed: string, limit = 5): Offered[] {
+  const words = (typed.toLowerCase().replace(/['’]/g, "").match(/[a-z]{3,}/g) ?? []).filter((word) => !COMMON_WORDS.has(word));
+  const score = (suggestion: Offered) => {
+    const own = `${suggestion.text} ${suggestion.topic}`.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+    return words.filter((word) => own.some((ownWord) => ownWord.startsWith(word) || (ownWord.length > 3 && word.startsWith(ownWord)))).length;
+  };
+  return offered
+    .map((suggestion) => ({ suggestion, fit: score(suggestion) }))
+    .filter(({ fit }) => fit > 0)
+    .sort((left, right) => right.fit - left.fit)
+    .slice(0, limit)
+    .map(({ suggestion }) => suggestion);
+}
 
 // ---------------------------------------------------------------- reading the request
 

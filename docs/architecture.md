@@ -708,6 +708,11 @@ sequenceDiagram
   L-->>P: status, sentences, figures used
 ```
 
+The 24 ready-made questions (`SUGGESTIONS` in `askAnswers.ts`) are each one tool,
+its arguments and sentences with places for figures. Without a model, the box
+on the page finds the one that fits what is typed (`matchSuggestions`), in the
+browser.
+
 The tools call the functions behind `/api/finance/*`, `/api/budget` and
 `/api/stocks/insights`, so answers match the pages, and they only read.
 `readAskSettings` refuses an Ollama address that is public and Ollama's cloud

@@ -1,6 +1,6 @@
 "use client";
 
-import type { AskTurn } from "./askAnswers";
+import type { AskTurn, OfferedSuggestion } from "./askAnswers";
 import type { AskEvent } from "./askLoop";
 
 /** What GET /api/ask says about this install. */
@@ -8,7 +8,7 @@ export interface AskInfo {
   engine: "builtin" | "local";
   model: string | null;
   problem: string | null;
-  suggestions: { id: string; text: string }[];
+  suggestions: OfferedSuggestion[];
 }
 
 /** Loads what Ask can do on this install; null when it can't be reached. */
