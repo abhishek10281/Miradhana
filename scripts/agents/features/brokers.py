@@ -117,7 +117,7 @@ async def check(run: FeatureRun) -> None:
                 run.problem(f"the made-up {label} connection shows buttons that can't work")
     await run.shot("settings")
 
-    await run.open("/")
+    await run.open("/?tab=holdings")
     if not await run.page.get_by_role("heading", name="By broker").count():
         run.problem("Overview has no By broker card")
     manage = run.page.get_by_role("link", name="Manage brokers")

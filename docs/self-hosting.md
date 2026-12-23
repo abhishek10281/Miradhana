@@ -200,7 +200,7 @@ overrides this, for private networks only).
    owners) and redeploy.
 2. Sign in. Open the account menu (your name, bottom of the side menu) →
    **Setup check**. Every line is green, "Optional" or shows its fix.
-3. Settings → People: invite others by Google email. Each person sees only
+3. Settings → Account → People: invite others by Google email. Each person sees only
    their own data, connects their own Kite and can hide modules from their menu.
 
 ## Every environment variable

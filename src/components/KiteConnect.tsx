@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { useToast } from "@/components/Toast";
-import { kiteConnected, kiteLoginHref, useMe } from "@/lib/me";
+import { kiteConnected, useMe } from "@/lib/me";
 import { usePortfolioStore } from "@/lib/portfolio";
 import { PageSkeleton } from "@/components/ui";
 
@@ -22,8 +21,19 @@ const KITE_MESSAGES: Record<string, { text: string; bad?: boolean }> = {
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-/** Kite sign-in. `compact` is the dashboard banner: one action, hidden once connected. */
-export function KiteConnect({ compact = false }: { compact?: boolean }) {
+/** How the last Kite sign-in went, on the page it returned to. Shown once, under the page title; nothing otherwise. */
+export function KiteSignInResult() {
+  const flash = KITE_MESSAGES[useSearchParams().get("kite") ?? ""];
+  if (!flash) return null;
+  return (
+    <p className={`notice ${flash.bad ? "bad" : "ok"} kite-flash`} role="status">
+      {flash.text}
+    </p>
+  );
+}
+
+/** The Kite widget on Settings → Brokers: sign in, sync and manage the connection. */
+export function KiteConnect() {
   const { me, load } = useMe();
   const params = useSearchParams();
   const flash = KITE_MESSAGES[params.get("kite") ?? ""];
@@ -40,57 +50,15 @@ export function KiteConnect({ compact = false }: { compact?: boolean }) {
     if (params.get("kite") === "connected") usePortfolioStore.getState().load();
   }, [params]);
 
-  if (!me) return compact ? null : <PageSkeleton />;
+  if (!me) return <PageSkeleton />;
   const kite = me.kite;
   const kiteMcp = me.kiteMcp;
   const connected = kiteConnected(me);
   const setupMissing = !me.setup.database || !me.setup.encryption;
   const here = typeof window !== "undefined" ? window.location.pathname : "/settings";
-  const loginHref = kiteLoginHref(me, here);
   const quickHref = `/api/kite-mcp/login?next=${encodeURIComponent(here)}`;
   const appHref = `/api/kite/login?next=${encodeURIComponent(here)}`;
   const everUsed = kite.hasKeys || kiteMcp.used;
-  const zerodhaId = kite.kiteUserId ?? kiteMcp.kiteUserId;
-
-  if (compact && connected && !flash) return null;
-  if (compact && connected && flash) {
-    return (
-      <p className={`notice ${flash.bad ? "bad" : "ok"} kite-flash`} role="status">
-        {flash.text}
-      </p>
-    );
-  }
-
-  // Dashboard: a slim banner with one clear action; everything else lives in Settings.
-  if (compact) {
-    const tone = setupMissing || !everUsed ? "" : "warn";
-    const text = setupMissing
-      ? me.owner
-        ? "Kite isn't set up on the server yet."
-        : "Kite isn't available yet. Ask the owner to finish setting up Miradhana."
-      : !everUsed
-        ? "Connect your Zerodha account to see live funds and stocks. One click, no API keys."
-        : `Your Kite session has ended (Kite resets every day at 6 AM).${zerodhaId ? ` Log in as ${zerodhaId} for today's numbers.` : ""}`;
-    return (
-      <section className={`kite-strip ${tone}`} aria-label="Kite">
-        <i aria-hidden />
-        <div className="kite-strip-text">
-          {flash && <b className={flash.bad ? "bad" : "ok"}>{flash.text} </b>}
-          <span>{text}</span>
-        </div>
-        <div className="kite-strip-actions">
-          {!setupMissing && (
-            <a className="btn primary" href={loginHref}>
-              {everUsed ? "Log in with Kite" : "Connect Kite"}
-            </a>
-          )}
-          <Link className="btn ghost" href="/settings/brokers#kite">
-            Kite settings
-          </Link>
-        </div>
-      </section>
-    );
-  }
 
   const refetch = async () => {
     await usePortfolioStore.getState().load();

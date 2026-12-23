@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { PageTabs } from "@/components/PageTabs";
 import { useFunds, useSettings } from "@/lib/store";
 import { usePortfolio } from "@/lib/portfolio";
 import { inr, inrFull, signedInr, todayISO } from "@/lib/format";
@@ -79,9 +81,9 @@ export function TaxYear() {
   // "Your figures" starts open while there's no salary yet, then stays as the person leaves it (typing a salary mustn't close it).
   const [figuresOpen, setFiguresOpen] = useState(() => inputs.grossSalary === 0);
 
-  return (
+  const estimateTab = (
     <>
-      <section className="panel section" aria-labelledby="tax-year-h" style={{ marginTop: 0 }}>
+      <section className="panel" aria-labelledby="tax-year-h">
         <div className="panel-head">
           <h2 id="tax-year-h">Tax for FY {fy}</h2>
           <div className="seg" role="group" aria-label="Regime">
@@ -101,10 +103,10 @@ export function TaxYear() {
         </p>
         {!rulesForThisYear && <p className="small warn">These are FY {TAX_RULES.fy} rates; FY {fy}&apos;s may differ.</p>}
         {inputs.grossSalary === 0 && (
-          <p className="small warn-box">Add your salary slips below, or your gross salary under &quot;Your figures&quot; (Form 16 Part B, or the salary in your AIS), for a real estimate; until then only your gains and other income are counted.</p>
+          <p className="small warn-box">Add your <Link href="/tax?tab=slips">salary slips</Link>, or your gross salary under &quot;Your figures&quot; (Form 16 Part B, or the salary in your AIS), for a real estimate; until then only your gains and other income are counted.</p>
         )}
         <div className="figs" style={{ marginTop: 12 }}>
-          <Stat lead label={`Tax for the year (${regimeShown} regime)`} value={inrFull(estimate.chosen.total)} sub={`on ${inr(estimate.chosen.totalIncome)} total income`} />
+          <Stat label={`Tax for the year (${regimeShown} regime)`} value={inrFull(estimate.chosen.total)} sub={`on ${inr(estimate.chosen.totalIncome)} total income`} />
           <Stat label="Paid so far" value={inrFull(estimate.paid)} sub={`TDS ${inr(inputs.tdsPaid)} · advance ${inr(inputs.advanceTaxPaid)}`} />
           <Stat label={estimate.balance >= 0 ? "Still to pay" : "Refund due"} value={<span className={estimate.balance > 0 ? "warn" : "good"}>{inrFull(Math.abs(estimate.balance))}</span>} sub={estimate.balance > 0 ? "advance or self-assessment tax" : "when you file"} />
           <Stat
@@ -146,12 +148,15 @@ export function TaxYear() {
         </details>
       </section>
 
-      <SalarySlipsCard financialYear={fy} slips={settings.slips} year={salary} thisMonth={today.slice(0, 7)} balance={estimate.balance} onChange={(slips) => setTaxYear(fy, { slips })} />
-
-      <div className="split section">
-        <CapitalGainsCard taxGains={taxGains} bookedElsewhere={bookedElsewhere} fy={fy} />
+      <div className="section">
         <AdvanceTaxCard estimate={estimate} />
       </div>
+    </>
+  );
+
+  const gainsTab = (
+    <>
+      <CapitalGainsCard taxGains={taxGains} bookedElsewhere={bookedElsewhere} fy={fy} />
 
       <section className="panel section" aria-labelledby="unrealised-h">
         <div className="panel-head">
@@ -168,5 +173,16 @@ export function TaxYear() {
         )}
       </section>
     </>
+  );
+
+  return (
+    <PageTabs
+      label="Tax"
+      tabs={[
+        { key: "estimate", label: "Estimate", content: estimateTab },
+        { key: "slips", label: "Salary slips", content: <SalarySlipsCard financialYear={fy} slips={settings.slips} year={salary} thisMonth={today.slice(0, 7)} balance={estimate.balance} onChange={(slips) => setTaxYear(fy, { slips })} /> },
+        { key: "gains", label: "Gains", content: gainsTab },
+      ]}
+    />
   );
 }

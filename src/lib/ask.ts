@@ -22,15 +22,16 @@ export interface AskTarget {
 const QUESTIONS: readonly { module: ModuleKey | null; label: string; href: string; keywords: string }[] = [
   { module: "plan", label: "What SIP do I need?", href: "/plan", keywords: "goal target monthly crore reach plan" },
   { module: "stocks", label: "How are my stocks doing today?", href: "/stocks#today-h", keywords: "movers up down change price" },
-  { module: "insights", label: "Did I miss a SIP?", href: "/insights#sipc-h", keywords: "missed skipped instalment check" },
+  { module: "insights", label: "Did I miss a SIP?", href: "/insights?tab=sips#sipc-h", keywords: "missed skipped instalment check" },
   { module: "tax", label: "How much tax do I owe?", href: "/tax", keywords: "income regime advance refund" },
   { module: "budget", label: "What's left to spend this month?", href: "/budget", keywords: "salary bills spending money" },
   { module: "insights", label: "What are my returns?", href: "/insights#ret-h", keywords: "xirr profit gain performance" },
   { module: "insights", label: "Should I rebalance?", href: "/insights#reb-h", keywords: "equity debt gold allocation target" },
   { module: "insights", label: "When can I stop working?", href: "/insights#fire-h", keywords: "fire retire financial independence" },
-  { module: "insights", label: "What happens if I sell a fund?", href: "/insights#sell-h", keywords: "exit load lock-in elss redeem tax" },
-  { module: null, label: "Connect a broker", href: "/settings/brokers", keywords: "zerodha kite groww indmoney angel one cas import settings" },
-  { module: null, label: "Settings", href: "/settings", keywords: "modules data sources alerts account export" },
+  { module: "insights", label: "What happens if I sell a fund?", href: "/insights?tab=sell#sell-h", keywords: "exit load lock-in elss redeem tax" },
+  { module: null, label: "Connect a broker", href: "/settings/brokers", keywords: "zerodha kite groww angel one cas import settings" },
+  { module: null, label: "Settings", href: "/settings", keywords: "modules data sources alerts" },
+  { module: null, label: "Download or delete my data", href: "/settings/account", keywords: "account export people invite activity" },
 ];
 
 /** A holding as the ask box needs it. */
@@ -50,7 +51,7 @@ export function askTargets(modules: readonly ModuleDefinition[], funds: readonly
     keywords: question.keywords,
   }));
   const pages = modules.map((definition) => ({ key: `page:${definition.key}`, label: definition.label, hint: "Page", href: definition.href, keywords: definition.description }));
-  const fundTargets = shown.has("overview") ? funds.map((fund) => ({ key: `fund:${fund.id}`, label: fund.name, hint: "Fund", href: "/#funds-h", keywords: "mutual fund" })) : [];
+  const fundTargets = shown.has("overview") ? funds.map((fund) => ({ key: `fund:${fund.id}`, label: fund.name, hint: "Fund", href: "/?tab=holdings#funds-h", keywords: "mutual fund" })) : [];
   const stockTargets = shown.has("stocks") ? stocks.map((stock) => ({ key: `stock:${stock.id}`, label: stock.name, hint: "Stock", href: "/stocks#stock-holdings", keywords: "stock share" })) : [];
   return [...questions, ...pages, ...fundTargets, ...stockTargets];
 }

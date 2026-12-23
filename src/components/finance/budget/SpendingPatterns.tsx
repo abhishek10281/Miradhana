@@ -90,7 +90,7 @@ export function SpendingPatterns({ patterns, month }: { patterns: Patterns; mont
                       {merchant.merchant}
                     </span>
                     <span className="track">
-                      <i style={{ width: `${(merchant.amount / topMerchant) * 100}%`, background: "var(--accent)" }} />
+                      <i style={{ width: `${(merchant.amount / topMerchant) * 100}%`, background: "var(--c-2)" }} />
                     </span>
                     <span className="v">
                       {inr(merchant.amount)}

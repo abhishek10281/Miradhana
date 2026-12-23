@@ -21,8 +21,10 @@ export function concentration(stocks: StockHolding[], fundsValue: number) {
   const top3 = rows.slice(0, 3).reduce((sum, row) => sum + row.share, 0);
   const ofEverything = total + fundsValue > 0 ? (total / (total + fundsValue)) * 100 : 0;
   const warnings: StockWarning[] = [];
-  for (const oversized of rows.filter((row) => row.share > STOCK_LIMITS.single)) {
-    warnings.push({ level: "warn", text: `${oversized.symbol} is ${oversized.share.toFixed(0)}% of your stocks (over ${STOCK_LIMITS.single}%). A bad quarter there moves the whole portfolio.` });
+  const oversized = rows.filter((row) => row.share > STOCK_LIMITS.single).map((row) => `${row.symbol} (${row.share.toFixed(0)}%)`);
+  if (oversized.length) {
+    const names = oversized.length > 1 ? `${oversized.slice(0, -1).join(", ")} and ${oversized[oversized.length - 1]} are each` : `${oversized[0]} is`;
+    warnings.push({ level: "warn", text: `${names} over ${STOCK_LIMITS.single}% of your stocks. One bad quarter there moves the whole portfolio.` });
   }
   if (rows.length > 3 && top3 > STOCK_LIMITS.top3) warnings.push({ level: "warn", text: `Your top 3 stocks are ${top3.toFixed(0)}% of the stock portfolio (over ${STOCK_LIMITS.top3}%).` });
   if (ofEverything > STOCK_LIMITS.ofEverything) warnings.push({ level: "info", text: `Direct stocks are ${ofEverything.toFixed(0)}% of everything in Kite (over ${STOCK_LIMITS.ofEverything}%).` });

@@ -118,10 +118,10 @@ export interface SuggestionInputs {
 export function suggestedAction(inputs: SuggestionInputs): SuggestedAction {
   if (inputs.kiteExpired) return { id: "kite-login", text: "Log in to Kite: today's session has ended, so the numbers below are from the last snapshot.", href: inputs.kiteLoginHref ?? "/settings" };
   const missed = [...inputs.missedSips].sort((left, right) => right.gap - left.gap)[0];
-  if (missed) return { id: "missed-sip", text: `Check ${splitName(missed.fund).short}'s SIP: no instalment in ${missed.gap} days.`, href: "/insights" };
+  if (missed) return { id: "missed-sip", text: `Check ${splitName(missed.fund).short}'s SIP: no instalment in ${missed.gap} days.`, href: "/insights?tab=sips#sipc-h" };
   const bill = inputs.bills.find((due) => due.overdue) ?? inputs.bills.find((due) => due.dueToday);
   if (bill) return { id: "bill", text: bill.overdue ? `Pay ${bill.name} (${inrFull(bill.amount)}): it's overdue.` : `Pay ${bill.name} today (${inrFull(bill.amount)}).`, href: "/budget" };
-  if (inputs.sipDebits.amount > 0) return { id: "sip-debit", text: `Keep ${inrFull(inputs.sipDebits.amount)} in the bank: ${inputs.sipDebits.names.join(", ")} ${inputs.sipDebits.names.length === 1 ? "debits" : "debit"} today.`, href: "/insights" };
+  if (inputs.sipDebits.amount > 0) return { id: "sip-debit", text: `Keep ${inrFull(inputs.sipDebits.amount)} in the bank: ${inputs.sipDebits.names.join(", ")} ${inputs.sipDebits.names.length === 1 ? "debits" : "debit"} today.`, href: "/insights?tab=sips#sipcal-h" };
   return { id: "all-clear", text: "Nothing needs you today.", href: null };
 }
 

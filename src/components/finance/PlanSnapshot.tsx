@@ -32,7 +32,7 @@ export function PlanSnapshot({ invested, value, sipTotal, sources }: { invested:
         <DataScope covers="funds" showLeftOut />
       </p>
       <div className="figs">
-        <Stat lead label="Put in so far" value={inrFull(invested)} sub="principal; projections start here" />
+        <Stat label="Put in so far" value={inrFull(invested)} sub="projections start here" />
         <Stat label="Worth today" value={inrFull(value)} sub="market value" />
         <Stat
           label="Unrealised gain"

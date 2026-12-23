@@ -38,7 +38,7 @@ Every feature is a module. All are on by default; `MIRADHANA_MODULES` picks a su
 | History (`history`) `/history` | SIPs by financial year with missed instalments, money in and out, SIP changes over time, redemptions and switches | Snapshots (saved automatically) and fund orders or a tradebook import |
 | Ask (`ask`) `/ask` | Questions about your own money, answered from your own data with the figures behind each answer | Nothing for the suggested questions; a model in [Ollama](https://ollama.com) to type your own |
 
-Settings (`/settings`, with Brokers at `/settings/brokers`) and the setup check (`/setup`) are always there.
+Settings (`/settings`, with Brokers at `/settings/brokers` and Account at `/settings/account`) and the setup check (`/setup`) are always there.
 
 ### Data sources
 
@@ -79,7 +79,7 @@ Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead 
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | use Supabase Postgres instead of the built-in database. Server-only |
 | `AUTH_SECRET` | session secret: `openssl rand -base64 33` |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | a Google OAuth client (Web application), redirect URI `https://<your-domain>/api/auth/callback/google` |
-| `MIRADHANA_OWNER_EMAILS` | owner accounts, comma-separated; owners invite others in Settings → People (invites need Supabase) |
+| `MIRADHANA_OWNER_EMAILS` | owner accounts, comma-separated; owners invite others in Settings → Account → People (invites need Supabase) |
 | `MIRADHANA_ENCRYPTION_KEY` | 32 random bytes, base64, for Kite secrets and tokens |
 | `MIRADHANA_ALLOW_OPEN` | `true` to allow Supabase without sign-in (private networks only) |
 | `KITE_MCP_URL` | a self-hosted Kite MCP server instead of `https://mcp.kite.trade` |
@@ -136,7 +136,7 @@ A Vercel deployment with no database also works as a public demo: set `MIRADHANA
 | `0002_kite_mcp.sql` | quick-connect OAuth client and tokens |
 | `0003_mf_orders.sql` | fund orders, for SIP history by financial year |
 | `0004_budget.sql` | monthly budget: recurring items and amounts, one-month extras, month salary and opening balance, statement lines, category rules |
-| `0005_platform.sql` | `schema_migrations`, `audit_log` (Settings → Activity), `error_reports` (shown in `/setup`) |
+| `0005_platform.sql` | `schema_migrations`, `audit_log` (Settings → Account → Activity), `error_reports` (shown in `/setup`) |
 | `0006_stock_trades.sql` | trades from an equity tradebook import |
 | `0007_kite_sync_tokens.sql` | the hashed Kite sync token for `POST /api/portfolio/ingest` |
 | `0008_budget_setup.sql` | fixed monthly salary from a month onward, groups of fixed costs |

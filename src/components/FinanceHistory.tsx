@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { splitName } from "@/lib/fundInsights";
+import { PageTabs } from "@/components/PageTabs";
 import { SipHistory } from "@/components/finance/SipHistory";
 import { WithdrawalHistory } from "@/components/finance/WithdrawalHistory";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -84,11 +86,35 @@ export function FinanceHistory() {
   const thisMonth = monthly.find((month) => month.key === monthKey(new Date().toISOString()))?.amount ?? 0;
   const changes = (history.investments ?? []).filter((investment) => investment.type !== "opening").slice(0, 25);
 
-  return (
-    <div style={{ display: "grid", gap: 16 }}>
+  const sipsTab = (
+    <div className="grid">
+      <SipHistory />
+      <div className="panel">
+        <h2>SIP changes</h2>
+        {(history.sipEvents ?? []).length === 0 ? (
+          <p className="mute">No changes yet. Starts, pauses and amount changes will be listed here.</p>
+        ) : (
+          <ul className="timeline-list">
+            {(history.sipEvents ?? []).slice(0, 20).map((sipEv) => (
+              <li key={`${sipEv.at}-${sipEv.fund_id}-${sipEv.event}`}>
+                <span className="small mute nowrap">{fmtDate(sipEv.at)}</span>
+                <span>
+                  <b>{sipEv.fund ?? sipEv.fund_id}</b>
+                  <span className="small mute"> · {(EVENT[sipEv.event] ?? (() => sipEv.event))(sipEv)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+
+  const moneyTab = (
+    <div className="grid">
       <div className="figs">
         <Stat label="Snapshots" value={snaps.length} sub={first ? `since ${fmtDate(first.time)}` : "none yet"} />
-        <Stat lead label="Put in since first snapshot" value={latest && first ? inr(latest.invested - first.invested) : "—"} sub={latest ? `${inr(latest.invested)} in total` : undefined} />
+        <Stat label="Put in since first snapshot" value={latest && first ? inr(latest.invested - first.invested) : "—"} sub={latest ? `${inr(latest.invested)} in total` : undefined} />
         <Stat label="Put in this month" value={inr(thisMonth)} sub="funds and stocks" />
         <Stat
           label="Settings"
@@ -96,8 +122,6 @@ export function FinanceHistory() {
           sub="every edit is kept in history"
         />
       </div>
-
-      <SipHistory />
 
       <div className="panel">
         <h2>Invested and value over time</h2>
@@ -119,43 +143,23 @@ export function FinanceHistory() {
         )}
       </div>
 
-      <div className="split">
-        <div className="panel">
-          <h2>Put in by month</h2>
-          {monthly.length === 0 ? (
-            <p className="mute">Shows up once a sync finds new money in a fund or stock.</p>
-          ) : (
-            <div style={{ width: "100%", height: 220 }}>
-              <ResponsiveContainer>
-                <BarChart data={monthly} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
-                  <CartesianGrid stroke="var(--hairline)" vertical={false} />
-                  <XAxis dataKey="label" stroke="var(--mute)" tickLine={false} fontSize={12} />
-                  <YAxis tickFormatter={(value) => inr(value, 0)} stroke="var(--mute)" tickLine={false} axisLine={false} fontSize={12} width={60} />
-                  <Tooltip formatter={(value: number) => [inrFull(value), "Net put in"]} contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: "var(--radius-sm)" }} />
-                  <Bar dataKey="amount" fill="var(--d-b)" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-        <div className="panel">
-          <h2>SIP changes</h2>
-          {(history.sipEvents ?? []).length === 0 ? (
-            <p className="mute">No changes yet. Starts, pauses and amount changes will be listed here.</p>
-          ) : (
-            <ul className="timeline-list">
-              {(history.sipEvents ?? []).slice(0, 20).map((sipEv) => (
-                <li key={`${sipEv.at}-${sipEv.fund_id}-${sipEv.event}`}>
-                  <span className="small mute nowrap">{fmtDate(sipEv.at)}</span>
-                  <span>
-                    <b>{sipEv.fund ?? sipEv.fund_id}</b>
-                    <span className="small mute"> · {(EVENT[sipEv.event] ?? (() => sipEv.event))(sipEv)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <div className="panel">
+        <h2>Put in by month</h2>
+        {monthly.length === 0 ? (
+          <p className="mute">Shows up once a sync finds new money in a fund or stock.</p>
+        ) : (
+          <div style={{ width: "100%", height: 220 }}>
+            <ResponsiveContainer>
+              <BarChart data={monthly} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+                <CartesianGrid stroke="var(--hairline)" vertical={false} />
+                <XAxis dataKey="label" stroke="var(--mute)" tickLine={false} fontSize={12} />
+                <YAxis tickFormatter={(value) => inr(value, 0)} stroke="var(--mute)" tickLine={false} axisLine={false} fontSize={12} width={60} />
+                <Tooltip formatter={(value: number) => [inrFull(value), "Net put in"]} contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: "var(--radius-sm)" }} />
+                <Bar dataKey="amount" fill="var(--d-b)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </div>
 
       <WithdrawalHistory />
@@ -166,7 +170,7 @@ export function FinanceHistory() {
           <p className="mute">Each sync compares every fund and stock with the last one. New money, withdrawals and exits will show here.</p>
         ) : (
           <div className="scroll">
-            <table>
+            <table className="log-table">
               <thead>
                 <tr>
                   <th>Date</th>
@@ -180,7 +184,7 @@ export function FinanceHistory() {
                   <tr key={`${change.at}-${change.kind}-${change.instrument_id}-${change.broker ?? ""}`}>
                     <td className="nowrap">{fmtDate(change.at)}</td>
                     <td>
-                      {change.name} <span className="small mute">· {change.kind === "mf" ? "Fund" : "Stock"}</span>
+                      {change.kind === "mf" ? splitName(change.name).short : change.name} <span className="small mute">· {change.kind === "mf" ? "Fund" : "Stock"}</span>
                       {isBrokerId(change.broker) && (
                         <>
                           {" "}
@@ -201,5 +205,15 @@ export function FinanceHistory() {
         )}
       </div>
     </div>
+  );
+
+  return (
+    <PageTabs
+      label="History"
+      tabs={[
+        { key: "sips", label: "SIPs", content: sipsTab },
+        { key: "money", label: "Money in and out", content: moneyTab },
+      ]}
+    />
   );
 }

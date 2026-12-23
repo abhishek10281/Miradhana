@@ -22,7 +22,7 @@ export function RecordedTransactions({ transactions, plans, limit, onDelete }: {
   if (!transactions.length) return <p className="small mute">Nothing recorded yet.</p>;
   return (
     <div className="scroll">
-      <table className="wide">
+      <table className="log-table wide">
         <thead>
           <tr>
             <th>Date</th>
@@ -39,17 +39,17 @@ export function RecordedTransactions({ transactions, plans, limit, onDelete }: {
           {shown.map((transaction) => (
             <tr key={`${transaction.order_id}|${transaction.kind}`}>
               <td className="nowrap">{fmtDate(parseISO(transaction.traded_on))}</td>
-              <td style={{ minWidth: 170 }}>{splitName(transaction.fund).short}</td>
+              <td>{splitName(transaction.fund).short}</td>
               <td className="small nowrap">
                 {KIND_LABEL[transaction.kind]}
                 <span className="mute">{planLabel(transaction.plan_id)}</span>
               </td>
               <td className="num">{inrFull(transaction.amount)}</td>
-              <td className="num">{transaction.units == null ? "—" : units(transaction.units)}</td>
-              <td className="num">{transaction.nav == null ? "—" : transaction.nav.toFixed(2)}</td>
-              <td className="small mute">{SOURCE_LABEL[transaction.source]}</td>
+              <td className="num" data-hide-sm>{transaction.units == null ? "—" : units(transaction.units)}</td>
+              <td className="num" data-hide-sm>{transaction.nav == null ? "—" : transaction.nav.toFixed(2)}</td>
+              <td className="small mute" data-hide-sm>{SOURCE_LABEL[transaction.source]}</td>
               {onDelete && (
-                <td>
+                <td className="log-action">
                   {transaction.source !== "coin" && (
                     <button type="button" className="btn ghost sm" onClick={() => onDelete(transaction)} aria-label={`Remove ${KIND_LABEL[transaction.kind]} on ${transaction.traded_on}`}>
                       Remove

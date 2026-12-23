@@ -28,11 +28,11 @@ See [api.md](api.md).
 
 ### ✅ Finance as separate modules: Overview, Plan, Insights, Budget, Tax, History
 
-- **Overview** (`/`) opens first: the four portfolio cards (put in, worth today, gain, monthly SIPs),
-  net worth, every mutual fund (sortable, SIP and purpose editable, split by purpose, a detail row with NAV history)
-  and stocks in one line.
-- **Plan** (`/plan`): the SIP planner below. **Insights** (`/insights`): returns, rebalancing, FI year, SIP checks, SIP calendar,
-  before you sell, SWP and STP plans. **Tax** (`/tax`): this year's income tax estimate (below). **Budget** (`/budget`): the budget and earlier imported totals. **History** (`/history`): snapshots and SIPs by year.
+- **Overview** (`/`) opens first, in three tabs. **Summary**: money put in, worth today, gain, monthly SIPs, then
+  today, alerts, the month's budget and the weekly review. **Net worth**: assets and loans. **Holdings**: by broker,
+  every mutual fund (sortable, SIP and purpose editable, split by purpose, a detail row with NAV history) and stocks in one line.
+- **Plan** (`/plan`): the SIP planner below. **Insights** (`/insights`), in four tabs: Returns (with rebalancing and the FI year),
+  SIPs (checks and calendar), Before you sell, and Withdrawals (SWP and STP plans). **Tax** (`/tax`), in three tabs: Estimate (below), Salary slips and Gains. **Budget** (`/budget`): the budget and earlier imported totals. **History** (`/history`), in two tabs: SIPs by year, and Money in and out.
 - Each is a module in `src/lib/modules.ts`: the install can switch it off (`MIRADHANA_MODULES`) and each person can hide it from their menu.
 - Each card says what it counts: Overview's totals are funds + stocks; Plan, Rebalancing and Financial
   independence count mutual funds only (a **Mutual funds** label, and Plan says how much in stocks isn't counted);
@@ -179,8 +179,9 @@ Budget, plus a "This month" card on Overview
 ("₹x left, y% of salary spent"). One month at a time, starting from your setup
 (salary and fixed costs) and mostly filled in from statements. API: `/api/budget/*`.
 
-- **Your setup, at the top of the tab** (what you plan; "Bills this month"
-  further down shows what got paid):
+- Three tabs: **This month**, **Transactions** and **Setup**.
+- **Your setup, on the Setup tab** (what you plan; "Bills this month"
+  on the first tab shows what got paid):
   - **Salary set once**: one monthly amount (with the day it's usually
     credited) that holds for every month until you change it. A hike from a
     later month keeps earlier months as they were. "Left this month" always
@@ -240,7 +241,7 @@ Budget, plus a "This month" card on Overview
 
 ### ✅ Alerts: a fund down, drift past the band, a missed SIP, an overdue bill
 
-An **Alerts** card at the top of Overview and a count on the Overview link in the
+An **Alerts** card on Overview → Summary and a count on the Overview link in the
 menu (side menu and phone tab bar). Worked out in the browser from data Miradhana
 already loads (the portfolio, `/api/finance/history`, `/api/budget`); logic in
 `src/lib/alerts.ts`, tested in `scripts/test-alerts.ts`.
@@ -329,6 +330,9 @@ Planned in detail in [roadmap.md](roadmap.md); decisions
 
 ## Stocks
 
+Three tabs: **Holdings** (key figures, today's movers, every holding), **Mix** (concentration, sectors, gain by
+holding) and **Trades and tax** (everything from your tradebook).
+
 API: `GET /api/stocks/insights`, `/api/stocks/trades`, `POST /api/stocks/trades/import`, `GET /api/stocks/tax?fy=`.
 
 ### ✅ Concentration: how much of your stocks sits in each holding
@@ -398,13 +402,13 @@ planned Ask page. What you type stays in the browser. Design record:
 
 ### ✅ Two themes: white by day, pitch black by night
 
-Violet and cyan accents, rounded cards, and small trend lines of worth and
+Gold and blue accents, rounded cards, and small trend lines of worth and
 gain on Overview and Stocks. Green and red are used for profit and loss alone,
 and a test keeps it that way. See [DESIGN.md](../DESIGN.md).
 
 ### ✅ Morning card: today's numbers and one thing to do
 
-A **Today** card at the top of Overview (logic in `src/lib/overview.ts`, tested in
+A **Today** card on Overview, under the money put in (logic in `src/lib/overview.ts`, tested in
 `scripts/test-overview.ts`; data Miradhana already loads):
 
 - **Change in gain** since the latest snapshot from an earlier day (worth minus
@@ -416,11 +420,11 @@ A **Today** card at the top of Overview (logic in `src/lib/overview.ts`, tested 
 - **One suggested action**, the first that applies: log in to Kite (session
   ended), a missed SIP, an overdue bill or one due today, money to keep in the
   bank for today's SIPs;
-  otherwise "Nothing needs you today".
+  otherwise "Nothing needs you today". Left out when an alert on the same tab already says it.
 
 ### ✅ Weekly review: Monday to Sunday, earlier weeks selectable
 
-At the bottom of Overview, opening on last week (this week so far and the six
+Folded at the bottom of Overview → Summary, opening on last week (this week so far and the six
 weeks before are in the picker):
 
 - **Money put in** (and taken out) that week, from the money-in log.
@@ -595,7 +599,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 ### ✅ Audit log: sign-ins, Kite, invites, exports and deletions
 
-- Settings → Activity. Owners see everyone's (or only their own); others see their own. Migration `0005`.
+- Settings → Account → Activity. Owners see everyone's (or only their own); others see their own. Migration `0005`.
 - Details are small labels only, never tokens; deleted accounts appear as "deleted account".
 
 ### ✅ Error reporting: browser and server errors for owners
