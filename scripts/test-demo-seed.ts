@@ -1,12 +1,14 @@
 /*
  * Tests for the built-in database pieces: the demo seed (src/lib/demoSeed.ts)
- * loads cleanly on top of every migration, and the PostgREST stand-in
- * (src/lib/postgrest.ts) answers the queries supabase-js sends.
+ * loads cleanly on top of every migration, the PostgREST stand-in
+ * (src/lib/postgrest.ts) answers the queries supabase-js sends, and the
+ * demo's stocks and funds can be dropped without touching real rows.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { demoSeedSql } from "../src/lib/demoSeed";
+import { createClient } from "@supabase/supabase-js";
+import { demoSeedSql, dropDemoHoldings } from "../src/lib/demoSeed";
 import { handleRest, readSchema, whereClause, type SqlRunner } from "../src/lib/postgrest";
 
 let pass = 0;
@@ -71,6 +73,23 @@ async function main() {
     refused = true;
   }
   ok(refused, "identifiers other than plain names are refused");
+
+  // --- the first real save drops the demo's stocks and funds, and only those
+  await database.query("select ingest_snapshot($1, $2::jsonb)", [user, JSON.stringify({ taken_at: "2027-03-18T10:00:00+05:30", source: "kite", funds: [{ id: "INF999REAL01", name: "REAL FUND", category: "Equity", units: 10, invested: 1000, current: 1100, broker: "zerodha" }], stocks: [] })]);
+  await database.query("insert into sips (user_id, fund_id, fund, amount) values ($1, 'INF999REAL01', 'REAL FUND', 1000)", [user]);
+  await database.query("insert into stock_trades (user_id, trade_key, symbol, transaction_type, quantity, price, traded_on) values ($1, 'NSE:2027-03-01:99990001', 'INFY', 'BUY', 1, 1500, '2027-03-01')", [user]);
+  await database.query("insert into mf_orders (user_id, order_key, source, fund_id, transaction_type, traded_on) values ($1, 'real-order-1', 'kite', 'INF999REAL01', 'BUY', '2027-03-01')", [user]);
+  const budgetLines = await count("select count(*) from budget_transactions where user_id = $1");
+  const settingsRows = await count("select count(*) from app_state where user_id = $1");
+  const local = createClient("http://embedded.test", "test", { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: async (input, init) => handleRest(runner, schema, new Request(input, init)) } });
+  ok(await dropDemoHoldings(local, user), "dropDemoHoldings: finds the demo and drops it");
+  ok((await count("select count(*) from snapshots where user_id = $1")) === 1 && (await count("select count(*) from snapshots where user_id = $1 and source = 'demo'")) === 0, "dropDemoHoldings: every demo snapshot goes; the real one stays");
+  ok((await count("select count(*) from holding_snapshots h join snapshots s on s.id = h.snapshot_id where s.user_id = $1 and h.instrument_id like 'INF000DEMO%'")) === 0 && (await count("select count(*) from investments where user_id = $1 and instrument_id like 'INF000DEMO%'")) === 0, "dropDemoHoldings: no made-up holding or money move is left");
+  ok((await count("select count(*) from sips where user_id = $1")) === 1 && (await count("select count(*) from sip_events where user_id = $1 and fund_id like 'INF000DEMO%'")) === 0, "dropDemoHoldings: demo SIPs and their history go; the real SIP stays");
+  ok((await count("select count(*) from stock_trades where user_id = $1")) === 1 && (await count("select count(*) from mf_orders where user_id = $1")) === 1, "dropDemoHoldings: demo trades and fund orders go; the real ones stay");
+  ok((await count("select count(*) from mf_plans where user_id = $1")) === 0 && (await count("select count(*) from mf_plan_transactions where user_id = $1")) === 0, "dropDemoHoldings: the demo SWP and STP go with their instalments");
+  ok((await count("select count(*) from budget_transactions where user_id = $1")) === budgetLines && (await count("select count(*) from app_state where user_id = $1")) === settingsRows && budgetLines > 0, "dropDemoHoldings: budget and settings are left alone");
+  ok(!(await dropDemoHoldings(local, user)), "dropDemoHoldings: a second call finds no demo and does nothing");
 
   await brokerBackfill(folder, files);
 }

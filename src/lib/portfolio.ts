@@ -55,6 +55,8 @@ export interface Portfolio {
   kite: PortfolioPayload["kite"];
   /** brokers read fresh on this load (empty when showing a saved snapshot) */
   liveBrokers: BrokerId[];
+  /** the demo's made-up portfolio, which the first real connection or upload replaces */
+  madeUp: boolean;
   asOf: string | null;
   funds: Holding[];
   stocks: StockHolding[];
@@ -79,6 +81,7 @@ export function usePortfolio(): Portfolio {
       source: data?.source ?? "none",
       kite: data?.kite ?? "unavailable",
       liveBrokers: data?.liveBrokers ?? [],
+      madeUp: Boolean(data?.madeUp),
       asOf: data?.asOf ?? null,
       funds,
       stocks,

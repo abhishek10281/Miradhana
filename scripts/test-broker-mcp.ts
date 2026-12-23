@@ -16,14 +16,17 @@ import {
   ReadOnlyViolation,
   argumentsFor,
   assertReadOnlyCall,
+  brokerNamed,
   authorizationServerUrls,
   endpointsFrom,
   isReadOnlyCall,
   pickHoldingsTools,
   protectedResourceUrls,
   readHoldings,
+  splitMixedRows,
   readProfile,
   resourceMetadataHint,
+  sortByHeldAt,
   toFundHoldings,
   toStockHoldings,
   type McpTool,
@@ -69,12 +72,47 @@ ok(picked.stocks?.name === "get_holdings_for_user" && picked.stocks.args.timeout
 ok(argumentsFor({ name: "get_holdings", inputSchema: { required: ["trading_symbol"] } }) === null && argumentsFor({ name: "get_holdings", annotations: { destructiveHint: true } }) === null && argumentsFor({ name: "place_order" }) === null, "argumentsFor: unknown required arguments, destructive tools and action tools are never called");
 ok(pickHoldingsTools([{ name: "place_order" }, { name: "get_quote" }]).stocks === null, "pickHoldingsTools: a server with no holdings tool gives nothing to call");
 ok(pickHoldingsTools([{ name: "Get_MF_Holdings" }]).funds?.name === "Get_MF_Holdings", "pickHoldingsTools: names match without case");
+const indmoneyLike = pickHoldingsTools([{ name: "networth_snapshot" }, { name: "networth_holdings" }, { name: "get_indian_stocks_details", inputSchema: { required: ["ind_key"] } }, { name: "mf_sips" }]);
+ok(indmoneyLike.mixed?.name === "networth_holdings" && indmoneyLike.stocks === null && indmoneyLike.funds === null, "pickHoldingsTools: INDmoney's one list of every holding is picked when there are no separate stock and fund tools");
+ok(pickHoldingsTools([{ name: "get_holdings" }, { name: "networth_holdings" }]).mixed === null, "pickHoldingsTools: separate holdings tools win over a mixed list");
+ok(isReadOnlyCall("networth_holdings", {}) && !isReadOnlyCall("networth_snapshot", {}) && !isReadOnlyCall("mf_sips", {}), "read-only rule: INDmoney's holdings list is allowed, its other tools aren't called");
 
 // --- reading holdings
 const growwRows = readHoldings({ holdings: [{ isin: "INE009A01021", trading_symbol: "INFY", quantity: 5, average_price: 1450.5, t1_quantity: 0 }, { isin: "INE002A01018", trading_symbol: "reliance", quantity: "2", average_price: "2500" }] });
 ok(growwRows?.length === 2 && growwRows[0].symbol === "INFY" && growwRows[1].symbol === "RELIANCE" && growwRows[1].quantity === 2 && growwRows[0].lastPrice === null, "readHoldings: Groww-style rows under `holdings`, numbers as text, no price");
 const kiteRows = readHoldings({ data: [{ tradingsymbol: "GOLDBEES", exchange: "NSE", isin: "INF204KB17I5", quantity: 60, average_price: 60, last_price: 75, day_change_percentage: 0.4 }] });
 ok(kiteRows?.[0].lastPrice === 75 && kiteRows[0].dayChangePct === 0.4, "readHoldings: Kite-style rows under `data` with a price");
+const mixedRows = readHoldings({
+  data: {
+    holdings: [
+      { name: "Infosys Ltd", isin: "INE009A01021", asset_type: "IND_STOCK", quantity: 4, avg_price: 1400, current_value: 6000 },
+      { name: "Nippon India ETF Nifty BeES", isin: "INF204KB14I2", asset_type: "ETF", quantity: 10, avg_price: 250, ltp: 280 },
+      { name: "Sunrise Flexi Cap Fund - Direct Plan", isin: "INF000DEMO01", asset_type: "MF", units: "120.5", invested_amount: 50000, current_value: 61000 },
+      { name: "Apple Inc", isin: "US0378331005", asset_type: "US_STOCK", quantity: 2, avg_price: 15000 },
+      { name: "Lotus Liquid Fund", isin: "INF000DEMO09", quantity: 8, avg_price: 1000 },
+      { name: "HDFC Bank", isin: "INE040A01034", quantity: 3, avg_price: 1500 },
+      { name: "Tata Capital FD", isin: "INE306N07LY5", asset_type: "FIXED_DEPOSIT", quantity: 1, avg_price: 100000 },
+    ],
+  },
+});
+const split = mixedRows ? splitMixedRows(mixedRows) : null;
+ok(mixedRows?.length === 7 && mixedRows[0].assetType === "ind_stock", "readHoldings: INDmoney-style rows keep the broker's asset type, in lower case");
+ok(split?.stocks.map((row) => row.symbol).join() === "INE009A01021,INF204KB14I2,INE040A01034", "splitMixedRows: Indian stocks and ETFs by asset type, and an INE ISIN without one, are stocks");
+ok(split?.funds.map((row) => row.isin).join() === "INF000DEMO01,INF000DEMO09" && split.funds[0].quantity === 120.5, "splitMixedRows: mutual funds by asset type, and an INF ISIN without one, are funds");
+ok(split?.skipped === 2, "splitMixedRows: US stocks and deposits are left out and counted");
+ok(!!mixedRows?.every((row) => row.heldAt === ""), "readHoldings: rows that don't say where they are held have an empty heldAt");
+const placedRows = readHoldings([
+  { symbol: "INFY", isin: "INE009A01021", quantity: 4, avg_price: 1400, broker_name: "Zerodha" },
+  { symbol: "TCS", isin: "INE467B01029", quantity: 1, avg_price: 3000, broker_name: "ICICI Direct" },
+  { symbol: "ITC", isin: "INE154A01025", quantity: 5, avg_price: 400, broker_name: "INDmoney" },
+  { symbol: "GOLDBEES", isin: "INF204KB17I5", quantity: 9, avg_price: 60, platform: "Kite" },
+  { symbol: "HDFCBANK", isin: "INE040A01034", quantity: 2, avg_price: 1500 },
+]);
+ok(placedRows?.[0].heldAt === "zerodha" && placedRows[3].heldAt === "kite", "readHoldings: where a row is held, from broker_name or platform, in lower case");
+ok(brokerNamed("Zerodha") === "zerodha" && brokerNamed("Kite by Zerodha") === "zerodha" && brokerNamed("Coin") === "zerodha" && brokerNamed("Bitcoin") === null && brokerNamed("Groww") === "groww" && brokerNamed("Angel One") === "angelone" && brokerNamed("IND money") === "indmoney" && brokerNamed("ICICI Direct") === null, "brokerNamed: the brokers Miradhana connects, by name; any other is null");
+const placed = placedRows ? sortByHeldAt(placedRows, "indmoney") : null;
+ok(placed?.linked.length === 1 && placed.linked[0].from === "zerodha" && placed.linked[0].rows.map((row) => row.symbol).join() === "INFY,GOLDBEES", "sortByHeldAt: rows held at Zerodha (by name or Kite) are linked from Zerodha");
+ok(placed?.own.map((row) => row.symbol).join() === "TCS,ITC" && placed.unmarked.map((row) => row.symbol).join() === "HDFCBANK", "sortByHeldAt: its own rows and a broker Miradhana doesn't connect count as its own; a row that doesn't say is unmarked");
 const nested = readHoldings({ status: "SUCCESS", payload: { holdings: [{ symbol: "TCS", qty: 3, avgPrice: 3000, currentValue: 9600 }, { symbol: "ZERO", qty: 0, avgPrice: 1 }] } });
 ok(nested?.length === 1 && nested[0].lastPrice === 3200, "readHoldings: nested payload, price from current value, sold-out rows dropped");
 ok(readHoldings({ holdings: [] })?.length === 0 && readHoldings("You have 3 holdings") === null && readHoldings({ message: "ok" }) === null, "readHoldings: an empty list is nothing held; text or other answers are unreadable (null)");
@@ -170,6 +208,15 @@ async function standIn(options: { hintOnly?: boolean; tools?: { name: string; in
         response.writeHead(200, { "content-type": "text/event-stream" });
         return response.end(`event: message\ndata: ${JSON.stringify(reply)}\n\n`);
       }
+      if (message.method === "tools/call" && message.params?.name === "networth_holdings") {
+        const rows = [
+          { name: "Infosys Ltd", isin: "INE009A01021", asset_type: "IND_STOCK", quantity: 4, avg_price: 1400, ltp: 1600, broker_name: "Zerodha" },
+          { name: "ITC Ltd", isin: "INE154A01025", asset_type: "IND_STOCK", quantity: 5, avg_price: 400, ltp: 440, broker_name: "INDmoney" },
+          { name: "Sunrise Flexi Cap Fund - Direct Plan", isin: "INF000DEMO01", asset_type: "MF", units: 12, avg_price: 100, nav: 110 },
+          { name: "Apple Inc", isin: "US0378331005", asset_type: "US_STOCK", quantity: 2, avg_price: 15000, broker_name: "INDmoney" },
+        ];
+        return send(200, { jsonrpc: "2.0", id: message.id, result: { content: [{ type: "text", text: JSON.stringify({ data: { holdings: rows } }) }] } });
+      }
       if (message.method === "tools/call" && message.params?.name === "get_user_profile") return send(200, { jsonrpc: "2.0", id: message.id, result: { content: [], structuredContent: { ucc: "GW0001", name: "Example Person" } } });
       return send(200, { jsonrpc: "2.0", id: message.id, result: { isError: true, content: [{ type: "text", text: "not here" }] } });
     }
@@ -231,6 +278,17 @@ async function clientTests() {
   await stand.close();
 
   // A server whose metadata is only found through the WWW-Authenticate hint, and that has no holdings tool.
+  const indmoney = await standIn({ tools: [{ name: "networth_snapshot" }, { name: "networth_holdings" }] });
+  const indmoneyEndpoints = await discoverAuth(indmoney.url);
+  const indmoneySignIn = (await (await fetch(authorizeUrl(indmoneyEndpoints, { clientId: "client", redirectUri, challenge, state: "state-2" }))).json()) as { code: string };
+  const indmoneyToken = await exchangeCode(indmoneyEndpoints, { code: indmoneySignIn.code, verifier, clientId: "client", redirectUri });
+  const linkedHoldings = await fetchMcpHoldings(indmoney.url, indmoneyToken.accessToken, "INDmoney", "indmoney");
+  ok(linkedHoldings.stocks.map((holding) => holding.symbol).join() === "INE154A01025" && linkedHoldings.linked.length === 1 && linkedHoldings.linked[0].from === "zerodha" && linkedHoldings.linked[0].stocks[0].isin === "INE009A01021", "fetchMcpHoldings: an INDmoney row held at Zerodha comes back as linked from Zerodha, its own row as its own");
+  ok(linkedHoldings.unsure.funds.length === 1 && linkedHoldings.unsure.stocks.length === 0 && linkedHoldings.skipped === 1, "fetchMcpHoldings: a row that doesn't say where it is held is unsure; the US stock is skipped");
+  ok(indmoney.calls.every((call) => !call.startsWith("call:") || call === "call:networth_holdings"), "fetchMcpHoldings: only networth_holdings was called, never networth_snapshot");
+  const plain = await fetchMcpHoldings(indmoney.url, indmoneyToken.accessToken, "INDmoney");
+  ok(plain.stocks.length === 2 && plain.funds.length === 1 && plain.linked.length === 0 && plain.unsure.stocks.length === 0, "fetchMcpHoldings: without linkedAccountsOf every row is the broker's own");
+  await indmoney.close();
   const hinted = await standIn({ hintOnly: true, tools: [{ name: "place_order" }, { name: "get_quote" }, { name: "get_order_list" }] });
   const hintedEndpoints = await discoverAuth(hinted.url);
   ok(hintedEndpoints.tokenEndpoint === `${new URL(hinted.url).origin}/auth/token`, "discoverAuth: the 401's resource_metadata hint leads to the authorization server");

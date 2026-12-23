@@ -153,11 +153,13 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     demo_portfolio = await (await page.request.get(f"{base_url}/api/portfolio")).json()
     if not any("DEMO" in fund["id"] for fund in demo_portfolio.get("funds", [])):
         problem(f"the demo shows no made-up portfolio")
+    if demo_portfolio.get("madeUp"):
+        problem("the demo says its portfolio will be replaced (madeUp), but a visitor can't save anything")
     for method, route in [("PUT", "/api/state"), ("POST", "/api/budget/items"), ("POST", "/api/brokers/upload"), ("POST", "/api/members"), ("DELETE", "/api/account"), ("DELETE", "/api/brokers?id=zerodha-mcp"), ("POST", "/")]:
         status = (await page.request.fetch(f"{base_url}{route}", method=method, data={})).status
         if status != 403:
             problem(f"{method} {route} in the demo answered {status}, not 403")
-    for route in ["/api/setup", "/api/kite-mcp/login", "/api/kite/login", "/api/brokers/groww/login"]:
+    for route in ["/api/setup", "/api/kite-mcp/login", "/api/kite/login", "/api/brokers/groww/login", "/api/brokers/indmoney/login"]:
         status = (await page.request.get(f"{base_url}{route}", max_redirects=0)).status
         if status != 404:
             problem(f"{route} in the demo answered {status}, not 404")

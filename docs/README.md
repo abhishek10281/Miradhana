@@ -36,6 +36,7 @@ and updated in the same pull request as any change to the feature.
 | [specs/sign-in.md](specs/sign-in.md) | Google single sign-on, invites, the demo at `/demo`, and what happens when sign-in is half set up | platform | Shipped |
 | [specs/cas-import.md](specs/cas-import.md) | CAS statement import: read in the browser, only fund rows leave it | finance-brokers | Shipped |
 | [specs/brokers-settings.md](specs/brokers-settings.md) | Settings → Brokers: one list, a Connect for every broker | finance-brokers | Shipped |
+| [specs/demo-makes-way.md](specs/demo-makes-way.md) | The demo's made-up stocks and funds go at the first real save | platform | Shipped |
 | [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |
 | [specs/simpler-screens.md](specs/simpler-screens.md) | Gold and blue theme, money first, calmer warnings, one box deep, long pages split into tabs | platform | Building |
 | [specs/broker-mcp-router.md](specs/broker-mcp-router.md) | One MCP server that routes an assistant to your connected brokers (research) | architect, then finance-brokers and platform | Planned |

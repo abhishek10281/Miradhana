@@ -83,11 +83,11 @@ export function environmentChecks(env: Environment): SetupCheck[] {
   }
 
   // A warning only when the owner listed a sign-in broker; the defaults switch them on too, but an empty environment stays all "info".
-  const signInOn = present(env, "MIRADHANA_DATA_SOURCES") && sources.some((source) => source === "kite" || source === "kite-mcp" || source === "groww-mcp");
+  const signInOn = present(env, "MIRADHANA_DATA_SOURCES") && sources.some((source) => source === "kite" || source === "kite-mcp" || source === "groww-mcp" || source === "indmoney-mcp");
   const encryptionKey = env.MIRADHANA_ENCRYPTION_KEY?.trim();
   checks.push(
     !encryptionKey
-      ? { id: "MIRADHANA_ENCRYPTION_KEY", label: "MIRADHANA_ENCRYPTION_KEY", status: signInOn && secret.length < 32 ? "warn" : "info", detail: secret.length >= 32 ? "Not set: the key for broker tokens and Kite secrets is derived from AUTH_SECRET, so changing AUTH_SECRET makes them unreadable." : "Not set: Connect on Settings → Brokers can't sign in to Zerodha or Groww until a key is available.", fix: "`openssl rand -base64 32`." }
+      ? { id: "MIRADHANA_ENCRYPTION_KEY", label: "MIRADHANA_ENCRYPTION_KEY", status: signInOn && secret.length < 32 ? "warn" : "info", detail: secret.length >= 32 ? "Not set: the key for broker tokens and Kite secrets is derived from AUTH_SECRET, so changing AUTH_SECRET makes them unreadable." : "Not set: Connect on Settings → Brokers can't sign in to Zerodha, Groww or INDmoney until a key is available.", fix: "`openssl rand -base64 32`." }
       : isBase64Key(encryptionKey)
         ? { id: "MIRADHANA_ENCRYPTION_KEY", label: "MIRADHANA_ENCRYPTION_KEY", status: "ok", detail: "Set (32 bytes)." }
         : { id: "MIRADHANA_ENCRYPTION_KEY", label: "MIRADHANA_ENCRYPTION_KEY", status: "missing", detail: "Set, but not 32 bytes in base64, so Kite secrets can't be encrypted.", fix: "Replace it with the output of `openssl rand -base64 32`." },

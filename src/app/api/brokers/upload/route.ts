@@ -6,7 +6,7 @@ import { enabledDataSources } from "@/lib/config";
 import { parseBrokerHoldingsCsv } from "@/lib/holdingsCsv";
 import { savedHoldings } from "@/lib/portfolioDb";
 import { brokerConnections, saveConnection } from "@/lib/brokerStore";
-import { saveConsolidated } from "@/lib/brokerSync";
+import { dropDemoBeforeSave, saveConsolidated } from "@/lib/brokerSync";
 import { recordAudit } from "@/lib/auditDb";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +65,8 @@ async function saveCas(userId: string, raw: string) {
   const existing = await brokerConnections(userId).catch(() => null);
   if (existing === null) return NextResponse.json({ error: "Apply migration 0010_brokers.sql first.", needsMigration: "0010_brokers.sql" }, { status: 409 });
   try {
+    // Made-up demo funds mustn't count as "already at Zerodha": drop them before comparing.
+    await dropDemoBeforeSave(userId);
     const saved = await savedHoldings(userId);
     const remainder = casRemainder(checked.funds, saved.funds);
     const broker: BrokerId = "cas";

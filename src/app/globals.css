@@ -1010,6 +1010,7 @@ tr.subrow td { background: var(--surface-2); }
    The dot carries the broker's colour; the label always says which broker, so colour is never the only cue. */
 .broker-zerodha { --broker: var(--b-zerodha); }
 .broker-groww { --broker: var(--b-groww); }
+.broker-indmoney { --broker: var(--b-indmoney); }
 .broker-angelone { --broker: var(--b-angelone); }
 .broker-cas { --broker: var(--b-cas); }
 .broker-manual { --broker: var(--b-manual); }
@@ -1029,15 +1030,22 @@ tr.subrow td { background: var(--surface-2); }
 .broker-skeleton .sk { height: 52px; }
 .broker-facts > span { white-space: nowrap; }
 .broker-rows > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 0; }
-.broker-rows .broker-row-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.broker-rows .broker-row-head > div { display: grid; gap: 2px; min-width: 0; justify-items: start; }
+.broker-rows .broker-row-head { display: flex; align-items: center; gap: 12px; }
+.broker-rows .broker-row-head > div { display: grid; flex: 1; gap: 2px; min-width: 0; justify-items: start; }
 .broker-rows .broker-row-head > .btn { flex: none; }
-.broker-rows .broker-chip { font-weight: 600; color: var(--ink); }
-.broker-rows .broker-connection { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 13px; }
+.broker-rows .broker-name { font-weight: 600; color: var(--ink); }
+.broker-logo { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--broker, var(--mute)) 28%, transparent); background: color-mix(in srgb, var(--broker, var(--mute)) 12%, var(--surface)); color: var(--broker, var(--mute)); font-size: 16px; font-weight: 700; line-height: 1; }
+.broker-logo svg { width: 20px; height: 20px; fill: currentColor; }
+.broker-logo img { width: 22px; height: 22px; }
+.broker-logo.has-logo { border-color: var(--hairline); background: var(--surface); }
+.broker-logo.logo-fills { overflow: hidden; border: 0; }
+.broker-logo.logo-fills img { width: 36px; height: 36px; }
+.broker-rows .broker-row-head > .broker-logo { align-self: flex-start; }
+.broker-rows .broker-connection { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 48px; }
 .broker-rows .broker-connection > div { display: grid; gap: 4px; min-width: 0; }
 .broker-rows .broker-connection .row-actions { flex: none; flex-wrap: nowrap; }
 .broker-rows .notice { margin: 0; }
-.broker-alternative { justify-self: start; padding-left: 13px; color: var(--ink-2); text-underline-offset: 3px; }
+.broker-alternative { justify-self: start; padding-left: 48px; color: var(--ink-2); text-underline-offset: 3px; }
 .notice a { color: inherit; text-underline-offset: 3px; }
 .broker-upload { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .cas-preview { display: grid; gap: 8px; }

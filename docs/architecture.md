@@ -304,8 +304,8 @@ modules from their own menu (`hiddenModules`, a synced setting); hiding is
 cosmetic, the install's choice is enforced.
 
 **Data sources.** `src/lib/dataSources.ts` lists `demo`, `manual`, `kite`,
-`kite-mcp` and `groww-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
-`demo,manual,kite-mcp,groww-mcp`, [decision 0015](decisions/0015-sign-in-brokers-on-by-default.md)).
+`kite-mcp`, `groww-mcp` and `indmoney-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
+`demo,manual,kite-mcp,groww-mcp,indmoney-mcp`, [decision 0015](decisions/0015-sign-in-brokers-on-by-default.md)).
 
 ```mermaid
 sequenceDiagram
@@ -332,8 +332,11 @@ insert, upsert, update, delete, rpc) by turning it into SQL on PGlite
 (`src/lib/embeddedDb.ts`, a server-only singleton). On first use it applies
 every migration (they are re-runnable) and, when the `demo` source is on and
 the local user has no snapshots, loads `demoSeedSql()` from `src/lib/demoSeed.ts`
-(dates relative to today). `MIRADHANA_DATA_DIR` keeps the database on disk;
-otherwise it lives in memory. `/demo` uses a second one, always in memory. `npm run db:fake` serves the same thing over HTTP
+(dates relative to today). With the `demo` source off it runs
+`dropDemoHoldings()` instead, so a database kept on disk loses the demo's
+made-up stocks and funds. `MIRADHANA_DATA_DIR` keeps the database on disk;
+otherwise it lives in memory. `/demo` uses a second one, always in memory.
+`npm run db:fake` serves the same thing over HTTP
 on port 54321 for testing the Supabase path.
 
 **Manual import.** `POST /api/portfolio/import` takes a holdings CSV
@@ -636,7 +639,7 @@ sequenceDiagram
 
 ## 4k. Brokers: one portfolio from several
 
-`src/lib/brokers.ts` is the broker registry: Zerodha and Groww connect by
+`src/lib/brokers.ts` is the broker registry: Zerodha, Groww and INDmoney connect by
 signing in on the broker's MCP server (`mcp-oauth`), Angel One by uploading
 its holdings file (`upload`), and a CAS statement (`cas`, `upload`) is read in the
 browser by `src/lib/cas.ts` (only fund rows reach the server, and only the part
@@ -649,8 +652,20 @@ and one row on screen whose `brokers` parts add up.
 A sync (`src/lib/brokerSync.ts`) reads the brokers it can, and `consolidate`
 replaces only those brokers' holdings, keeping the last saved holdings of
 every other broker until it is disconnected in Settings (holdings pushed with
-the Kite sync token or seeded by the demo have no stored connection, and still
-stay). A broker that is slow or signed out never looks sold. Snapshots are saved only when something changed, as before.
+the Kite sync token have no stored connection, and still stay). A broker that
+is slow or signed out never looks sold. Snapshots are saved only when something changed, as before.
+
+**The demo makes way for real data.** The demo seeds its made-up holdings at
+real broker names (Zerodha, Groww, Angel One), so a sync would keep them next
+to real ones. Outside the public demo, every real save (`saveConsolidated`,
+and a CAS upload before it compares) first calls `dropDemoBeforeSave`, which
+deletes exactly the rows the seed wrote for stocks and funds: demo snapshots
+(their holdings and money moves go with them), SIPs and SIP history of the
+made-up funds, fund orders, the SWP and STP, and stock trades. Budget and
+settings stay. `GET /api/portfolio` says `madeUp: true` while the demo is what
+it shows, so the CAS preview doesn't count made-up funds as already held, and
+Settings lists the demo's made-up connections only then. Design record:
+[demo-makes-way](specs/demo-makes-way.md).
 
 Everything about brokers lives on its own page, **Settings → Brokers**
 (`/settings/brokers`, tabs General | Brokers | Account): the connections, then **All
@@ -685,7 +700,20 @@ broker and calls `assertReadOnlyCall` before every `tools/call`: the tool must
 be on `READ_ONLY_TOOLS`, its `mode` allowed, and no name or argument may name
 an action (order, GTT, alert, transfer and so on). Tools marked destructive
 are skipped. Both Kite MCP and Groww MCP offer order tools; Miradhana never
-calls them.
+calls them. INDmoney MCP has no order tools; Miradhana calls only its
+`networth_holdings`, a list of every holding that `splitMixedRows` splits into
+Indian stocks and funds (US stocks, deposits and the like are left out and
+counted on the connection).
+
+**Counted once.** INDmoney also shows accounts linked from other brokers
+(`showsLinkedAccounts` in the registry). For such a broker the client sorts
+the rows by where they are held (`sortByHeldAt`): its own, linked from a
+broker Miradhana connects (`BrokerRead.linked`), or not said
+(`BrokerRead.unsure`). `consolidate` lets a direct connection win: linked rows
+are dropped when that broker is read or has saved holdings, unsure rows when a
+direct broker holds the same fund or stock. What it drops comes back as
+`leftOut`, and the sync writes it on the connection (`leftOutNote`). Design
+record: [brokers](specs/brokers.md#indmoney-23-dec-2026).
 
 ## 4l. Ask: questions answered from your own data
 

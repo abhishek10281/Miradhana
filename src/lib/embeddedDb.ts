@@ -2,7 +2,8 @@ import "server-only";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { DEMO_USER, LOCAL_USER, enabledDataSources } from "@/lib/config";
-import { demoSeedSql } from "@/lib/demoSeed";
+import { createClient } from "@supabase/supabase-js";
+import { demoSeedSql, dropDemoHoldings } from "@/lib/demoSeed";
 import { handleRest, readSchema, type RestSchema, type SqlRunner } from "@/lib/postgrest";
 
 /**
@@ -10,7 +11,8 @@ import { handleRest, readSchema, type RestSchema, type SqlRunner } from "@/lib/p
  * process, so Miradhana runs with no database to set up. Kept in memory by
  * default, or in the folder `MIRADHANA_DATA_DIR` names so it survives
  * restarts. Every migration is applied on start (they're re-runnable) and,
- * with the demo data source on, a fresh database gets the demo portfolio.
+ * with the demo data source on, a fresh database gets the demo portfolio;
+ * with it off, a saved database loses the demo's made-up stocks and funds.
  * supabase-js talks to it through `embeddedFetch`, so the rest of the app
  * can't tell it from Supabase.
  *
@@ -50,13 +52,19 @@ async function start(name: DatabaseName): Promise<Embedded> {
     await database.exec(migration.sql);
     await database.query("insert into schema_migrations (filename) select $1 where to_regclass('schema_migrations') is not null on conflict do nothing", [migration.name]).catch(() => undefined);
   }
+  const runner = database as unknown as SqlRunner;
   if (name === "demo") {
     for (const statement of demoSeedSql(DEMO_USER.email)) await database.exec(statement);
   } else if (enabledDataSources().includes("demo")) {
     const existing = await database.query<{ count: number }>("select count(*)::int as count from snapshots where user_id = $1", [LOCAL_USER.email]);
     if (!existing.rows[0]?.count) for (const statement of demoSeedSql(LOCAL_USER.email)) await database.exec(statement);
+  } else {
+    // The demo was switched off: a saved database (MIRADHANA_DATA_DIR) loses the made-up stocks and funds it seeded.
+    const schema = await readSchema(runner);
+    const local = createClient("http://embedded.miradhana.local", "embedded", { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: async (input, init) => handleRest(runner, schema, new Request(input, init)) } });
+    await dropDemoHoldings(local, LOCAL_USER.email);
   }
-  return { database: database as unknown as Embedded["database"], schema: await readSchema(database as unknown as SqlRunner) };
+  return { database: database as unknown as Embedded["database"], schema: await readSchema(runner) };
 }
 
 /** One of the built-in databases, started on first use. */

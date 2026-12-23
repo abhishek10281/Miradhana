@@ -68,5 +68,8 @@ export function lockedMessage(): string {
 /** Groww's MCP server: `GROWW_MCP_URL`, or Groww's hosted one. */
 export const growwMcpUrl = () => (process.env.GROWW_MCP_URL?.trim() || "https://mcp.groww.in/mcp").replace(/\/$/, "");
 
+/** INDmoney's MCP server: `INDMONEY_MCP_URL`, or INDmoney's hosted one. */
+export const indmoneyMcpUrl = () => (process.env.INDMONEY_MCP_URL?.trim() || "https://mcp.indmoney.com/mcp").replace(/\/$/, "");
+
 /** How Ask answers free-form questions: `MIRADHANA_ASK_ENGINE`, `MIRADHANA_ASK_MODEL` and `MIRADHANA_OLLAMA_URL`. */
 export const askSettings = () => readAskSettings(process.env);
