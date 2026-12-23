@@ -15,7 +15,7 @@ export function ByBrokerCard() {
   const split = brokerSplit([...portfolio.funds, ...portfolio.stocks]);
   if (split.length < 2) return null;
   return (
-    <section className="panel section" aria-labelledby="bybroker-h">
+    <section className="panel" aria-labelledby="bybroker-h">
       <div className="panel-head">
         <h2 id="bybroker-h">By broker</h2>
         <Link href="/settings/brokers" className="small">

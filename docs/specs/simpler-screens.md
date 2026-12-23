@@ -1,6 +1,6 @@
 # Simpler screens
 
-- Status: Building (part 1 of 4: colours and layout fixes)
+- Status: Building (parts 1 and 2 of 4: colours and layout fixes, Overview and Stocks tabs)
 - Owner agent: platform
 - Last updated: 2026-12-23
 
@@ -30,11 +30,18 @@ Part 1, every page:
 - **One box deep**: inside a panel, figures and groups are set apart by lines.
 - **Phone (390 px)**: bars sit under their name and value, an odd key figure takes the full row, and the status dot stays beside its text.
 
+Part 2, Overview and Stocks:
+
+- **Tabs** (`PageTabs`) under the page heading. The open tab is in the address (`?tab=mix`), so refresh and shared links keep it, and older links to a section (`/stocks#sector-h`) open the tab that holds it.
+- **Overview → Summary** holds the money, Today, alerts and this month's budget; the weekly review is folded. Today's "Next" line is left out when an alert already says it.
+- **Alerts** have one Snooze menu (a day or a week) beside Dismiss.
+- **Phone**: funds, stocks and assets show as stacked rows with labels instead of tables that scroll sideways.
+
 Parts 2 to 4 split pages into tabs. Nothing is removed, only moved:
 
 | Page | Tabs |
 | --- | --- |
-| Overview | Summary, Net worth, Funds |
+| Overview | Summary, Net worth, Holdings (by broker, funds, stocks) |
 | Stocks | Holdings, Mix, Trades and tax |
 | Budget | This month, Transactions, Setup |
 | Insights | Returns, SIPs, Before you sell, Withdrawals |
@@ -55,6 +62,9 @@ None.
 `concentration()` in `src/lib/stockInsights.ts` gives one warning naming every
 stock over 15% instead of one per stock.
 
+`PageTabs` (`src/components/PageTabs.tsx`) keeps every tab's content on the page and
+hides the closed ones, so a half-typed form survives a look at another tab.
+
 ## Privacy and security
 
 None: the same figures in a different place.
@@ -64,6 +74,7 @@ None: the same figures in a different place.
 - `scripts/test-theme.ts`: the new colours are readable in both themes and none but profit and loss is green or red.
 - `scripts/test-stocks.ts`: one warning names every stock over the limit.
 - `scripts/agents/features/redesign.py`: Overview opens with the money, no page mentions the connection twice, and each bar's length matches its percentage.
+- `scripts/agents/features/simpler_screens.py`: every tab shows its own sections and nothing else, survives a reload, moves with the arrow keys, never scrolls sideways, and older links open the right tab.
 
 ## Open questions
 

@@ -7,6 +7,7 @@ import { DataStatus, EmptyPortfolio } from "@/components/DataStatus";
 import { fmtDate, inr, inrFull, signedInr as signed, signedPct as pct } from "@/lib/format";
 import { toneOf as tone } from "@/lib/colors";
 import { Stat, PageSkeleton } from "@/components/ui";
+import { PageTabs } from "@/components/PageTabs";
 import { Sparkline } from "@/components/Sparkline";
 import { trendOf } from "@/lib/trend";
 import { useOverviewData } from "@/lib/useOverviewData";
@@ -25,7 +26,7 @@ const NO_MONTHS: string[] = [];
 const profit = (stockHolding: StockHolding) => stockHolding.current - stockHolding.invested;
 const pnlPct = (stockHolding: StockHolding) => (stockHolding.invested ? (profit(stockHolding) / stockHolding.invested) * 100 : 0);
 
-/** Stocks: holdings table, today's movers, concentration and sector warnings, and the tradebook (lots, realised gains, tax, returns). */
+/** Stocks in three tabs: Holdings (key figures, today's movers, every holding), Mix (concentration, sectors, gain by holding) and Trades and tax (the tradebook: lots, realised gains, tax-free room, returns). */
 export default function Stocks() {
   const ok = useHydrated();
   const [sort, setSort] = useState<SortKey>("invested");
@@ -89,26 +90,16 @@ export default function Stocks() {
     </th>
   );
 
-  return (
-    <>
-      <header className="pagehead">
-        <div>
-          <h1>Stocks</h1>
-          <p className="sub">Direct equity and ETFs across your brokers. Tracked apart from the mutual fund projections.</p>
-          <DataStatus />
-        </div>
-      </header>
+  const nothingHeld = portfolio.empty ? (
+    <EmptyPortfolio />
+  ) : (
+    <div className="panel">
+      <p className="mute">No stocks or ETFs in your demat right now.</p>
+    </div>
+  );
 
-      {!list.length ? (
-        portfolio.empty ? (
-          <EmptyPortfolio />
-        ) : (
-          <div className="panel">
-            <p className="mute">No stocks or ETFs in your demat right now.</p>
-          </div>
-        )
-      ) : (
-        <>
+  const holdingsTab = (
+    <>
       <div className="figs">
         <Stat label="Invested" value={inrFull(invested)} sub={`${list.length} holdings, at cost`} />
         <Stat label="Current value" value={inrFull(current)} sub={`at last traded price, ${synced}`} trend={trend && <Sparkline values={trend.worth} tone="accent" label={`Stocks' worth since ${fmtDate(trend.since)}, money put in included`} />} />
@@ -116,85 +107,37 @@ export default function Stocks() {
         <Stat label="In profit" value={`${winners} of ${list.length}`} sub={top ? `Largest: ${top.symbol} (${inr(top.invested)})` : undefined} />
       </div>
 
-      <div className="split section">
-        <section className="panel" aria-labelledby="today-h">
-          <div className="panel-head">
-            <h2 id="today-h">Today</h2>
-            <span className="small mute">{portfolio.source === "live" ? "since yesterday's close" : `as of ${synced}`}</span>
-          </div>
-          <p style={{ margin: "0 0 12px" }}>
-            <b style={tone(moved.total)}>{signed(moved.total)}</b> <span className="mute">({pct(moved.pct)}) across your stocks</span>
-          </p>
-          <div className="movers">
-            <div>
-              <p className="small mute">Up most</p>
-              {moved.up.length ? moved.up.map((mover) => (
-                <div key={mover.symbol} className="mover">
-                  <b>{mover.symbol}</b>
-                  <span className={`delta ${mover.pct >= 0 ? "gain" : "loss"}`}>{pct(mover.pct)}</span>
-                  <span className="num small mute">{signed(mover.amount)}</span>
-                </div>
-              )) : <p className="small mute">Nothing up today.</p>}
-            </div>
-            <div>
-              <p className="small mute">Down most</p>
-              {moved.down.length ? moved.down.map((mover) => (
-                <div key={mover.symbol} className="mover">
-                  <b>{mover.symbol}</b>
-                  <span className={`delta ${mover.pct >= 0 ? "gain" : "loss"}`}>{pct(mover.pct)}</span>
-                  <span className="num small mute">{signed(mover.amount)}</span>
-                </div>
-              )) : <p className="small mute">Nothing down today.</p>}
-            </div>
-          </div>
-        </section>
-        <section className="panel" aria-labelledby="watch-h">
-          <div className="panel-head">
-            <h2 id="watch-h">Watch-outs</h2>
-            <span className="small mute">by value today</span>
-          </div>
-          {concentrationResult.warnings.length ? (
-            <ul className="watch-list">
-              {concentrationResult.warnings.map((warning) => (
-                <li key={warning.text} className={warning.level}>
-                  {warning.text}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>
-              <b>Nothing concentrated.</b> <span className="mute">No stock is over 15% of your stocks and the top 3 are under 60%.</span>
-            </p>
-          )}
-          <p className="small mute">Stocks are {concentrationResult.ofEverything.toFixed(0)}% of everything you hold; the top 3 hold {concentrationResult.top3.toFixed(0)}% of your stocks.</p>
-        </section>
-      </div>
-
-      <div className="split section">
-        <section className="panel" aria-labelledby="conc-h">
-          <div className="panel-head">
-            <h2 id="conc-h">Concentration</h2>
-            <span className="small mute">share of money put in</span>
-          </div>
-          <div className="stack" style={{ gap: 4 }}>
-            {byInvested.map((stockHolding) => (
-              <div className="hbar" key={stockHolding.symbol}>
-                <span className="small" style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{stockHolding.symbol}</span>
-                <span className="track" aria-hidden>
-                  <i style={{ width: `${(stockHolding.invested / invested) * 100}%`, background: stockHolding.kind === "Stock" ? "var(--d-stocks)" : "var(--d-gold)" }} />
-                </span>
-                <span className="v">
-                  {((stockHolding.invested / invested) * 100).toFixed(1)}% <span className="mute">· {inr(stockHolding.invested)}</span>
-                </span>
+      <section className="panel section" aria-labelledby="today-h">
+        <div className="panel-head">
+          <h2 id="today-h">Today</h2>
+          <span className="small mute">{portfolio.source === "live" ? "since yesterday's close" : `as of ${synced}`}</span>
+        </div>
+        <p style={{ margin: "0 0 12px" }}>
+          <b style={tone(moved.total)}>{signed(moved.total)}</b> <span className="mute">({pct(moved.pct)}) across your stocks</span>
+        </p>
+        <div className="movers">
+          <div>
+            <p className="small mute">Up most</p>
+            {moved.up.length ? moved.up.map((mover) => (
+              <div key={mover.symbol} className="mover">
+                <b>{mover.symbol}</b>
+                <span className={`delta ${mover.pct >= 0 ? "gain" : "loss"}`}>{pct(mover.pct)}</span>
+                <span className="num small mute">{signed(mover.amount)}</span>
               </div>
-            ))}
+            )) : <p className="small mute">Nothing up today.</p>}
           </div>
-          <p className="small mute" style={{ marginTop: 12 }}>
-            Top 3 hold {((byInvested.slice(0, 3).reduce((total, stockHolding) => total + stockHolding.invested, 0) / invested) * 100).toFixed(0)}% of the money.
-          </p>
-        </section>
-        <GainByHolding holdings={list} />
-      </div>
+          <div>
+            <p className="small mute">Down most</p>
+            {moved.down.length ? moved.down.map((mover) => (
+              <div key={mover.symbol} className="mover">
+                <b>{mover.symbol}</b>
+                <span className={`delta ${mover.pct >= 0 ? "gain" : "loss"}`}>{pct(mover.pct)}</span>
+                <span className="num small mute">{signed(mover.amount)}</span>
+              </div>
+            )) : <p className="small mute">Nothing down today.</p>}
+          </div>
+        </div>
+      </section>
 
       {stockBrokers.length > 1 && (
         <div className="section">
@@ -202,7 +145,7 @@ export default function Stocks() {
         </div>
       )}
       <div className={`panel flush scroll${stockBrokers.length > 1 ? "" : " section"}`}>
-        <table className="cards-sm" id="stock-holdings">
+        <table className="cards-sm two-line" id="stock-holdings">
           <thead>
             <tr>
               {headerCell("symbol", "Holding", false)}
@@ -252,12 +195,80 @@ export default function Stocks() {
         </table>
       </div>
       <p className="small mute" style={{ marginTop: 12 }}>Tap a column heading to sort. Prices are the last traded price from your brokers each time you open or refresh; a holding at two brokers shows both pills and adds them up.</p>
+    </>
+  );
 
+  const mixTab = (
+    <>
+      <div className="split">
+        <section className="panel" aria-labelledby="conc-h">
+          <div className="panel-head">
+            <h2 id="conc-h">Concentration</h2>
+            <span className="small mute">share of money put in</span>
+          </div>
+          <div className="stack" style={{ gap: 4 }}>
+            {byInvested.map((stockHolding) => (
+              <div className="hbar" key={stockHolding.symbol}>
+                <span className="small" style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{stockHolding.symbol}</span>
+                <span className="track" aria-hidden>
+                  <i style={{ width: `${(stockHolding.invested / invested) * 100}%`, background: stockHolding.kind === "Stock" ? "var(--d-stocks)" : "var(--d-gold)" }} />
+                </span>
+                <span className="v">
+                  {((stockHolding.invested / invested) * 100).toFixed(1)}% <span className="mute">· {inr(stockHolding.invested)}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="small mute" style={{ marginTop: 12 }}>
+            Top 3 hold {((byInvested.slice(0, 3).reduce((total, stockHolding) => total + stockHolding.invested, 0) / invested) * 100).toFixed(0)}% of the money.
+          </p>
+        </section>
+        <section className="panel" aria-labelledby="watch-h">
+          <div className="panel-head">
+            <h2 id="watch-h">Watch-outs</h2>
+            <span className="small mute">by value today</span>
+          </div>
+          {concentrationResult.warnings.length ? (
+            <ul className="watch-list">
+              {concentrationResult.warnings.map((warning) => (
+                <li key={warning.text} className={warning.level}>
+                  {warning.text}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>
+              <b>Nothing concentrated.</b> <span className="mute">No stock is over 15% of your stocks and the top 3 are under 60%.</span>
+            </p>
+          )}
+          <p className="small mute">Stocks are {concentrationResult.ofEverything.toFixed(0)}% of everything you hold; the top 3 hold {concentrationResult.top3.toFixed(0)}% of your stocks.</p>
+        </section>
+      </div>
       <SectorAllocation stocks={list} />
-        </>
-      )}
+      <div className="section">
+        <GainByHolding holdings={list} />
+      </div>
+    </>
+  );
 
-      <StockTrades holdings={list} />
+  return (
+    <>
+      <header className="pagehead">
+        <div>
+          <h1>Stocks</h1>
+          <p className="sub">Direct equity and ETFs across your brokers. Tracked apart from the mutual fund projections.</p>
+          <DataStatus />
+        </div>
+      </header>
+
+      <PageTabs
+        label="Stocks"
+        tabs={[
+          { key: "holdings", label: "Holdings", content: list.length ? holdingsTab : nothingHeld },
+          ...(list.length ? [{ key: "mix", label: "Mix", content: mixTab }] : []),
+          { key: "trades", label: "Trades and tax", content: <StockTrades holdings={list} /> },
+        ]}
+      />
     </>
   );
 }
