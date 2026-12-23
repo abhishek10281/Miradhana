@@ -131,13 +131,10 @@ export function PlanSimulationChart({
   }, [mainLine, putInLine, startPutIn]);
 
   const gapValue = gap ? lines.find((line) => line.key === gap.lineKey)?.values[targetMonth - 1] : undefined;
-  const bandLabelMonth = Math.max(1, Math.round(horizon * 0.82));
-  const bandMiddle = mainLine && putInLine ? (mainLine.values[bandLabelMonth - 1] + putInLine.values[bandLabelMonth - 1]) / 2 : 0;
   const yTicks = useMemo(() => axisValues(lines, target), [lines, target]);
   const reachBySide = targetMonth < horizon * 0.25 ? "start" : targetMonth > horizon * 0.75 ? "end" : "middle";
   // The gap dot is only drawn when it is far enough from the target line to read; the sentence above says it either way.
   const showGap = !!gap && gapValue != null && gap.amount < 0 && -gap.amount > target * 0.04;
-  const showBandLabel = !!mainLine && !!putInLine && mainLine.values[bandLabelMonth - 1] - putInLine.values[bandLabelMonth - 1] > target * 0.06;
 
   return (
     <section className="panel section plan-sim" aria-labelledby="plan-sim-h">
@@ -187,7 +184,6 @@ export function PlanSimulationChart({
               {showGap && gap && gapValue != null && (
                 <ReferenceDot x={targetMonth} y={gapValue} r={4} fill="var(--warn)" stroke="var(--surface)" label={{ value: `${inrCompact(-gap.amount)} short`, fill: "var(--warn)", fontSize: 12, position: targetMonth > horizon * 0.6 ? "left" : "right" }} />
               )}
-              {showBandLabel && <ReferenceDot x={bandLabelMonth} y={bandMiddle} r={0} label={{ value: "returns", fill: "var(--strong)", fontSize: 12, position: "center" }} />}
             </ComposedChart>
           </ResponsiveContainer>
         </div>

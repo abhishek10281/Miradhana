@@ -29,6 +29,21 @@ PAGES: dict[str, dict[str, list[str]]] = {
         "Before you sell": ["Before you sell"],
         "Withdrawals": ["Withdrawals and transfers (SWP/STP)"],
     },
+    "/history": {
+        "SIPs": ["SIPs by financial year", "SIP changes"],
+        "Money in and out": ["Invested and value over time", "Put in by month", "Redemptions and switches", "Recent changes"],
+    },
+    "/tax": {
+        "Estimate": ["Advance tax"],
+        "Salary slips": ["Salary slips"],
+        "Gains": ["Capital gains this year", "Unrealised gains"],
+    },
+}
+# Settings' tabs are pages of their own, with the headings each must show.
+SETTINGS = {
+    "General": ["Modules", "Alerts", "Data sources"],
+    "Brokers": ["Brokers"],
+    "Account": ["Account", "Activity"],
 }
 # Links from before the tabs that must keep working: address, then the heading they open.
 OLD_LINKS = {"/#funds-h": "Mutual funds", "/stocks#sector-h": "By sector", "/insights#sell-h": "Before you sell"}
@@ -66,6 +81,14 @@ async def check(run: FeatureRun) -> None:
     """The tabs of every split page, then the links that predate them."""
     for path, tabs in PAGES.items():
         await check_page(run, path, tabs)
+    await run.open("/settings")
+    for tab_name, headings in SETTINGS.items():
+        await run.page.get_by_role("navigation", name="Settings").get_by_role("link", name=tab_name, exact=True).click()
+        await run.page.wait_for_timeout(1200)
+        for heading in headings:
+            if not await run.page.get_by_role("heading", name=heading, exact=True).count():
+                run.problem(f"Settings → {tab_name} has no '{heading}' section")
+        await run.shot(f"settings-{tab_name.lower()}")
     for link, heading in OLD_LINKS.items():
         await run.page.goto("about:blank")
         await run.open(link)

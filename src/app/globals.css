@@ -223,10 +223,10 @@ p { margin: 0; }
 /* tabs that split a long page: plain words, a gold line under the open one */
 .page-tabs { display: flex; gap: 4px var(--s5); margin-bottom: var(--s5); border-bottom: 1px solid var(--hairline); overflow-x: auto; scrollbar-width: none; }
 .page-tabs::-webkit-scrollbar { display: none; }
-.page-tabs button { all: unset; box-sizing: border-box; flex: none; min-height: 44px; display: inline-flex; align-items: center; border-bottom: 2px solid transparent; color: var(--mute); font: var(--type-body-ui); cursor: pointer; }
-.page-tabs button:hover { color: var(--ink); }
-.page-tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
-.page-tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 6px; }
+.page-tabs :is(button, a) { all: unset; box-sizing: border-box; flex: none; min-height: 44px; display: inline-flex; align-items: center; border-bottom: 2px solid transparent; color: var(--mute); font: var(--type-body-ui); cursor: pointer; }
+.page-tabs :is(button, a):hover { color: var(--ink); }
+.page-tabs :is([aria-selected="true"], [aria-current="page"]) { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+.page-tabs :is(button, a):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 6px; }
 .page-panel[hidden] { display: none; }
 @media (max-width: 860px) { .page-tabs { margin-inline: -16px; padding-inline: 16px; } }
 
@@ -374,6 +374,23 @@ td.num, th.num { text-align: right; white-space: nowrap; }
   .assets td:nth-child(2) { grid-area: 2 / 1; }
   .assets td:nth-child(3) { grid-area: 1 / 2; }
   .assets td:last-child { grid-area: 2 / 2; text-align: right; }
+}
+
+@media (max-width: 720px) {
+  /* a dated log: what moved and how much on top, the date and type under it */
+  .scroll table.log-table.wide, .log-table { min-width: 0; }
+  .tax-table td.mute { white-space: normal; }
+  .log-table thead { display: none; }
+  .log-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+  .log-table tbody tr:last-child { border-bottom: 0; }
+  .scroll .log-table tbody td { min-width: 0; padding: 0; border: 0; }
+  .log-table td[data-hide-sm] { display: none; }
+  .log-table td:nth-child(1) { grid-area: 2 / 1; color: var(--mute); font-size: var(--t-sm); }
+  .log-table td:nth-child(2) { grid-area: 1 / 1; }
+  .log-table td:nth-child(3) { grid-area: 2 / 2; text-align: right; }
+  .log-table td:nth-child(4) { grid-area: 1 / 2; }
+  .log-table td.log-action { grid-area: 3 / 2; text-align: right; }
+  .plug-needs { display: none; }
 }
 
 /* collapsible groups */
@@ -721,8 +738,8 @@ ul.plain { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6
 .btn.ghost.danger:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); }
 
 /* Overview → Funds */
-.grp table.funds { table-layout: auto; min-width: 1120px; }
-.grp table.funds td:first-child { min-width: 260px; overflow-wrap: normal; }
+.grp table.funds { table-layout: auto; min-width: 1000px; }
+.grp table.funds td:first-child { min-width: 220px; overflow-wrap: normal; }
 @media (max-width: 720px) {
   /* each fund is its name, then its figures in two labelled columns: no sideways scrolling */
   .grp table.funds, .grp table.funds :is(tbody, tfoot) { display: block; min-width: 0; }
@@ -739,7 +756,7 @@ ul.plain { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6
 .review > summary::-webkit-details-marker { display: none; }
 .review > summary h2 { margin: 0; }
 .review[open] > summary { margin-bottom: var(--s4); }
-.grp table.funds td input, .grp table.funds td select { min-width: 110px; }
+.grp table.funds td input, .grp table.funds td select { min-width: 96px; }
 .fund-name { font-weight: 500; }
 .fund-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; font-size: var(--t-xs); color: var(--mute); }
 .fund-sub .sw { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
@@ -973,6 +990,7 @@ tr.subrow td { background: var(--surface-2); }
 .tax-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 .tax-table th, .tax-table td { padding: 8px 0; border-bottom: 1px solid var(--hairline); text-align: left; }
 .tax-table th { font-weight: 500; color: var(--mute); }
+.tax-table td:first-child { overflow-wrap: normal; word-break: normal; min-width: 92px; }
 .tax-table .num { text-align: right; font-variant-numeric: tabular-nums; padding-left: 12px; }
 .tax-table .tax-total td { font-weight: 600; border-bottom: 0; }
 .tax-notes { margin: 8px 0 0; }
@@ -1018,8 +1036,6 @@ tr.subrow td { background: var(--surface-2); }
 .broker-rows .notice { margin: 0; }
 .broker-alternative { justify-self: start; padding-left: 13px; color: var(--ink-2); text-underline-offset: 3px; }
 .notice a { color: inherit; text-underline-offset: 3px; }
-.settings-tabs { margin: -8px 0 16px; }
-.settings-tabs .chip { display: inline-flex; align-items: center; text-decoration: none; }
 .broker-upload { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .cas-preview { display: grid; gap: 8px; }
 .cas-preview td { vertical-align: top; }

@@ -137,7 +137,7 @@ export function StatementImport({ rules, onImported }: { rules: CategoryRule[]; 
           {message.text}
         </p>
       )}
-      <p className="small mute" style={{ maxWidth: "80ch" }}>
+      <p className="small mute" style={{ maxWidth: "80ch", marginTop: 12 }}>
         Download the statement from your bank or card website as CSV or Excel. The file is read on this device; only the lines (date, description, amount, balance) are saved to your database. Importing the same statement again adds nothing. PDF statements and automatic import (statement emails, Account Aggregator, phone) are planned.
       </p>
     </section>

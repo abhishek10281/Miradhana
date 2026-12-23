@@ -1,6 +1,6 @@
 # Simpler screens
 
-- Status: Building (parts 1 to 3 of 4: colours and layout fixes, then the Overview, Stocks, Budget and Insights tabs)
+- Status: Shipped (23 Dec 2026, in four pull requests)
 - Owner agent: platform
 - Last updated: 2026-12-23
 
@@ -42,6 +42,14 @@ Part 3, Budget and Insights:
 - **Budget**: the month picker stays above the tabs. This month (what's left, share of salary, bills, extras), Transactions (statement import, lines, patterns, earlier imports) and Setup (salary, fixed costs, category rules). Links to fill in a salary or an amount open Setup.
 - **Insights**: Returns (with rebalancing and financial independence), SIPs (checks and calendar), Before you sell, and Withdrawals. A missed-SIP alert opens the SIPs tab.
 
+Part 4, History, Tax, Settings and Plan:
+
+- **History**: SIPs (by financial year, changes) and Money in and out (worth over time, put in by month, redemptions, recent changes).
+- **Tax**: Estimate (with advance tax), Salary slips, and Gains (booked and not sold yet).
+- **Settings** has three tabs, each its own page: General (modules, alerts, data sources), Brokers, and Account (people, your data, activity). Four were planned; modules and data sources fit in General.
+- **Plan** stays one page, without the line that repeated the figures above it and the "returns" label that overlapped others on a phone.
+- **Phone**: the money logs are two-line rows, and the capital gains table no longer breaks words.
+
 Parts 2 to 4 split pages into tabs. Nothing is removed, only moved:
 
 | Page | Tabs |
@@ -52,7 +60,7 @@ Parts 2 to 4 split pages into tabs. Nothing is removed, only moved:
 | Insights | Returns, SIPs, Before you sell, Withdrawals |
 | History | SIPs, Money in and out |
 | Tax | Estimate, Salary slips, Gains |
-| Settings | General, Modules and data, Brokers, Account |
+| Settings | General, Brokers, Account |
 
 ## Data model
 
