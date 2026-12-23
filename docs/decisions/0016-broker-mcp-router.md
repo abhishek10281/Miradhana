@@ -1,6 +1,6 @@
 # 0016. One Miradhana MCP server that routes to the brokers
 
-- Status: Proposed (it would send holdings to an assistant's provider, so the owner decides)
+- Status: Accepted (23 December 2026: the owner wants it built later, usable from Miradhana's screen and from Claude)
 - Date: 2026-12-23
 
 ## Context
@@ -16,10 +16,12 @@ brokers, reads them and merges them, but only for its own pages.
 - Miradhana gets its own MCP server at `/api/mcp`, inside the Next.js app.
 - It offers three or four read-only tools of its own that are the same for
   every broker. It doesn't pass brokers' tools through.
+- The same tools run from a page in Miradhana and from an assistant.
 - A router shared with the app's sync decides per source: read it live, use
   the last saved holdings, or say that it needs a new sign-in.
 - The first version answers from saved holdings only.
-- Off by default, for self-hosted installs. The app's own pages keep calling
+- An assistant gets in only with a token the person creates; for self-hosted
+  installs. The app's own pages keep calling
   the functions directly.
 
 The plan is in [specs/broker-mcp-router.md](../specs/broker-mcp-router.md).
