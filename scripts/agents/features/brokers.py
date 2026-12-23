@@ -1,7 +1,7 @@
 """
 Brokers check: Settings → Brokers (its own page) is one list with a row per
-broker (Zerodha, Groww, Angel One, the CAS statement), and every row can be
-clicked to connect: Connect signs in, opens the upload, or, where it can't
+broker (Zerodha, Groww, INDmoney, Angel One, the CAS statement), each with its logo
+tile, and every row can be clicked to connect: Connect signs in, opens the upload, or, where it can't
 work on this install, opens a note saying why. Each connection sits under its
 broker's row; the demo's made-up ones carry no buttons. General settings no
 longer carries brokers, Overview splits the money by broker and links to the
@@ -11,7 +11,7 @@ fund table to one broker.
 
 from feature_checks import FeatureRun  # type: ignore[import-not-found]
 
-ROWS = (("zerodha", "Zerodha"), ("groww", "Groww"), ("angelone", "Angel One"), ("cas", "CAS statement"))
+ROWS = (("zerodha", "Zerodha"), ("groww", "Groww"), ("indmoney", "INDmoney"), ("angelone", "Angel One"), ("cas", "CAS statement"))
 
 
 async def check(run: FeatureRun) -> None:
@@ -54,6 +54,19 @@ async def check(run: FeatureRun) -> None:
             continue
         row = row.first
         own = [connector for connector in connectors if connector.get("broker") == broker]
+        logo = row.locator(".broker-row-head > .broker-logo")
+        if not await logo.count():
+            run.problem(f"{label}'s row has no logo")
+        else:
+            size = await logo.first.bounding_box()
+            if not size or size["width"] < 24 or abs(size["width"] - size["height"]) > 1:
+                run.problem(f"{label}'s logo isn't a square tile of at least 24px: {size}")
+            picture = logo.first.locator("img")
+            if await picture.count():
+                if not await picture.first.evaluate("image => image.complete && image.naturalWidth > 0"):
+                    run.problem(f"{label}'s logo picture didn't load")
+            elif not (await logo.first.locator("svg").count() or (await logo.first.text_content() or "").strip()):
+                run.problem(f"{label}'s logo tile is empty")
         row_text = await row.text_content() or ""
         if own and not any(connector.get("reads", "") in row_text for connector in own):
             run.problem(f"{label}'s row doesn't say what it reads")

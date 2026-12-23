@@ -15,7 +15,7 @@ import type { StockHolding } from "./portfolioData";
 import type { BrokerPart, Holding } from "./types";
 
 /** A broker, or another place holdings come from (a CAS statement, manual entry, the demo). */
-export type BrokerId = "zerodha" | "groww" | "angelone" | "cas" | "manual" | "demo";
+export type BrokerId = "zerodha" | "groww" | "indmoney" | "angelone" | "cas" | "manual" | "demo";
 
 /** How a connection is made: sign-in on the broker's MCP server (OAuth), the person's own API key, or a file they upload. */
 export type ConnectMethod = "mcp-oauth" | "api-key" | "upload";
@@ -32,6 +32,8 @@ export interface BrokerDefinition {
   dataSources: readonly DataSourceKey[];
   /** one line for Settings → Brokers */
   description: string;
+  /** true when the broker also shows accounts linked from other brokers (INDmoney): what it says is held elsewhere is counted there, once */
+  showsLinkedAccounts?: boolean;
 }
 
 /** Every broker, in the order Settings and the filters list them. */
@@ -51,6 +53,15 @@ export const BROKERS: readonly BrokerDefinition[] = [
     method: "mcp-oauth",
     dataSources: ["groww-mcp"],
     description: "Sign in on Groww's page: stocks through Groww's official MCP server. Mutual funds once Groww adds them there.",
+  },
+  {
+    id: "indmoney",
+    color: "var(--b-indmoney)",
+    label: "INDmoney",
+    method: "mcp-oauth",
+    dataSources: ["indmoney-mcp"],
+    description: "Sign in on INDmoney's page: Indian stocks and mutual funds through INDmoney's official MCP server.",
+    showsLinkedAccounts: true,
   },
   {
     id: "angelone",
@@ -235,23 +246,88 @@ export interface BrokerRead {
   broker: BrokerId;
   funds: Holding[];
   stocks: StockHolding[];
+  /** only from a broker that shows linked accounts: what it says is held at another broker Miradhana connects */
+  linked?: LinkedHoldings[];
+  /** only from a broker that shows linked accounts: what it shows without saying which account it is in */
+  unsure?: { funds: Holding[]; stocks: StockHolding[] };
 }
+
+/** Holdings a broker that shows linked accounts (INDmoney) says are held at another broker. */
+export interface LinkedHoldings {
+  from: BrokerId;
+  funds: Holding[];
+  stocks: StockHolding[];
+}
+
+/** A holding left out of the total because another connection already counts it: `from` is the broker it is linked from, or null when the broker didn't say and one connected directly holds the same. */
+export interface LeftOutHolding {
+  broker: BrokerId;
+  from: BrokerId | null;
+  name: string;
+}
+
+const sameFund = (one: Holding, other: Holding) => one.id === other.id;
+const sameStock = (one: StockHolding, other: StockHolding) => one.symbol === other.symbol || (one.isin !== "" && one.isin === other.isin);
 
 /**
  * The portfolio after a sync: brokers read now replace their holdings, the
  * last saved holdings of brokers in `keep` that weren't read stay as they
  * were, and anything else (a disconnected broker, the demo) drops out.
  * Two reads from the same broker add up.
+ *
+ * A broker that shows linked accounts (INDmoney) is counted once with the
+ * rest: a direct connection wins. What it says is held at a broker that is
+ * read now or has saved holdings is left out (that broker counts it); what it
+ * doesn't place is left out when a broker connected directly holds the same
+ * fund or stock. Both come back in `leftOut`, so Settings can say so.
  */
-export function consolidate(saved: { funds: Holding[]; stocks: StockHolding[] }, reads: BrokerRead[], keep: Iterable<BrokerId>): { funds: Holding[]; stocks: StockHolding[] } {
+export function consolidate(saved: { funds: Holding[]; stocks: StockHolding[] }, reads: BrokerRead[], keep: Iterable<BrokerId>): { funds: Holding[]; stocks: StockHolding[]; leftOut: LeftOutHolding[] } {
   const readBrokers = new Set(reads.map((read) => read.broker));
   const kept = [...new Set(keep)].filter((broker) => !readBrokers.has(broker));
   const keptFunds = kept.flatMap((broker) => saved.funds.map((fund) => fundAtBroker(fund, broker)).filter((fund): fund is Holding => fund !== null));
   const keptStocks = kept.flatMap((broker) => saved.stocks.map((stock) => stockAtBroker(stock, broker)).filter((stock): stock is StockHolding => stock !== null));
-  return {
-    funds: mergeFunds([...keptFunds, ...reads.flatMap((read) => tagWithBroker(read.funds, read.broker))]),
-    stocks: mergeStocks([...keptStocks, ...reads.flatMap((read) => tagWithBroker(read.stocks, read.broker))]),
-  };
+  const funds = [...keptFunds, ...reads.flatMap((read) => tagWithBroker(read.funds, read.broker))];
+  const stocks = [...keptStocks, ...reads.flatMap((read) => tagWithBroker(read.stocks, read.broker))];
+  const counted = new Set<BrokerId>([...readBrokers, ...brokersHeld([...keptFunds, ...keptStocks])]);
+  const direct = { funds: [...funds], stocks: [...stocks] };
+  const leftOut: LeftOutHolding[] = [];
+  for (const read of reads) {
+    for (const group of read.linked ?? []) {
+      if (counted.has(group.from)) {
+        leftOut.push(...group.funds.map((fund) => ({ broker: read.broker, from: group.from, name: fund.name })), ...group.stocks.map((stock) => ({ broker: read.broker, from: group.from, name: stock.symbol })));
+      } else {
+        funds.push(...tagWithBroker(group.funds, read.broker));
+        stocks.push(...tagWithBroker(group.stocks, read.broker));
+      }
+    }
+    for (const fund of read.unsure?.funds ?? []) {
+      if (direct.funds.some((other) => sameFund(other, fund))) leftOut.push({ broker: read.broker, from: null, name: fund.name });
+      else funds.push(...tagWithBroker([fund], read.broker));
+    }
+    for (const stock of read.unsure?.stocks ?? []) {
+      if (direct.stocks.some((other) => sameStock(other, stock))) leftOut.push({ broker: read.broker, from: null, name: stock.symbol });
+      else stocks.push(...tagWithBroker([stock], read.broker));
+    }
+  }
+  return { funds: mergeFunds(funds), stocks: mergeStocks(stocks), leftOut };
+}
+
+const holdingCount = (count: number) => `${count} holding${count === 1 ? "" : "s"}`;
+
+/** What Settings says on a broker's connection about the holdings `consolidate` left out for it; empty when nothing was. */
+export function leftOutNote(leftOut: LeftOutHolding[], broker: BrokerId): string {
+  const label = brokerDefinition(broker).label;
+  const mine = leftOut.filter((item) => item.broker === broker);
+  const notes = BROKERS.flatMap(({ id, label: fromLabel }) => {
+    const linked = mine.filter((item) => item.from === id).length;
+    return linked ? [`${holdingCount(linked)} from your linked ${fromLabel} account ${linked === 1 ? "is" : "are"} counted under ${fromLabel}, not twice.`] : [];
+  });
+  const doubtful = mine.filter((item) => item.from === null).map((item) => item.name);
+  if (doubtful.length) {
+    const names = doubtful.slice(0, 3).join(", ") + (doubtful.length > 3 ? ` and ${doubtful.length - 3} more` : "");
+    notes.push(`Left out ${holdingCount(doubtful.length)} a broker you connected directly also holds (${names}), because ${label} didn't say which account ${doubtful.length === 1 ? "it is" : "they are"} in.`);
+  }
+  return notes.join(" ");
 }
 
 /** The `source` a consolidated snapshot is saved with: `kite` for Zerodha alone, `manual` for manual entry alone, otherwise `brokers`. */
@@ -319,7 +395,7 @@ export const demoOnly = (sources: readonly DataSourceKey[]) => sources.includes(
 
 /** One way Miradhana can read holdings, as Settings → Brokers lists it. */
 export interface Connector {
-  /** matches the connection id it makes: `zerodha-mcp`, `zerodha-app`, `groww`, `angelone`, `cas` */
+  /** matches the connection id it makes: `zerodha-mcp`, `zerodha-app`, `groww`, `indmoney`, `angelone`, `cas` */
   id: string;
   broker: BrokerId;
   /** the card's title: "Kite quick connect", "Groww MCP"… */
@@ -342,6 +418,7 @@ const CONNECTORS: readonly Omit<Connector, "on" | "disabled" | "connected">[] = 
   { id: "zerodha-mcp", broker: "zerodha", label: "Kite quick connect", method: "mcp-oauth", reads: "Mutual funds and stocks", dataSource: "kite-mcp" },
   { id: "zerodha-app", broker: "zerodha", label: "Your own Kite app", method: "api-key", reads: "Mutual funds, stocks and SIPs", dataSource: "kite" },
   { id: "groww", broker: "groww", label: "Groww MCP", method: "mcp-oauth", reads: "Stocks (funds once Groww adds them)", dataSource: "groww-mcp" },
+  { id: "indmoney", broker: "indmoney", label: "INDmoney MCP", method: "mcp-oauth", reads: "Indian stocks and mutual funds", dataSource: "indmoney-mcp" },
   { id: "angelone", broker: "angelone", label: "Angel One holdings file", method: "upload", reads: "Mutual funds and stocks from its CSV", dataSource: "manual" },
   { id: "cas", broker: "cas", label: "CAS statement", method: "upload", reads: "Every mutual fund folio, any platform", dataSource: "manual" },
 ];
@@ -397,7 +474,7 @@ export interface ConnectReadiness {
 }
 
 /** The brokers Settings → Brokers gives a row each, in order. */
-const ROW_BROKERS: readonly BrokerId[] = ["zerodha", "groww", "angelone", "cas"];
+const ROW_BROKERS: readonly BrokerId[] = ["zerodha", "groww", "indmoney", "angelone", "cas"];
 
 /** Where a sign-in connector sends the person, coming back to Settings → Brokers. */
 export function signInPath(connector: Pick<Connector, "id" | "broker">): string {

@@ -37,6 +37,14 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 23 Dec 2026, **Broker logos and INDmoney.** Each broker row shows the
+  broker's real logo (Zerodha from Simple Icons; Groww, INDmoney and Angel One
+  from their own sites, picked by the owner), marked as trademarks outside the
+  MIT licence. INDmoney connects through its official read-only MCP server,
+  on by default; US stocks and deposits are left out for now. INDmoney also
+  shows accounts linked from other brokers, so a direct connection wins: its
+  linked or unplaced copies of what a connected broker holds are left out and
+  named on its connection (rule shared with the router design in PR 16).
 - 23 Dec 2026, **Every broker has a Connect.** Settings → Brokers is one list,
   one row per broker, and Connect always does something: signs in, opens the
   upload, or says what the install is missing. Zerodha quick connect and Groww

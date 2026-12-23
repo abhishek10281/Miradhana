@@ -17,6 +17,12 @@ The brokers offer different ways in (checked December 2026):
   Stocks and F&O today; Groww says mutual funds are coming. It can place
   orders.
 - Angel One: SmartAPI with the person's own API key; no official MCP server.
+- INDmoney (added 23 Dec 2026): an official hosted MCP server at
+  `mcp.indmoney.com/mcp`, OAuth 2.1 with PKCE, read-only by design (no order
+  tools). Its holdings come as one list of every asset (`networth_holdings`).
+  It also shows accounts linked from other brokers, so a direct connection
+  wins: what it says sits at a connected broker, or doesn't place but a
+  direct broker also holds, is left out of the total and named in Settings.
 - Mutual funds held anywhere: AMFI stopped MF Central sharing investor data
   with third-party apps in September 2025, so a CAS statement upload is the
   route.

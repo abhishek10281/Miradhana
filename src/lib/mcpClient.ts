@@ -9,11 +9,15 @@ import {
   readHoldings,
   readProfile,
   resourceMetadataHint,
+  sortByHeldAt,
+  splitMixedRows,
   toFundHoldings,
   toStockHoldings,
   type AuthEndpoints,
+  type BrokerHoldingRow,
   type McpTool,
 } from "./brokerMcp";
+import type { BrokerId, LinkedHoldings } from "./brokers";
 import type { StockHolding } from "./portfolioData";
 import type { Holding } from "./types";
 
@@ -313,42 +317,69 @@ export class McpSession {
 export interface McpHoldings {
   funds: Holding[];
   stocks: StockHolding[];
+  /** from a broker that shows linked accounts: what it says is held at another broker Miradhana connects */
+  linked: LinkedHoldings[];
+  /** from a broker that shows linked accounts: what it doesn't say which account holds */
+  unsure: { funds: Holding[]; stocks: StockHolding[] };
   account: { id: string | null; name: string | null };
   /** holdings that came without a price (valued at their average price) */
   unpriced: number;
+  /** holdings left out because Miradhana doesn't track their kind yet (US stocks, deposits…) */
+  skipped: number;
+}
+
+/** One tool's rows as holdings: a mixed list is split into stocks and funds first. */
+function rowsToHoldings(rows: BrokerHoldingRow[], kind: "mixed" | "stocks" | "funds") {
+  const split = kind === "mixed" ? splitMixedRows(rows) : { stocks: kind === "stocks" ? rows : [], funds: kind === "funds" ? rows : [], skipped: 0 };
+  const mappedStocks = toStockHoldings(split.stocks);
+  const mappedFunds = toFundHoldings(split.funds);
+  return { funds: mappedFunds.funds, stocks: mappedStocks.stocks, unpriced: mappedStocks.unpriced + mappedFunds.unpriced, skipped: split.skipped };
 }
 
 /**
  * Reads holdings from any broker's MCP server: lists its tools, picks the
- * stock and fund holdings tools (and the profile) by name and shape, calls
- * them (read-only) and maps the rows. Throws `McpError` with code
- * `no-holdings-tool` when the server has no holdings tool Miradhana may call,
- * and `unreadable` when the answer doesn't look like holdings.
+ * stock and fund holdings tools (or one tool that lists both, split by
+ * `splitMixedRows`) and the profile by name and shape, calls them
+ * (read-only) and maps the rows. For a broker that shows accounts linked from
+ * other brokers, pass it as `linkedAccountsOf`: rows are then sorted by where
+ * it says they are held (`sortByHeldAt`) so `consolidate` counts them once.
+ * Throws `McpError` with code `no-holdings-tool` when the server has no
+ * holdings tool Miradhana may call, and `unreadable` when the answer doesn't
+ * look like holdings.
  */
-export async function fetchMcpHoldings(serverUrl: string, token: string, label: string): Promise<McpHoldings> {
+export async function fetchMcpHoldings(serverUrl: string, token: string, label: string, linkedAccountsOf: BrokerId | null = null): Promise<McpHoldings> {
   const session = await McpSession.open(serverUrl, token, label);
   try {
     const picked = pickHoldingsTools(await session.listTools());
-    if (!picked.stocks && !picked.funds) throw new McpError(`${label}'s MCP server has no holdings tool Miradhana can read yet`, false, "no-holdings-tool");
-    let unpriced = 0;
-    let stocks: StockHolding[] = [];
-    let funds: Holding[] = [];
-    if (picked.stocks) {
-      const rows = readHoldings(await session.callTool(picked.stocks.name, picked.stocks.args));
-      if (!rows) throw new McpError(`${label}'s holdings came back in a shape Miradhana can't read`, false, "unreadable");
-      const mapped = toStockHoldings(rows);
-      stocks = mapped.stocks;
-      unpriced += mapped.unpriced;
-    }
-    if (picked.funds) {
-      const rows = readHoldings(await session.callTool(picked.funds.name, picked.funds.args));
-      if (!rows) throw new McpError(`${label}'s fund holdings came back in a shape Miradhana can't read`, false, "unreadable");
-      const mapped = toFundHoldings(rows);
-      funds = mapped.funds;
-      unpriced += mapped.unpriced;
+    if (!picked.stocks && !picked.funds && !picked.mixed) throw new McpError(`${label}'s MCP server has no holdings tool Miradhana can read yet`, false, "no-holdings-tool");
+    const result: Omit<McpHoldings, "account"> = { funds: [], stocks: [], linked: [], unsure: { funds: [], stocks: [] }, unpriced: 0, skipped: 0 };
+    const tally = (mapped: ReturnType<typeof rowsToHoldings>) => {
+      result.unpriced += mapped.unpriced;
+      result.skipped += mapped.skipped;
+      return mapped;
+    };
+    for (const [kind, tool] of [["mixed", picked.mixed], ["stocks", picked.stocks], ["funds", picked.funds]] as const) {
+      if (!tool) continue;
+      const rows = readHoldings(await session.callTool(tool.name, tool.args));
+      if (!rows) throw new McpError(`${label}'s ${kind === "funds" ? "fund " : ""}holdings came back in a shape Miradhana can't read`, false, "unreadable");
+      const sorted = linkedAccountsOf ? sortByHeldAt(rows, linkedAccountsOf) : { own: rows, linked: [], unmarked: [] };
+      const own = tally(rowsToHoldings(sorted.own, kind));
+      result.funds.push(...own.funds);
+      result.stocks.push(...own.stocks);
+      for (const group of sorted.linked) {
+        const mapped = tally(rowsToHoldings(group.rows, kind));
+        const existing = result.linked.find((linked) => linked.from === group.from);
+        if (existing) {
+          existing.funds.push(...mapped.funds);
+          existing.stocks.push(...mapped.stocks);
+        } else result.linked.push({ from: group.from, funds: mapped.funds, stocks: mapped.stocks });
+      }
+      const unmarked = tally(rowsToHoldings(sorted.unmarked, kind));
+      result.unsure.funds.push(...unmarked.funds);
+      result.unsure.stocks.push(...unmarked.stocks);
     }
     const account = picked.profile ? await session.callTool(picked.profile.name, picked.profile.args).then(readProfile, () => ({ id: null, name: null })) : { id: null, name: null };
-    return { funds, stocks, account, unpriced };
+    return { ...result, account };
   } finally {
     await session.close();
   }

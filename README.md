@@ -42,7 +42,7 @@ Settings (`/settings`, with Brokers at `/settings/brokers`) and the setup check 
 
 ### Data sources
 
-Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,groww-mcp`) lists the ones that are on; `all` turns on every source. **Nothing requires Kite**, and nothing asks for an account until you click Connect.
+Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,groww-mcp,indmoney-mcp`) lists the ones that are on; `all` turns on every source. **Nothing requires Kite**, and nothing asks for an account until you click Connect.
 
 | Source (key) | What it does | What it needs |
 | --- | --- | --- |
@@ -51,10 +51,11 @@ Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual,ki
 | Kite, own app (`kite`) | Live mutual funds, SIPs, stocks and fund orders from your own free Kite Connect **Personal** app; the API secret is encrypted (AES-256-GCM) before it's stored. Also enables the sync token and Coin SWP/STP ingest | A Kite Connect app with Redirect URL `https://<your-domain>/api/kite/callback`, an encryption key (`MIRADHANA_ENCRYPTION_KEY` or `AUTH_SECRET`) |
 | Kite quick connect (`kite-mcp`) | One click: sign in on Zerodha's page; funds and stocks through Zerodha's hosted Kite MCP service (OAuth with PKCE). No API keys, no SIP list | An encryption key; optional `KITE_MCP_URL` for a self-hosted Kite MCP server |
 | Groww (`groww-mcp`) | Sign in on Groww's own page; stocks through Groww's official MCP server (`mcp.groww.in`). Groww says mutual funds are coming there | A database and an encryption key; optional `GROWW_MCP_URL` |
+| INDmoney (`indmoney-mcp`) | Sign in on INDmoney's own page; Indian stocks and mutual funds through INDmoney's official MCP server (`mcp.indmoney.com`). US stocks and deposits are left out for now | A database and an encryption key; optional `INDMONEY_MCP_URL` |
 
-**Brokers.** Connect as many as you like in **Settings → Brokers**: one list with a **Connect** on every broker. It signs you in on the broker's own page, opens the file upload, or says exactly what your install is missing (usually `MIRADHANA_ENCRYPTION_KEY`). Zerodha (either Kite source), Groww, Angel One by uploading the holdings file you download from Angel One, and a CAS statement from CAMS or KFintech for funds bought anywhere else (both part of `manual`). The CAS PDF is read in your browser; only fund rows are saved, never your PAN or contact details. Miradhana merges them into one portfolio: every fund and stock carries a pill for each broker it sits at, lists filter by broker, and Overview shows a "By broker" split.
+**Brokers.** Connect as many as you like in **Settings → Brokers**: one list with a **Connect** on every broker. It signs you in on the broker's own page, opens the file upload, or says exactly what your install is missing (usually `MIRADHANA_ENCRYPTION_KEY`). Zerodha (either Kite source), Groww, INDmoney, Angel One by uploading the holdings file you download from Angel One, and a CAS statement from CAMS or KFintech for funds bought anywhere else (both part of `manual`). The CAS PDF is read in your browser; only fund rows are saved, never your PAN or contact details. Miradhana merges them into one portfolio: every fund and stock carries a pill for each broker it sits at, lists filter by broker, and Overview shows a "By broker" split. INDmoney also shows accounts you linked from other brokers; a broker you connect directly wins, so the same shares are never counted twice, and Settings names anything left out.
 
-Miradhana only reads from brokers; it never places orders. Groww's and Kite's MCP servers can place orders, so every tool call is checked against a list of read tools before it is sent. Kite ends every session at 6 AM IST, so it's one sign-in a day.
+Miradhana only reads from brokers; it never places orders. Groww's and Kite's MCP servers can place orders (INDmoney's can't), so every tool call is checked against a list of read tools before it is sent. Kite ends every session at 6 AM IST, so it's one sign-in a day.
 
 ### Infrastructure (all optional)
 
@@ -73,7 +74,7 @@ Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead 
 | Variable | What |
 | --- | --- |
 | `MIRADHANA_MODULES` | comma-separated module keys, e.g. `overview,plan,insights`. Default: all |
-| `MIRADHANA_DATA_SOURCES` | comma-separated source keys (`demo`, `manual`, `kite`, `kite-mcp`, `groww-mcp`), `all` or `none`. Default: `demo,manual,kite-mcp,groww-mcp` |
+| `MIRADHANA_DATA_SOURCES` | comma-separated source keys (`demo`, `manual`, `kite`, `kite-mcp`, `groww-mcp`, `indmoney-mcp`), `all` or `none`. Default: `demo,manual,kite-mcp,groww-mcp,indmoney-mcp` |
 | `MIRADHANA_DATA_DIR` | folder for the built-in database. Default: in memory |
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | use Supabase Postgres instead of the built-in database. Server-only |
 | `AUTH_SECRET` | session secret: `openssl rand -base64 33` |
@@ -82,6 +83,7 @@ Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead 
 | `MIRADHANA_ENCRYPTION_KEY` | 32 random bytes, base64, for Kite secrets and tokens |
 | `MIRADHANA_ALLOW_OPEN` | `true` to allow Supabase without sign-in (private networks only) |
 | `KITE_MCP_URL` | a self-hosted Kite MCP server instead of `https://mcp.kite.trade` |
+| `GROWW_MCP_URL`, `INDMONEY_MCP_URL` | another Groww or INDmoney MCP address instead of `https://mcp.groww.in/mcp` and `https://mcp.indmoney.com/mcp` |
 | `MFAPI_URL` | fund NAV data source instead of `https://api.mfapi.in` |
 | `MIRADHANA_ASK_ENGINE` | `local` lets people type their own questions in Ask, answered by a model in Ollama. Default: `builtin`, suggested questions only |
 | `MIRADHANA_ASK_MODEL` | the Ollama model, e.g. `qwen3:14b`. Default: `qwen3:8b` |
@@ -178,3 +180,4 @@ A new data source works the same way in [`src/lib/dataSources.ts`](src/lib/dataS
 - Features: [docs/features.md](docs/features.md) · architecture with diagrams: [docs/architecture.md](docs/architecture.md) · API: [docs/api.md](docs/api.md) · design system: [DESIGN.md](DESIGN.md) · decisions: [docs/decisions](docs/decisions/README.md) · how to contribute: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Stack: Next.js 15 (App Router), React 19, TypeScript, Zustand, Recharts, Postgres (PGlite built in, or Supabase), Auth.js (Google).
 - On a phone: open it in Safari or Chrome and add it to the home screen; the UI uses a tab bar and safe areas.
+- Trademarks: Zerodha, Kite, Groww, INDmoney, Angel One, CAMS and KFintech are trademarks of their owners. Their names and logos appear only to say which broker you connect to, and aren't covered by Miradhana's MIT licence.

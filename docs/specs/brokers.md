@@ -2,7 +2,7 @@
 
 - Status: Shipped (PR #3)
 - Owner agent: finance-brokers
-- Last updated: 2026-12-22 (kept holdings fixed with the CAS import)
+- Last updated: 2026-12-23 (INDmoney through its official MCP server)
 
 ## Problem
 
@@ -13,7 +13,8 @@ it sits at, without ever being able to trade.
 ## User flow
 
 1. Settings → Brokers → All connectors: Zerodha (Kite quick connect or own app),
-   Groww (sign in on Groww's page), or Angel One (upload its holdings CSV).
+   Groww or INDmoney (sign in on the broker's own page), or Angel One (upload
+   its holdings CSV).
 2. Miradhana reads the holdings once, read-only, and saves a snapshot when
    something changed.
 3. Overview, Stocks and History show one portfolio: a pill per broker on each
@@ -34,6 +35,47 @@ it sits at, without ever being able to trade.
   broker; hidden when everything sits at one broker.
 - **By broker** card on Overview: a bar per broker with share, value and count.
 - Phone: rows stack; chips wrap; the card's bars keep their labels.
+
+## INDmoney (23 Dec 2026)
+
+- The owner asked for INDmoney. It runs an official, read-only MCP server
+  (`https://mcp.indmoney.com/mcp`, `INDMONEY_MCP_URL` to change it) with
+  OAuth 2.1 and PKCE, so it uses the same sign-in routes and MCP client as
+  Groww: data source `indmoney-mcp` (on by default, decision 0015), broker
+  `indmoney`, connector `indmoney`.
+- INDmoney has no separate stock and fund holdings tools. Its
+  `networth_holdings` lists every holding together, so `pickHoldingsTools`
+  picks it (as `mixed`) only when a server has neither, and
+  `splitMixedRows` sorts the rows: the broker's asset type first (stock,
+  equity, share or ETF; mf or mutual fund), then the ISIN (INE a company, INF
+  a fund). US stocks, other foreign ISINs, deposits and anything else are
+  left out and counted, and the connection says how many.
+- INDmoney doesn't publish the shape of that answer, so the mapping follows
+  the field names other brokers use. The first sync with a real account is
+  what proves it; if the shape differs, the connection shows "Didn't answer"
+  or "No holdings yet" with the reason rather than saving anything wrong.
+- **Counted once.** INDmoney also shows accounts people link from other
+  brokers (Zerodha, ICICI Direct…), and consolidation adds up what each broker
+  reports, so the same shares could be counted twice. The rule: a direct
+  connection wins.
+  - A row INDmoney says is held at a broker Miradhana connects (its
+    `broker_name`, `platform` or similar field names Zerodha, Kite, Groww or
+    Angel One: `sortByHeldAt`) is left out when that broker is read in the
+    same sync or has saved holdings. Otherwise it counts under INDmoney.
+  - A row held at INDmoney itself or at a broker Miradhana doesn't connect
+    (ICICI Direct, Upstox…) counts under INDmoney.
+  - A row that doesn't say where it is held is left out when a broker
+    connected directly holds the same fund (same id, the ISIN) or stock (same
+    symbol or ISIN), and counts under INDmoney otherwise.
+  - What is left out is named on INDmoney's connection in Settings
+    (`leftOutNote`), so a total that looks low can be explained.
+  - Whether INDmoney marks linked rows at all isn't published. If it doesn't,
+    every row falls under the third case, which is the safe one: a broker
+    connected directly is never counted twice, at the cost of leaving out
+    INDmoney's own holding of something a direct broker also holds.
+  - The rule runs when INDmoney is read. Connecting Zerodha after INDmoney's
+    last sync settles at INDmoney's next one.
+  - The broker MCP router design (pull request 16) builds on the same rule.
 
 ## Data model
 

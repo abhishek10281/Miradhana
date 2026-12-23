@@ -14,7 +14,8 @@ signs in on the broker's own page, and Miradhana keeps the token encrypted.
 
 ## Decision
 
-The defaults become `demo,manual,kite-mcp,groww-mcp`. Your own Kite app
+The defaults become `demo,manual,kite-mcp,groww-mcp` (and `indmoney-mcp`
+once INDmoney joined the same day, for the same reason). Your own Kite app
 (`kite`) stays opt-in, because it needs a Kite developer app and an HTTPS
 redirect URL. Setting `MIRADHANA_DATA_SOURCES` still chooses exactly what is
 on, so an owner can switch any broker off.
