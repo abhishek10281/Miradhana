@@ -37,6 +37,10 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 23 Dec 2026, **sign-in is single sign-on with Google**, asked for by the owner.
+  Half set up, the app locks instead of opening. "Sign in, connect, then switch the
+  demo off" as one path is on the feature list, not built
+  ([specs/sign-in.md](docs/specs/sign-in.md)).
 - 23 Dec 2026, **gold and blue**, picked by the owner over electric blue and black
   and white. Gold is for actions only; key figures are plain text. Replaces violet
   and cyan ([DESIGN.md](DESIGN.md)).

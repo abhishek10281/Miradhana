@@ -66,7 +66,7 @@ Miradhana only reads from brokers; it never places orders. Groww's and Kite's MC
 | Typed questions in Ask | [Ollama](https://ollama.com), `ollama pull qwen3:8b`, `MIRADHANA_ASK_ENGINE=local` | Suggested questions only |
 | Encryption key for broker secrets | `MIRADHANA_ENCRYPTION_KEY` (`openssl rand -base64 32`) | Derived from `AUTH_SECRET`; with neither, no broker can be connected |
 
-Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead of opening a shared database to anyone, unless you set `MIRADHANA_ALLOW_OPEN=true` (for a private network only).
+Safety rule: with Supabase and no Google sign-in, or with only some of the four sign-in settings, Miradhana answers 503 instead of opening to anyone, unless you set `MIRADHANA_ALLOW_OPEN=true` (for a private network only).
 
 ### Environment variables
 

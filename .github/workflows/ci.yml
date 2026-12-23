@@ -91,6 +91,8 @@ jobs:
           sleep 8
           python scripts/agents/smoke.py 3200 /tmp/screens
           python scripts/agents/feature_checks.py 3200 /tmp/screens/features
+      - name: Google sign-in lets the owner in and keeps everyone else out
+        run: python scripts/agents/sign_in_check.py 3300 /tmp/screens/sign-in
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

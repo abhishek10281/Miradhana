@@ -75,9 +75,9 @@ flowchart LR
 
 | Mode | When | Who gets in |
 | --- | --- | --- |
-| `open` | sign-in not configured, built-in database (or `MIRADHANA_ALLOW_OPEN=true`) | everyone who can reach the server, as the one local user `you@example.com` (an owner) |
+| `open` | none of sign-in's Google or owner settings set, built-in database (or `MIRADHANA_ALLOW_OPEN=true`) | everyone who can reach the server, as the one local user `you@example.com` (an owner) |
 | `google` | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `MIRADHANA_OWNER_EMAILS` all set | owners and invited members only |
-| `locked` | Supabase set but sign-in isn't | nobody: every request answers 503, so a shared database is never opened by mistake |
+| `locked` | sign-in half set up (`src/lib/signIn.ts`), or Supabase set with no sign-in | nobody: every request answers 503 naming the settings still needed, so an install is never opened by mistake |
 
 In `google` mode Miradhana is invite-only. Owners come from `MIRADHANA_OWNER_EMAILS`; everyone else
 must be in the `members` table (managed in Settings → Account → People). The middleware
@@ -807,7 +807,7 @@ without code changes.
 - **Access**: in `google` mode, Google sign-in plus invite list, the session checked in middleware on every
   request and the invite again in every API route (`requireUser`, `requireOwner`).
   `open` mode is for a single person on a private machine or network; Supabase
-  without sign-in is `locked` (503) unless explicitly allowed.
+  without sign-in, or a half set up sign-in, is `locked` (503) unless explicitly allowed.
 - **Secrets at rest**: Kite API secrets and every Kite access token are
   AES-256-GCM encrypted (`src/lib/crypto.ts`). The key is
   `MIRADHANA_ENCRYPTION_KEY`, or derived from `AUTH_SECRET` with HKDF-SHA256.
@@ -855,7 +855,7 @@ CI jobs (`.github/workflows/ci.yml`), on every pull request:
 | --- | --- |
 | Type-check and build | `npm run lint`, `npm run knip`, `npm test`, `npm run docs:check`, `npm run build` |
 | Database migrations | `npm run db:migrate` twice against a fresh Postgres 16 (second run must apply nothing) |
-| Demo-mode smoke test | build, start with no environment, then `scripts/agents/smoke.py` (Python Playwright) opens every page and `scripts/agents/feature_checks.py` runs every feature check, at desktop and phone width; screenshots are uploaded |
+| Demo-mode smoke test | build, start with no environment, then `scripts/agents/smoke.py` (Python Playwright) opens every page and `scripts/agents/feature_checks.py` runs every feature check, at desktop and phone width; `scripts/agents/sign_in_check.py` then runs the build with Google sign-in on; screenshots are uploaded |
 | Commit messages | Conventional Commits, no AI co-author lines, this document kept current, and feature docs kept current (`docs-check.ts --changed`) |
 
 CI also fails a pull request that changes API routes, migrations, the
@@ -912,7 +912,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/lib/stockInsights.ts` | stock concentration warnings and movers |
 | `scripts/test-*.ts` | unit tests (`npm test`, run in CI) |
 | `scripts/dev/fake-supabase.ts` | the built-in database with demo data behind a Supabase-compatible API (`npm run db:fake`) |
-| `scripts/agents/smoke.py`, `verify.sh` | demo-mode smoke test of every page; the full local gate |
+| `scripts/agents/smoke.py`, `sign_in_check.py`, `verify.sh` | demo-mode smoke test of every page; the same build with Google sign-in on; the full local gate |
 | `src/components/KiteConnect.tsx` | the Kite widget on Settings → Brokers, and how a sign-in went (shown by `DataStatus.tsx`, the one line per page about where the numbers come from) |
 | `src/components/StateSync.tsx`, `PortfolioLoader.tsx` | browser ↔ server sync |
 | `supabase/migrations/` | database schema and `ingest_snapshot` |

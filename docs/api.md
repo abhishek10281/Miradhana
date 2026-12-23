@@ -7,7 +7,7 @@ The two ingest routes take a Kite sync token instead. Routes of a module that
 is off for the install (`MIRADHANA_MODULES`, see `src/lib/modules.ts`) or of a
 data source that is off (`MIRADHANA_DATA_SOURCES`: `/api/kite/*`,
 `/api/kite-mcp/*`, `/api/portfolio/import`) answer `404`. With Supabase and no
-sign-in (and `MIRADHANA_ALLOW_OPEN` unset) every route answers `503`. Numbers
+sign-in, or a half set up one (and `MIRADHANA_ALLOW_OPEN` unset), every route answers `503`. Numbers
 are rupees. Times are ISO 8601.
 
 Finance numbers are worked out from the database: the latest saved snapshot

@@ -2,7 +2,8 @@
 # The one gate every agent loops on until it passes (see CLAUDE.md "Harness and loop").
 # Runs the same checks as CI (lint, unused code and styles, unit tests, docs, build), then in demo mode (no sign-in,
 # the built-in database with demo data) a browser smoke test of every page and the feature checks
-# (scripts/agents/features/: each feature used the way a person uses it, finance numbers checked against the API).
+# (scripts/agents/features/: each feature used the way a person uses it, finance numbers checked against the API),
+# and last the sign-in check, which runs the same build with Google sign-in on.
 # Prints a short summary of what failed. When everything passes it leaves a stamp named after the git tree
 # that passed (.git/verify-passed/<tree>, shared by every worktree) that scripts/agents/ship.sh requires before
 # merging. Stamps are per tree, so verifying one branch never cancels another's.
@@ -42,6 +43,9 @@ if [ ${#failures[@]} -eq 0 ]; then
   step features python3 scripts/agents/feature_checks.py "$app_port" "$log_folder/features"
   # The server runs in its own process group (setsid), so this stops next-server too, not just npx.
   kill -- "-$app_pid" 2>/dev/null
+  wait "$app_pid" 2>/dev/null
+  # The same build with Google sign-in switched on, on the port just freed (the check starts its own servers).
+  step sign-in python3 scripts/agents/sign_in_check.py "$app_port" "$log_folder/sign-in"
 fi
 
 stamp_folder="$(git rev-parse --git-common-dir)/verify-passed"

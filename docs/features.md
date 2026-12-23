@@ -479,7 +479,15 @@ from Insights, over 20 years.
 
 ### ✅ Google sign-in with invites: only people you invite get in
 
-- Owners invite by email; everyone else is turned away.
+- One click on Google's own page (single sign-on); Miradhana holds no passwords. Owners invite by email; everyone else
+  is turned away. Off until its four settings are filled in ([self-hosting.md](self-hosting.md#set-up-google-sign-in)).
+- A signed-in person starts with their own empty portfolio, never the demo's made-up one.
+- Half set up, the app serves nothing and names the settings it still needs (since 23 Dec 2026).
+  Design: [specs/sign-in.md](specs/sign-in.md).
+
+| Planned | What it would do | Status |
+| --- | --- | --- |
+| Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026, to be built after sign-in. Design notes: [specs/sign-in.md](specs/sign-in.md#open-questions). | 📋 |
 
 ### ✅ Kite quick connect: link Zerodha without API keys
 
@@ -524,7 +532,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 - With no environment variables: a built-in Postgres (PGlite) in the server process with every migration applied,
   demo data loaded, and one local user with no sign-in. `MIRADHANA_DATA_DIR` keeps it on disk.
-- Supabase and Google sign-in switch on with their variables; Supabase without sign-in answers 503 unless
+- Supabase and Google sign-in switch on with their variables; Supabase without sign-in, or a half set up sign-in, answers 503 unless
   `MIRADHANA_ALLOW_OPEN=true`.
 
 ### ✅ Data APIs: every module's numbers as JSON

@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
-import { accessMode, enabledDataSources, enabledModules, ownerEmails } from "@/lib/config";
+import { accessMode, enabledDataSources, enabledModules, lockedMessage, ownerEmails } from "@/lib/config";
 import { isOwnerOnlyPath } from "@/lib/ownerOnly";
 import { homeHref, moduleForPath } from "@/lib/modules";
 import { dataSourceForPath } from "@/lib/dataSources";
@@ -51,13 +51,13 @@ const googleGate = auth((request) => {
 
 /**
  * Every request: open mode (no Google sign-in configured) serves the one
- * local user; Google mode needs a session; a hosted database with no sign-in
- * serves nothing rather than opening real data up by accident.
+ * local user; Google mode needs a session; a half set up sign-in, or a hosted
+ * database with none, serves nothing rather than opening up by accident.
  */
 export default async function middleware(request: NextRequest, event: Parameters<typeof googleGate>[1]) {
   const mode = accessMode();
   if (mode === "locked") {
-    return new NextResponse("Miradhana is locked: this install uses a hosted database but no sign-in. Set AUTH_SECRET, AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET and MIRADHANA_OWNER_EMAILS, or MIRADHANA_ALLOW_OPEN=true to serve it without sign-in.", { status: 503 });
+    return new NextResponse(lockedMessage(), { status: 503 });
   }
   if (mode === "open") {
     if (request.nextUrl.pathname === "/signin") return NextResponse.redirect(new URL("/", request.nextUrl.origin));
