@@ -1,7 +1,8 @@
 """
 Redesign check: the ask box finds a page, an answer and a holding by keyboard
 and by chip; Night is pitch black and Day is white; the trend lines are drawn;
-profit is green and loss is red; and no page scrolls sideways in either theme.
+profit is green and loss is red; Overview opens with the money; share bars are
+drawn out of 100%; and no page scrolls sideways in either theme.
 """
 
 import re
@@ -59,9 +60,30 @@ async def check_profit_colors(run: FeatureRun, theme: str) -> None:
             run.problem(f"{theme}: the {tone} colour is {color}")
 
 
+async def check_money_first(run: FeatureRun) -> None:
+    """Overview opens with the money, every page mentions the connection once, and share bars are drawn out of 100%."""
+    await run.open("/")
+    hero = await run.page.locator(".hero").bounding_box()
+    today = await run.page.locator("#morning-h").bounding_box()
+    if not hero or not today or hero["y"] > today["y"]:
+        run.problem("Overview doesn't open with the money put in")
+    for path in PAGES[:7]:
+        await run.open(path)
+        mentions = await run.page.locator(".main").get_by_text(re.compile("Connect Kite|Connect a broker|Kite isn't set up|Log in with Kite")).count()
+        if mentions > 1:
+            run.problem(f"{path} mentions the broker connection {mentions} times")
+    await run.open("/stocks")
+    for row in await run.page.locator("section:has(#conc-h) .hbar").all():
+        share = float((await row.locator(".v").inner_text()).split("%")[0])
+        drawn = await row.locator(".track > i").evaluate("bar => 100 * bar.getBoundingClientRect().width / bar.parentElement.getBoundingClientRect().width")
+        if abs(share - drawn) > 1:
+            run.problem(f"a {share}% holding fills {drawn:.0f}% of its bar")
+
+
 async def check(run: FeatureRun) -> None:
-    """The ask box, then every page in both themes."""
+    """The ask box, the layout rules, then every page in both themes."""
     await check_ask_box(run)
+    await check_money_first(run)
     for theme, background in BACKGROUND.items():
         await run.page.evaluate("theme => localStorage.setItem('miradhana-theme', theme)", theme)
         for path in PAGES:

@@ -12,7 +12,7 @@ const ok = (condition: boolean, message: string) => {
 const makeStock = (symbol: string, current: number, dayChangePct = 0): StockHolding => ({ symbol, exchange: "NSE", isin: symbol, kind: "Stock", quantity: 1, avgPrice: current, lastPrice: current, invested: current, current, dayChangePct });
 
 const concentrationResult = concentration([makeStock("A", 50000), makeStock("B", 10000), makeStock("C", 10000), makeStock("D", 10000), makeStock("E", 20000)], 900000);
-ok(concentrationResult.warnings.some((warning) => warning.text.startsWith("A is 50%")) && concentrationResult.warnings.some((warning) => warning.text.startsWith("E is 20%")), "concentration: single-stock warnings over 15%");
+ok(concentrationResult.warnings[0].text.startsWith("A (50%) and E (20%) are each over 15%"), "concentration: one warning names every stock over 15%");
 ok(concentrationResult.warnings.some((warning) => warning.text.includes("top 3")) && Math.round(concentrationResult.top3) === 80, "concentration: top-3 warning");
 ok(!concentrationResult.warnings.some((warning) => warning.level === "info"), "concentration: stocks small vs funds -> no info");
 ok(concentration([makeStock("A", 10)], 0).warnings.some((warning) => warning.level === "info"), "concentration: all stocks -> info");

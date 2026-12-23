@@ -113,7 +113,7 @@ Without migration 0004 the routes answer `502 {"error": "Run migration 0004_budg
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/api/stocks/insights` | `concentration` (share by value today, warnings: one stock over 15% of stocks, top 3 over 60%, stocks over 30% of everything) and `today` (rupee and % change, top gainers and fallers) |
+| GET | `/api/stocks/insights` | `concentration` (share by value today, warnings: one naming every stock over 15% of stocks, top 3 over 60%, stocks over 30% of everything) and `today` (rupee and % change, top gainers and fallers) |
 | GET | `/api/stocks/trades` | every imported equity trade, oldest first (`trade_key`, `symbol`, `isin`, `exchange`, `transaction_type`, `quantity`, `price`, `traded_on`, `order_id`, `trade_id`) and `coverage` (`count`, `first`, `last`). The browser works out lots, realised gains, harvesting and returns from these (`src/lib/stockTrades.ts`) |
 | POST | `/api/stocks/trades/import` | `{ trades: [...] }` parsed in the browser from a Console equity tradebook (up to 20,000); returns `{ imported, alreadySaved, skipped }`. Trades already saved (same key) are left alone. `502` with "Run migration 0006_stock_trades.sql first." until the table exists |
 | GET | `/api/stocks/tax?fy=2026-27` | stock numbers for the Tax module: `realisedShortTerm`, `realisedLongTerm` and `intraday` from imported trades (FIFO), `unrealisedShortTerm` and `unrealisedLongTerm` of shares held today at the latest saved prices, `unpriced` symbols, `trades`, `asOf`. The ₹1.25 L allowance isn't applied (it's shared with funds) |
@@ -136,6 +136,7 @@ this file). Earlier routes are described in the sections above.
 | Date | Pull request | Change |
 | --- | --- | --- |
 | 2026-12-23 | — | `GET /api/ask`: each of `suggestions` also has its `topic` and whether it is `popular` (shown first). There are 24 now. |
+| 2026-12-23 | #18 | `GET /api/stocks/insights`: `concentration.warnings` has one line naming every stock over the limit, instead of one line per stock. |
 | 2026-12-22 | — | Added `GET` and `POST /api/ask` (module `ask`): suggested questions, and typed ones with a local model. |
 | 2026-12-22 | — | `GET /api/brokers`: `options` (only the connectors this install allows) is replaced by `connectors` (every connector, with `on`, `disabled` and `connected`). Broker, Kite and Kite MCP sign-ins now return to `/settings/brokers` by default. |
 | 2026-12-22 | — | `POST /api/brokers/upload` takes CAS statement fund rows (`broker: "cas"`), refuses PAN- or e-mail-shaped content, and answers `403` on the public demo. Every page now sends a Content-Security-Policy. |

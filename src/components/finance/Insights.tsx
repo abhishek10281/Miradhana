@@ -98,7 +98,7 @@ function ReturnsSection({ data, failed }: { data: Returns | null; failed: boolea
       ) : (
         <>
           <div className="figs">
-            <Stat lead label="Gain since tracking" value={<span className={total.gain >= 0 ? "gain" : "loss"}>{signedInr(total.gain)}</span>} sub={`on ${inr(total.startValue)} then + ${inr(total.putIn)} put in since`} />
+            <Stat label="Gain since tracking" value={<span className={total.gain >= 0 ? "gain" : "loss"}>{signedInr(total.gain)}</span>} sub={`on ${inr(total.startValue)} then + ${inr(total.putIn)} put in since`} />
             <Stat
               label="Annualised (XIRR)"
               value={total.xirr == null ? "Not yet" : signedFraction(total.xirr)}
@@ -298,7 +298,7 @@ function Fire() {
       ) : (
         <>
           <div className="figs" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-            <Stat lead label="FI number (today's ₹)" value={inr(fireResult.fiToday)} sub={`${fire.withdrawalRate}% a year covers ${inr(fire.monthlyExpense)}/mo`} />
+            <Stat label="FI number (today's ₹)" value={inr(fireResult.fiToday)} sub={`${fire.withdrawalRate}% a year covers ${inr(fire.monthlyExpense)}/mo`} />
             <Stat label="Reached in" value={fireResult.year == null ? "Not within 50 yrs" : fireResult.year === 0 ? "Already there" : `${nowYear + fireResult.year}`} sub={fireResult.year == null ? "raise SIPs or step-ups in Plan" : `${fireResult.year} years, your SIPs with Plan's step-ups`} />
           </div>
           <p className="small mute">

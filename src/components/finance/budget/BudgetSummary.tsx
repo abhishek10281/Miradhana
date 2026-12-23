@@ -21,7 +21,6 @@ export function BudgetSummary({ summary }: { summary: MonthSummary }) {
   return (
     <div className="figs section">
       <Stat
-        lead
         label={`Left in ${fmtMonth(summary.month)}`}
         value={summary.left == null ? "—" : <span className={summary.left >= 0 ? undefined : "warn"}>{summary.left < 0 ? "−" : ""}{inrFull(Math.abs(summary.left))}</span>}
         sub={
