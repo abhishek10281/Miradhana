@@ -45,9 +45,9 @@ file under 100 lines and delete what stops being true.
   shows accounts linked from other brokers, so a direct connection wins: its
   linked or unplaced copies of what a connected broker holds are left out and
   named on its connection (slice 0 of the router design, 0016).
-- 23 Dec 2026, **one MCP server for every broker, proposed**: Miradhana's own few
-  read-only tools over a router, never a pass-through of brokers' tools; off by
-  default. Waits for the owner's yes on figures reaching an assistant's provider
+- 23 Dec 2026, **one MCP server for every broker, to be built later**: Miradhana's own
+  few read-only tools over a router, never a pass-through of brokers' tools, run
+  from its own screen and from Claude. Don't build until the owner says so
   ([0016](docs/decisions/0016-broker-mcp-router.md)).
 - 23 Dec 2026, **Every broker has a Connect.** Settings → Brokers is one list,
   one row per broker, and Connect always does something: signs in, opens the
@@ -91,8 +91,8 @@ file under 100 lines and delete what stops being true.
   Typed questions are built (suggested ones everywhere, free-form with Ollama);
   goals, voice and the hand-over from the find box are next. Plan:
   [specs/ask-miradhana.md](docs/specs/ask-miradhana.md).
-- 23 Dec 2026, **broker MCP router**: researched at the owner's request, not built.
-  Plan and slices: [specs/broker-mcp-router.md](docs/specs/broker-mcp-router.md).
+- 23 Dec 2026, **broker MCP router**: research and feature list only, not built.
+  Plan: [specs/broker-mcp-router.md](docs/specs/broker-mcp-router.md).
 
 ## Good to know
 

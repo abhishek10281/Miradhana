@@ -1,6 +1,6 @@
 # Miradhana MCP: one server that routes to your brokers
 
-- Status: Planned (research done 23 December 2026; nothing built). Decision [0016](../decisions/0016-broker-mcp-router.md), Proposed
+- Status: Planned (researched 23 December 2026; the owner wants it built later, nothing built yet). Decision [0016](../decisions/0016-broker-mcp-router.md), Accepted
 - Owner agent: architect (this record), then finance-brokers (router, adapters) with platform (route, tokens)
 - Last updated: 2026-12-23
 
@@ -23,6 +23,48 @@ The owner asked for one MCP server that goes to the right broker depending on
 which is connected or syncing. It answers "what do I hold, and where?" once,
 from everything connected.
 
+## Feature list
+
+The owner's direction (23 December 2026): keep this as research now and build
+it later, then be able to run it from Miradhana's own screen **and** from
+Claude. Both run the same tools through the same router, so they give the same
+answer. The slices are described under Logic.
+
+**Must have** (the first usable version)
+
+| # | Feature | What you can do | Screen | Claude | Slice |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Broker list | See every broker, whether it is connected, signed out or a file, and how old its figures are | ✓ | ✓ | 1 |
+| 2 | Portfolio summary | Worth, money put in and gain, in total and per broker | ✓ | ✓ | 1 |
+| 3 | Holdings across brokers | List funds and stocks, all or for one broker, each with its share per broker | ✓ | ✓ | 1 |
+| 4 | Run it from Miradhana | Press a tool in Settings → Brokers and read exactly the answer Claude would get | ✓ | | 1 |
+| 5 | Connect Claude | Create an access token, copy one command into Claude Code, revoke it at any time | ✓ | | 1 |
+| 6 | Clear agreement | Read what an assistant will and won't see before the token is made | ✓ | | 1 |
+| 7 | Never an order | No tool can buy, sell or change anything at a broker | ✓ | ✓ | 1 |
+| 8 | Shares counted once | INDmoney's linked Zerodha holdings don't appear twice | ✓ | ✓ | 0 |
+
+**Should have** (this is what makes it a router)
+
+| # | Feature | What you can do | Screen | Claude | Slice |
+| --- | --- | --- | --- | --- | --- |
+| 9 | Refresh | Read one broker or all of them now | ✓ | ✓ | 2 |
+| 10 | Automatic choice | Get a live read, the last saved holdings or a sign-in link, depending on each broker's state | ✓ | ✓ | 2 |
+| 11 | No double reads | Ask twice at once without signing a broker out or hitting its limits | ✓ | ✓ | 2 |
+| 12 | Last used | See when an assistant last used the access, and see it made or revoked in Activity | ✓ | | 1 |
+
+**Later**
+
+| # | Feature | What you can do | Screen | Claude | Slice |
+| --- | --- | --- | --- | --- | --- |
+| 13 | Claude on the web and phone, ChatGPT | Connect by signing in instead of pasting a token | | ✓ | 3 |
+| 14 | Several assistants | Give each its own access and revoke one alone | ✓ | | 3 |
+| 15 | More brokers | Upstox first, then FYERS, Dhan and Kotak Neo if asked for | ✓ | ✓ | 4 |
+| 16 | More answers | Net worth, returns, SIPs and tax, reusing Ask Miradhana's tools | ✓ | ✓ | after 4 |
+
+**Left out on purpose:** placing or preparing orders, passing brokers' own
+tools through, buy or sell advice, sending PAN, folio or account numbers, and
+running it as a service for other people.
+
 ## User flow
 
 1. Connect brokers in Settings → Brokers, as today.
@@ -34,6 +76,9 @@ from everything connected.
 5. When a broker needs a new sign-in, the answer still uses its last saved
    holdings, says how old they are and links to Settings → Brokers.
 6. Revoke the token in the same place. Broker connections stay.
+
+Without any assistant: in the same block, press a tool such as **Portfolio
+summary** and read its answer on the page. This needs no token.
 
 ## What exists today
 
@@ -100,6 +145,8 @@ What follows from this:
 
 One new block, **Use in an assistant**, at the end of Settings → Brokers:
 
+- **Run it here**: a button per tool and its answer below, the same one an
+  assistant gets. Works without a token, and on the demo with made-up holdings.
 - **Off** (the default): one sentence on what it does, what an assistant sees
   and what it never sees, and **Create access**.
 - **On**: the address, the token once with a copy button, afterwards its last
@@ -132,11 +179,13 @@ Slice 1:
 | Route | Request | Response | Auth |
 | --- | --- | --- | --- |
 | `POST /api/mcp` | An MCP message (streamable HTTP) | The MCP answer | `Authorization: Bearer` with the person's access token; 401 without one |
+| `POST /api/mcp/run` | `{ tool, arguments }` | The same answer as over MCP | Signed-in person; for the buttons on the page |
 | `GET`/`POST`/`DELETE /api/mcp/token` | None | Status, new token (once), or revoked | Signed-in person |
 
 `/api/mcp` joins `isPublicPath` in `src/middleware.ts` because it checks its
-own token. A new data source, `assistant-mcp`, gates both and is **off** by
-default.
+own token. It never accepts the browser's session, so another website can't use
+it through a signed-in browser. Nothing answers there until someone creates a
+token, and an install setting can switch the whole feature off.
 
 ### Tools
 
@@ -162,6 +211,8 @@ source, where an answer comes from. `syncBrokers` and `/api/mcp` both use it.
 flowchart TD
   assistant["Assistant (Claude Code, others)"] -->|"access token"| route["/api/mcp: check token, run tool"]
   pages["Miradhana's pages"] --> router
+  buttons["Run it here, in Settings"] -->|"signed-in person"| run["/api/mcp/run: the same tools"]
+  run --> router
   route --> router{"brokerRouter: per source"}
   router -->|"connected and stale"| live["Broker's MCP server or API<br/>through assertReadOnlyCall"]
   router -->|"fresh, syncing, signed out, failing or a file"| saved["Last saved holdings"]
@@ -222,7 +273,7 @@ is worth a look in slice 3.
 | Slice | What it adds | Needs |
 | --- | --- | --- |
 | 0. Before the router | Count INDmoney's linked holdings once; `iss` check; new-version fallback in the client | A real sign-in at each broker, by the owner |
-| 1. Saved answers | `/api/mcp`, access token, first three tools, the Settings block | The owner's yes on privacy (below) |
+| 1. Saved answers | One set of tools, run from the page and at `/api/mcp`; access token, first three tools, the Settings block | The owner's go-ahead to build |
 | 2. Live routing | `brokerRouter.ts`, the lock, time limits, `refresh_brokers` | Slices 0 and 1 |
 | 3. Claude on the web and phone, ChatGPT | Sign-in with OAuth instead of a pasted token | A decision on who issues the tokens |
 | 4. More brokers | Upstox first (read-only, funds and stocks), then others people ask for | Slice 2 |
@@ -288,10 +339,10 @@ To write with the slices:
 
 For the owner:
 
-- May holdings go to an assistant's provider when he turns this on? Slice 1
-  waits for it. Recommended: yes, off by default, funds and stocks only.
-- Which assistants matter? Claude Code alone needs slice 1; Claude on the web
-  or phone and ChatGPT need slice 3.
+- When to build it. He was told that holdings reach the assistant's provider,
+  and wants it built later, for the screen and for Claude.
+- Whether Claude on the web and phone is needed from the start. Assumed not:
+  Claude Code comes with slice 1, the web and phone apps with slice 3.
 
 Not verified yet:
 
