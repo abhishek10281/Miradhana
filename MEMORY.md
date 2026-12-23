@@ -12,7 +12,9 @@ file under 100 lines and delete what stops being true.
 ## Standing rules from the owner
 
 - 22 Dec 2026: no AI watermark anywhere: no co-author, session or "generated
-  with" lines in commits, pull requests, comments or this file.
+  with" lines in commits, pull requests, comments or this file. 23 Dec 2026: nor may
+  Claude be a commit's author, merges included, or GitHub lists it as a contributor;
+  set the owner's git name and email before the first commit.
 - 22 Dec 2026: every feature goes through the test-and-fix loop, keeps its
   documentation current, and ends with its pull request merged through
   `scripts/agents/ship.sh` ([decision 0012](docs/decisions/0012-feature-loop-and-merging.md)).
