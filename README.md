@@ -42,7 +42,7 @@ Settings (`/settings`, with Brokers at `/settings/brokers`) and the setup check 
 
 ### Data sources
 
-Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual`) lists the ones that are on; `all` turns on every source. **Nothing requires Kite.**
+Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,groww-mcp`) lists the ones that are on; `all` turns on every source. **Nothing requires Kite**, and nothing asks for an account until you click Connect.
 
 | Source (key) | What it does | What it needs |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual`) 
 | Kite quick connect (`kite-mcp`) | One click: sign in on Zerodha's page; funds and stocks through Zerodha's hosted Kite MCP service (OAuth with PKCE). No API keys, no SIP list | An encryption key; optional `KITE_MCP_URL` for a self-hosted Kite MCP server |
 | Groww (`groww-mcp`) | Sign in on Groww's own page; stocks through Groww's official MCP server (`mcp.groww.in`). Groww says mutual funds are coming there | A database and an encryption key; optional `GROWW_MCP_URL` |
 
-**Brokers.** Connect as many as you like in **Settings → Brokers**, which lists every connector and says which ones your install switches on: Zerodha (either Kite source), Groww, Angel One by uploading the holdings file you download from Angel One, and a CAS statement from CAMS or KFintech for funds bought anywhere else (both part of `manual`). The CAS PDF is read in your browser; only fund rows are saved, never your PAN or contact details. Miradhana merges them into one portfolio: every fund and stock carries a pill for each broker it sits at, lists filter by broker, and Overview shows a "By broker" split.
+**Brokers.** Connect as many as you like in **Settings → Brokers**: one list with a **Connect** on every broker. It signs you in on the broker's own page, opens the file upload, or says exactly what your install is missing (usually `MIRADHANA_ENCRYPTION_KEY`). Zerodha (either Kite source), Groww, Angel One by uploading the holdings file you download from Angel One, and a CAS statement from CAMS or KFintech for funds bought anywhere else (both part of `manual`). The CAS PDF is read in your browser; only fund rows are saved, never your PAN or contact details. Miradhana merges them into one portfolio: every fund and stock carries a pill for each broker it sits at, lists filter by broker, and Overview shows a "By broker" split.
 
 Miradhana only reads from brokers; it never places orders. Groww's and Kite's MCP servers can place orders, so every tool call is checked against a list of read tools before it is sent. Kite ends every session at 6 AM IST, so it's one sign-in a day.
 
@@ -73,7 +73,7 @@ Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead 
 | Variable | What |
 | --- | --- |
 | `MIRADHANA_MODULES` | comma-separated module keys, e.g. `overview,plan,insights`. Default: all |
-| `MIRADHANA_DATA_SOURCES` | comma-separated source keys (`demo`, `manual`, `kite`, `kite-mcp`), `all` or `none`. Default: `demo,manual` |
+| `MIRADHANA_DATA_SOURCES` | comma-separated source keys (`demo`, `manual`, `kite`, `kite-mcp`, `groww-mcp`), `all` or `none`. Default: `demo,manual,kite-mcp,groww-mcp` |
 | `MIRADHANA_DATA_DIR` | folder for the built-in database. Default: in memory |
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | use Supabase Postgres instead of the built-in database. Server-only |
 | `AUTH_SECRET` | session secret: `openssl rand -base64 33` |

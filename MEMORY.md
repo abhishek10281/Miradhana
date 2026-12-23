@@ -37,6 +37,10 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 23 Dec 2026, **Every broker has a Connect.** Settings → Brokers is one list,
+  one row per broker, and Connect always does something: signs in, opens the
+  upload, or says what the install is missing. Zerodha quick connect and Groww
+  are on by default ([0015](docs/decisions/0015-sign-in-brokers-on-by-default.md)).
 - 23 Dec 2026, **Ask is a full-screen chat with ready-made questions up front**, laid
   out like a chat assistant. Without a model its box finds a ready-made question and
   never pretends to answer free text ([specs/ask-miradhana.md](docs/specs/ask-miradhana.md)).
@@ -80,5 +84,5 @@ file under 100 lines and delete what stops being true.
 
 - Ask box: `src/components/AskBar.tsx` only finds pages and
   existing answers; the chat's hand-over and microphone button go there later.
-- Numbers taken: decisions up to 0014, migrations up to 0010.
+- Numbers taken: decisions up to 0015, migrations up to 0010.
 - Groww and Zerodha sign-in haven't been tried with real accounts yet.

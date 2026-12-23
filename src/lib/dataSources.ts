@@ -52,8 +52,15 @@ export const DATA_SOURCES: readonly DataSourceDefinition[] = [
 
 const SOURCE_KEYS = new Set<string>(DATA_SOURCES.map((source) => source.key));
 
-/** The sources on when `MIRADHANA_DATA_SOURCES` isn't set: demo data and manual entry, nothing that needs an account. */
-export const DEFAULT_DATA_SOURCES: readonly DataSourceKey[] = ["demo", "manual"];
+/**
+ * The sources on when `MIRADHANA_DATA_SOURCES` isn't set: demo data, manual
+ * entry, and the brokers that sign in on their own page (Kite quick connect,
+ * Groww), so every broker in Settings → Brokers connects with one click once
+ * the install has a database and an encryption key. Nothing needs an account
+ * until someone clicks Connect. Your own Kite app stays opt-in (`kite`): it
+ * needs a Kite developer app and an HTTPS redirect URL.
+ */
+export const DEFAULT_DATA_SOURCES: readonly DataSourceKey[] = ["demo", "manual", "kite-mcp", "groww-mcp"];
 
 /** True for a known data source key. */
 const isDataSourceKey = (value: string): value is DataSourceKey => SOURCE_KEYS.has(value);
