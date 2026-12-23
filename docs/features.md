@@ -31,8 +31,8 @@ See [api.md](api.md).
 - **Overview** (`/`) opens first, in three tabs. **Summary**: money put in, worth today, gain, monthly SIPs, then
   today, alerts, the month's budget and the weekly review. **Net worth**: assets and loans. **Holdings**: by broker,
   every mutual fund (sortable, SIP and purpose editable, split by purpose, a detail row with NAV history) and stocks in one line.
-- **Plan** (`/plan`): the SIP planner below. **Insights** (`/insights`): returns, rebalancing, FI year, SIP checks, SIP calendar,
-  before you sell, SWP and STP plans. **Tax** (`/tax`): this year's income tax estimate (below). **Budget** (`/budget`): the budget and earlier imported totals. **History** (`/history`): snapshots and SIPs by year.
+- **Plan** (`/plan`): the SIP planner below. **Insights** (`/insights`), in four tabs: Returns (with rebalancing and the FI year),
+  SIPs (checks and calendar), Before you sell, and Withdrawals (SWP and STP plans). **Tax** (`/tax`): this year's income tax estimate (below). **Budget** (`/budget`): the budget and earlier imported totals. **History** (`/history`): snapshots and SIPs by year.
 - Each is a module in `src/lib/modules.ts`: the install can switch it off (`MIRADHANA_MODULES`) and each person can hide it from their menu.
 - Each card says what it counts: Overview's totals are funds + stocks; Plan, Rebalancing and Financial
   independence count mutual funds only (a **Mutual funds** label, and Plan says how much in stocks isn't counted);
@@ -179,8 +179,9 @@ Budget, plus a "This month" card on Overview
 ("₹x left, y% of salary spent"). One month at a time, starting from your setup
 (salary and fixed costs) and mostly filled in from statements. API: `/api/budget/*`.
 
-- **Your setup, at the top of the tab** (what you plan; "Bills this month"
-  further down shows what got paid):
+- Three tabs: **This month**, **Transactions** and **Setup**.
+- **Your setup, on the Setup tab** (what you plan; "Bills this month"
+  on the first tab shows what got paid):
   - **Salary set once**: one monthly amount (with the day it's usually
     credited) that holds for every month until you change it. A hike from a
     later month keeps earlier months as they were. "Left this month" always

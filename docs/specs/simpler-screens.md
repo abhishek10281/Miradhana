@@ -1,6 +1,6 @@
 # Simpler screens
 
-- Status: Building (parts 1 and 2 of 4: colours and layout fixes, Overview and Stocks tabs)
+- Status: Building (parts 1 to 3 of 4: colours and layout fixes, then the Overview, Stocks, Budget and Insights tabs)
 - Owner agent: platform
 - Last updated: 2026-12-23
 
@@ -36,6 +36,11 @@ Part 2, Overview and Stocks:
 - **Overview → Summary** holds the money, Today, alerts and this month's budget; the weekly review is folded. Today's "Next" line is left out when an alert already says it.
 - **Alerts** have one Snooze menu (a day or a week) beside Dismiss.
 - **Phone**: funds, stocks and assets show as stacked rows with labels instead of tables that scroll sideways.
+
+Part 3, Budget and Insights:
+
+- **Budget**: the month picker stays above the tabs. This month (what's left, share of salary, bills, extras), Transactions (statement import, lines, patterns, earlier imports) and Setup (salary, fixed costs, category rules). Links to fill in a salary or an amount open Setup.
+- **Insights**: Returns (with rebalancing and financial independence), SIPs (checks and calendar), Before you sell, and Withdrawals. A missed-SIP alert opens the SIPs tab.
 
 Parts 2 to 4 split pages into tabs. Nothing is removed, only moved:
 

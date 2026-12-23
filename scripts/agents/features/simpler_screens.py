@@ -18,9 +18,20 @@ PAGES: dict[str, dict[str, list[str]]] = {
         "Mix": ["Concentration", "Watch-outs", "By sector", "Sector tags", "Gain by holding"],
         "Trades and tax": ["From your tradebook", "Lots you hold", "Realised gains by financial year"],
     },
+    "/budget": {
+        "This month": ["Share of salary", "Bills this month", "Extras this month"],
+        "Transactions": ["Import a statement", "Spending patterns"],
+        "Setup": ["Your setup", "Your category rules"],
+    },
+    "/insights": {
+        "Returns": ["Returns since tracking", "Rebalancing", "Financial independence"],
+        "SIPs": ["SIP checks", "SIP calendar"],
+        "Before you sell": ["Before you sell"],
+        "Withdrawals": ["Withdrawals and transfers (SWP/STP)"],
+    },
 }
 # Links from before the tabs that must keep working: address, then the heading they open.
-OLD_LINKS = {"/#funds-h": "Mutual funds", "/stocks#sector-h": "By sector"}
+OLD_LINKS = {"/#funds-h": "Mutual funds", "/stocks#sector-h": "By sector", "/insights#sell-h": "Before you sell"}
 
 
 async def check_page(run: FeatureRun, path: str, tabs: dict[str, list[str]]) -> None:

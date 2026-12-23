@@ -904,7 +904,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/lib/overview.ts`, `src/lib/useOverviewData.ts`, `src/components/overview/` | Overview's morning card (change since the last snapshot, SIPs today, bills this week, one suggested action) and weekly review (money in, SIP changes, budget for a Monday–Sunday week); pure and tested, plus a loader that reads `/api/finance/history` and `/api/budget?month=` once per visit |
 | `src/lib/fundInsights.ts` | Overview's fund table: per-fund rows, sorting, summary (best, weakest, largest) |
 | `src/components/AskBar.tsx`, `src/lib/ask.ts` | the ask box on top of every page: common questions, pages, funds and stocks, matched in the browser |
-| `src/components/PageTabs.tsx` | splits a long page (Overview, Stocks) into tabs; the open one is in the address as `?tab=`, and a `#section` link opens the tab that holds it |
+| `src/components/PageTabs.tsx` | splits a long page (Overview, Stocks, Budget, Insights) into tabs; the open one is in the address as `?tab=`, and a `#section` link opens the tab that holds it |
 | `src/components/Sparkline.tsx`, `src/lib/trend.ts` | small trend lines of worth and gain from the saved snapshots |
 | `src/components/AccountMenu.tsx`, `Nav.tsx` | side menu and phone tab bar built from the enabled modules minus hidden ones (`menuModules`); account flyout with Settings, theme and sign-out |
 | `src/lib/askAnswers.ts`, `askLoop.ts`, `askOllama.ts`, `askTools.ts`, `askClient.ts`, `src/app/api/ask`, `src/components/ask/` | Ask: figures, suggested questions and the made-up-number check (pure, tested); the tool loop; the Ollama connection; read-only tools; the page's side of the stream; route; chat |
