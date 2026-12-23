@@ -1,6 +1,6 @@
 /** Tests for whether Google sign-in is off, half set up or ready (src/lib/signIn.ts) and the access mode that follows (src/lib/config.ts). */
 import { accessMode, lockedMessage } from "../src/lib/config";
-import { parseOwnerEmails, signInSetup } from "../src/lib/signIn";
+import { opensPage, parseOwnerEmails, signInSetup, withoutSessionRenewal } from "../src/lib/signIn";
 
 let failed = 0;
 /** Prints one assertion and counts it when it fails. */
@@ -37,5 +37,13 @@ ok(modeWith({ AUTH_GOOGLE_ID: "id" }) === "locked", "accessMode: a half set up s
 ok(lockedMessage().includes("AUTH_SECRET, AUTH_GOOGLE_SECRET, MIRADHANA_OWNER_EMAILS,") && !lockedMessage().includes("AUTH_GOOGLE_ID"), "lockedMessage: names only what is missing");
 ok(modeWith(supabase) === "locked" && lockedMessage().includes("hosted database"), "accessMode: a hosted database with no sign-in is locked");
 ok(modeWith({ AUTH_GOOGLE_ID: "id", MIRADHANA_ALLOW_OPEN: "true" }) === "open" && modeWith({ ...supabase, MIRADHANA_ALLOW_OPEN: "true" }) === "open", "accessMode: MIRADHANA_ALLOW_OPEN opens a locked install on purpose");
+
+const asked = (method: string, headers: Record<string, string>) => opensPage({ method, headers: new Headers(headers) });
+ok(asked("GET", { accept: "text/html,application/xhtml+xml" }), "opensPage: a browser opening an address");
+ok(!asked("GET", { accept: "*/*" }) && !asked("GET", {}) && !asked("GET", { accept: "text/html", rsc: "1" }) && !asked("POST", { accept: "text/html" }), "opensPage: not data, prepared links or form posts");
+const answer = new Headers();
+for (const cookie of ["authjs.session-token=a; Path=/", "authjs.session-token.1=b; Path=/", "__Secure-authjs.session-token=c; Path=/", "miradhana-demo=1; Path=/", "authjs.csrf-token=d; Path=/"]) answer.append("set-cookie", cookie);
+withoutSessionRenewal(answer);
+ok(answer.getSetCookie().join("|") === "miradhana-demo=1; Path=/|authjs.csrf-token=d; Path=/", "withoutSessionRenewal: drops the session in every form, keeps the other cookies");
 
 process.exit(failed ? 1 : 0);

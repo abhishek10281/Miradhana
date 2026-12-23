@@ -27,3 +27,18 @@ export function signInSetup(environment: SignInEnvironment): { state: "off" | "i
   if (!started) return { state: "off", missing };
   return { state: missing.length ? "incomplete" : "ready", missing };
 }
+
+/** Whether a request opens a page, rather than fetching data or preparing a link from a page that is already open. */
+export const opensPage = (request: { method: string; headers: Headers }): boolean =>
+  request.method === "GET" && !request.headers.has("rsc") && Boolean(request.headers.get("accept")?.includes("text/html"));
+
+/**
+ * Takes the renewed session out of a response, keeping its other cookies.
+ * Auth.js renews the session cookie on every request it sees, so an answer
+ * still on its way when someone signs out would sign them back in.
+ */
+export function withoutSessionRenewal(headers: Headers): void {
+  const kept = headers.getSetCookie().filter((cookie) => !/^(__Secure-)?authjs\.session-token(\.\d+)?=/.test(cookie));
+  headers.delete("set-cookie");
+  for (const cookie of kept) headers.append("set-cookie", cookie);
+}

@@ -64,6 +64,9 @@ Kite sync token, and the demo's reads below.
   by the no-sign-in user in `MIRADHANA_DATA_DIR` may be real, so they are not reused.
 - Going from your own data to the demo is a full page load, because a move
   inside the app would keep your holdings in the page's memory.
+- Only opening a page renews the 30-day session (`opensPage`,
+  `withoutSessionRenewal`). Auth.js renews it on every request, so an answer
+  still on its way when someone pressed Sign out signed them back in.
 - The demo never uploads settings, and signing in clears its cookie and copy.
 - `signInSetup` in `src/lib/signIn.ts` reads the settings and answers `off`,
   `incomplete` or `ready`, with the names still missing. `AUTH_SECRET` alone is

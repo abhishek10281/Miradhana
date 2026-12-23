@@ -5,6 +5,7 @@ import { DEMO_COOKIE, DEMO_HEADER, accessMode, enabledDataSources, enabledModule
 import { isOwnerOnlyPath } from "@/lib/ownerOnly";
 import { homeHref, moduleForPath } from "@/lib/modules";
 import { dataSourceForPath } from "@/lib/dataSources";
+import { opensPage, withoutSessionRenewal } from "@/lib/signIn";
 
 /** Routes with no session: sign-in itself, and the token routes that check their own Kite sync token. */
 const isPublicPath = (pathname: string) => pathname === "/signin" || pathname.startsWith("/api/auth") || pathname === "/api/portfolio/ingest" || pathname === "/api/finance/coin-ingest";
@@ -95,7 +96,10 @@ export default async function middleware(request: NextRequest, event: Parameters
     if (request.nextUrl.pathname === "/signin" || request.nextUrl.pathname === "/demo") return NextResponse.redirect(new URL("/", request.nextUrl.origin));
     return pluginGate(request) ?? NextResponse.next();
   }
-  return googleGate(request, event);
+  const response = await googleGate(request, event);
+  // Opening a page keeps the session alive; anything else must not, or signing out could be undone by an answer still on its way.
+  if (response && !opensPage(request)) withoutSessionRenewal(response.headers);
+  return response;
 }
 
 export const config = {

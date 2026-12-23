@@ -91,7 +91,9 @@ session always wins over the cookie.
 In `google` mode Miradhana is invite-only. Owners come from `MIRADHANA_OWNER_EMAILS`; everyone else
 must be in the `members` table (managed in Settings → Account → People). The middleware
 only reads the session (it never imports the database, `src/auth.config.ts`);
-`requireUser` in each API route re-checks the invite.
+`requireUser` in each API route re-checks the invite. Only opening a
+page renews the session; answers to data requests never carry the cookie, so one
+still on its way can't undo a sign-out.
 
 ```mermaid
 sequenceDiagram

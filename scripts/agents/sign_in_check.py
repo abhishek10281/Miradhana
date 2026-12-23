@@ -184,6 +184,12 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     me = await (await page.request.get(f"{base_url}/api/me", headers={"x-miradhana-demo": "1"})).json()
     if me.get("email") != OWNER or me.get("access") != "google":
         problem(f"a demo cookie or header changed who the owner is: {me}")
+    # Only opening a page renews the session, so an answer still on its way can't undo a sign-out.
+    for accept, renews in [("text/html", True), ("*/*", False)]:
+        answer = await page.request.get(f"{base_url}/plan", headers={"accept": accept})
+        cookies = [header["value"] for header in answer.headers_array if header["name"].lower() == "set-cookie"]
+        if any(cookie.startswith("authjs.session-token=") for cookie in cookies) != renews:
+            problem(f"a request accepting {accept} {'did not renew' if renews else 'renewed'} the session")
     await page.goto(f"{base_url}/demo")
     await page.get_by_role("button", name="Sign out and see the demo").wait_for()
     await page.screenshot(path=str(output / f"sign-in-demo-signed-in-{width_name}.png"))
