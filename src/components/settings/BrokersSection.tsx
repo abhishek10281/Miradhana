@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   brokerDefinition,
@@ -389,10 +389,10 @@ export function BrokersSection() {
                     </span>
                     <span className="small mute num broker-facts">
                       {facts.map((fact, index) => (
-                        <span key={fact}>
+                        <Fragment key={fact}>
                           {index > 0 && " · "}
-                          {fact}
-                        </span>
+                          <span>{fact}</span>
+                        </Fragment>
                       ))}
                     </span>
                     {connection.detail && !fake && (
