@@ -44,7 +44,11 @@ file under 100 lines and delete what stops being true.
   on by default; US stocks and deposits are left out for now. INDmoney also
   shows accounts linked from other brokers, so a direct connection wins: its
   linked or unplaced copies of what a connected broker holds are left out and
-  named on its connection (rule shared with the router design in PR 16).
+  named on its connection (slice 0 of the router design, 0016).
+- 23 Dec 2026, **one MCP server for every broker, proposed**: Miradhana's own few
+  read-only tools over a router, never a pass-through of brokers' tools; off by
+  default. Waits for the owner's yes on figures reaching an assistant's provider
+  ([0016](docs/decisions/0016-broker-mcp-router.md)).
 - 23 Dec 2026, **Every broker has a Connect.** Settings → Brokers is one list,
   one row per broker, and Connect always does something: signs in, opens the
   upload, or says what the install is missing. Zerodha quick connect and Groww
@@ -87,10 +91,13 @@ file under 100 lines and delete what stops being true.
   Typed questions are built (suggested ones everywhere, free-form with Ollama);
   goals, voice and the hand-over from the find box are next. Plan:
   [specs/ask-miradhana.md](docs/specs/ask-miradhana.md).
+- 23 Dec 2026, **broker MCP router**: researched at the owner's request, not built.
+  Plan and slices: [specs/broker-mcp-router.md](docs/specs/broker-mcp-router.md).
 
 ## Good to know
 
 - Ask box: `src/components/AskBar.tsx` only finds pages and
   existing answers; the chat's hand-over and microphone button go there later.
-- Numbers taken: decisions up to 0015, migrations up to 0010.
+- INDmoney can list holdings linked from other brokers; count those shares once.
+- Numbers taken: decisions up to 0016, migrations up to 0010.
 - Groww and Zerodha sign-in haven't been tried with real accounts yet.

@@ -75,7 +75,8 @@ it sits at, without ever being able to trade.
     INDmoney's own holding of something a direct broker also holds.
   - The rule runs when INDmoney is read. Connecting Zerodha after INDmoney's
     last sync settles at INDmoney's next one.
-  - The broker MCP router design (pull request 16) builds on the same rule.
+  - The [broker MCP router design](broker-mcp-router.md) builds on the same
+    rule (its slice 0).
 
 ## Data model
 
