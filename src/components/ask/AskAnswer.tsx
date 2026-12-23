@@ -7,6 +7,8 @@ import { fmtDate } from "@/lib/format";
 /** One question in the chat with its answer so far. */
 export interface AskEntry {
   id: number;
+  /** the ready-made question it was, if it was one */
+  suggestion: string | null;
   question: string;
   sentences: string[];
   figures: Figure[];
@@ -18,10 +20,10 @@ export interface AskEntry {
   error: string | null;
 }
 
-/** A question, its answer in plain text, and the figures behind it with their date and page. */
+/** One turn of the chat: the question in a bubble, its answer in plain text, and the figures behind it with their date and page, folded away. */
 export function AskAnswer({ entry }: { entry: AskEntry }) {
   return (
-    <article className="panel chat-entry">
+    <article className="chat-entry">
       <h2 className="chat-question">{entry.question}</h2>
       <div aria-live="polite">
         {entry.sentences.length > 0 && <p className="chat-text">{entry.sentences.join(" ")}</p>}
@@ -29,8 +31,8 @@ export function AskAnswer({ entry }: { entry: AskEntry }) {
         {entry.error && <p className="field-error">{entry.error}</p>}
       </div>
       {entry.figures.length > 0 && (
-        <section aria-label="Figures used">
-          <h3 className="eyebrow">Figures used</h3>
+        <details className="chat-used">
+          <summary>Figures used ({entry.figures.length})</summary>
           <ul className="chat-figures">
             {entry.figures.map((figure) => (
               <li key={figure.id}>
@@ -40,7 +42,7 @@ export function AskAnswer({ entry }: { entry: AskEntry }) {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
     </article>
   );

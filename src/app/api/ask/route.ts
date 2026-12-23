@@ -13,7 +13,7 @@ export const maxDuration = 60;
 /** The longest one question may take. The first one can wait for the model to load into memory. */
 const TIME_LIMIT = 180_000;
 
-/** GET /api/ask: which engine answers here, whether it is ready, and the suggested questions for this person's modules. */
+/** GET /api/ask: which engine answers here, whether it is ready, and the ready-made questions for this person's modules. */
 export async function GET() {
   const user = await requireUser();
   if (user.error) return user.error;
@@ -24,7 +24,7 @@ export async function GET() {
     engine: settings.engine,
     model: settings.engine === "local" ? settings.model : null,
     problem: settings.engine === "local" ? await ollamaProblem(settings) : settings.problem,
-    suggestions: SUGGESTIONS.filter((suggestion) => !suggestion.module || modules.includes(suggestion.module)).map(({ id, text }) => ({ id, text })),
+    suggestions: SUGGESTIONS.filter((suggestion) => !suggestion.module || modules.includes(suggestion.module)).map(({ id, text, topic, popular = false }) => ({ id, text, topic, popular })),
   });
 }
 

@@ -168,11 +168,12 @@ const sipsTool = (userId: string, insightsOn: boolean): AskTool => ({
 const budgetTool = (userId: string, today: string): AskTool => ({
   name: "get_budget_month",
   description: "One month's budget: salary, spent, saved, left, and spending by category (Food, Groceries, Rent, Travel and so on). Call it once for each month asked about.",
-  parameters: { type: "object", properties: { month: { type: "string", description: `The month as YYYY-MM. This month is ${today.slice(0, 7)}, last month is ${addMonths(today.slice(0, 7), -1)}.` } } },
+  parameters: { type: "object", properties: { month: { type: "string", description: `The month as YYYY-MM, or "last" for last month. This month is ${today.slice(0, 7)}, last month is ${addMonths(today.slice(0, 7), -1)}.` } } },
   check: (input) => {
-    const month = input.month ?? today.slice(0, 7);
+    const thisMonth = today.slice(0, 7);
+    const month = input.month === "last" ? addMonths(thisMonth, -1) : (input.month ?? thisMonth);
     if (!isMonth(month)) return "month must look like 2026-11.";
-    return month > today.slice(0, 7) ? "That month hasn't started yet." : { month };
+    return month > thisMonth ? "That month hasn't started yet." : { month };
   },
   status: ({ month }) => `Reading the budget for ${fmtMonth(month)}`,
   run: async ({ month }) => {
@@ -181,7 +182,8 @@ const budgetTool = (userId: string, today: string): AskTool => ({
     if (!dataMonths.includes(month) && !summary.spent) return { figures: [], note: `There is no spending recorded for ${fmtMonth(month)}.` };
     const name = fmtMonth(month);
     // The month is part of each id, so two months in one answer don't overwrite each other.
-    const suffix = month === today.slice(0, 7) ? "" : `_${month.replace("-", "_")}`;
+    const suffix = month === today.slice(0, 7) ? "" : month === addMonths(today.slice(0, 7), -1) ? "_last_month" : `_${month.replace("-", "_")}`;
+    const categories = summary.byCategory.filter((row) => row.amount > 0);
     const figure = figureMaker(month === today.slice(0, 7) ? today : null, "/budget");
     return {
       figures: [
@@ -190,7 +192,11 @@ const budgetTool = (userId: string, today: string): AskTool => ({
         ...(summary.salary ? [figure(`budget_salary${suffix}`, `Salary for ${name}`, summary.salary.amount)] : []),
         ...(summary.left == null ? [] : [figure(`budget_left${suffix}`, `Left in ${name}`, summary.left)]),
         figure(`budget_saved${suffix}`, `Saved or invested in ${name}`, summary.saved),
-        ...summary.byCategory.filter((row) => row.amount > 0).map((row) => figure(`budget_${row.category.toLowerCase().replace(/\W+/g, "_")}${suffix}`, `${row.category} in ${name}`, row.amount)),
+        ...categories.slice(0, 2).flatMap((row, index) => [
+          figure(`budget_top_${index + 1}_name${suffix}`, `Largest spending ${index + 1} in ${name}: category`, row.category, "name"),
+          figure(`budget_top_${index + 1}_amount${suffix}`, `${row.category} in ${name}`, row.amount),
+        ]),
+        ...categories.map((row) => figure(`budget_${row.category.toLowerCase().replace(/\W+/g, "_")}${suffix}`, `${row.category} in ${name}`, row.amount)),
       ],
     };
   },
