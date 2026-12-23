@@ -912,7 +912,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `scripts/test-*.ts` | unit tests (`npm test`, run in CI) |
 | `scripts/dev/fake-supabase.ts` | the built-in database with demo data behind a Supabase-compatible API (`npm run db:fake`) |
 | `scripts/agents/smoke.py`, `verify.sh` | demo-mode smoke test of every page; the full local gate |
-| `src/components/KiteConnect.tsx` | dashboard Kite banner and the Kite widget on Settings → Brokers |
+| `src/components/KiteConnect.tsx` | the Kite widget on Settings → Brokers, and how a sign-in went (shown by `DataStatus.tsx`, the one line per page about where the numbers come from) |
 | `src/components/StateSync.tsx`, `PortfolioLoader.tsx` | browser ↔ server sync |
 | `supabase/migrations/` | database schema and `ingest_snapshot` |
 | `src/lib/sipHistory.ts`, `mfOrdersDb.ts`, `src/components/finance/SipHistory.tsx` | SIP history by financial year: tradebook parsing, fund × month grid, saved orders |

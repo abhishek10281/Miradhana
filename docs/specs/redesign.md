@@ -2,7 +2,7 @@
 
 - Status: Shipped (PR #8)
 - Owner agent: platform
-- Last updated: 2026-12-22
+- Last updated: 2026-12-23 (gold and blue; layout changes in [simpler-screens.md](simpler-screens.md))
 
 ## Problem
 
@@ -21,7 +21,7 @@ loss.
 
 ## Screens
 
-- **Every page**: the ask box (`AskBar`), rounded cards with a hairline border, violet for actions. With nothing typed, the box lists the common questions; with no match, it says so and what to try.
+- **Every page**: the ask box (`AskBar`), rounded cards with a hairline border, gold for actions. With nothing typed, the box lists the common questions; with no match, it says so and what to try.
 - **Overview**: question chips; the hero shows money put in with trend lines of worth and gain; alerts are cards with their actions.
 - **Stocks**: trend lines under Current value and Gain so far; percentage pills on today's movers.
 - **Phone (390 px)**: the chips scroll sideways inside their row, the trend lines stack under the hero's figures, and no page scrolls sideways.

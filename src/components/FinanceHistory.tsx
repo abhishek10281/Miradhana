@@ -88,7 +88,7 @@ export function FinanceHistory() {
     <div style={{ display: "grid", gap: 16 }}>
       <div className="figs">
         <Stat label="Snapshots" value={snaps.length} sub={first ? `since ${fmtDate(first.time)}` : "none yet"} />
-        <Stat lead label="Put in since first snapshot" value={latest && first ? inr(latest.invested - first.invested) : "—"} sub={latest ? `${inr(latest.invested)} in total` : undefined} />
+        <Stat label="Put in since first snapshot" value={latest && first ? inr(latest.invested - first.invested) : "—"} sub={latest ? `${inr(latest.invested)} in total` : undefined} />
         <Stat label="Put in this month" value={inr(thisMonth)} sub="funds and stocks" />
         <Stat
           label="Settings"

@@ -66,7 +66,6 @@ export default function Stocks() {
   const winners = list.filter((stockHolding) => profit(stockHolding) > 0).length;
   const top = [...list].sort((left, right) => right.invested - left.invested)[0];
   const byInvested = [...list].sort((left, right) => right.invested - left.invested);
-  const maxInv = byInvested[0]?.invested || 1;
   const concentrationResult = concentration(list, portfolio.fundTotals.current);
   const moved = movers(list);
   const synced = portfolio.asOf ? new Date(portfolio.asOf).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -111,7 +110,7 @@ export default function Stocks() {
       ) : (
         <>
       <div className="figs">
-        <Stat lead label="Invested" value={inrFull(invested)} sub={`${list.length} holdings, at cost`} />
+        <Stat label="Invested" value={inrFull(invested)} sub={`${list.length} holdings, at cost`} />
         <Stat label="Current value" value={inrFull(current)} sub={`at last traded price, ${synced}`} trend={trend && <Sparkline values={trend.worth} tone="accent" label={`Stocks' worth since ${fmtDate(trend.since)}, money put in included`} />} />
         <Stat label="Gain so far" value={<span style={tone(gain)}>{signed(gain)}</span>} sub={`${pct((gain / invested) * 100)} on what you put in`} trend={trend && <Sparkline values={trend.gain} tone={gain >= 0 ? "gain" : "loss"} label={`Gain on stocks since ${fmtDate(trend.since)}: from ${inr(trend.gain[0])} to ${inr(gain)}`} />} />
         <Stat label="In profit" value={`${winners} of ${list.length}`} sub={top ? `Largest: ${top.symbol} (${inr(top.invested)})` : undefined} />
@@ -155,9 +154,9 @@ export default function Stocks() {
             <span className="small mute">by value today</span>
           </div>
           {concentrationResult.warnings.length ? (
-            <ul className="plain">
+            <ul className="watch-list">
               {concentrationResult.warnings.map((warning) => (
-                <li key={warning.text} className={`watch ${warning.level}`}>
+                <li key={warning.text} className={warning.level}>
                   {warning.text}
                 </li>
               ))}
@@ -182,7 +181,7 @@ export default function Stocks() {
               <div className="hbar" key={stockHolding.symbol}>
                 <span className="small" style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{stockHolding.symbol}</span>
                 <span className="track" aria-hidden>
-                  <i style={{ width: `${(stockHolding.invested / maxInv) * 100}%`, background: stockHolding.kind === "Stock" ? "var(--d-stocks)" : "var(--d-gold)" }} />
+                  <i style={{ width: `${(stockHolding.invested / invested) * 100}%`, background: stockHolding.kind === "Stock" ? "var(--d-stocks)" : "var(--d-gold)" }} />
                 </span>
                 <span className="v">
                   {((stockHolding.invested / invested) * 100).toFixed(1)}% <span className="mute">· {inr(stockHolding.invested)}</span>

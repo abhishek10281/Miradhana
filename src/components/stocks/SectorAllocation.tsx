@@ -10,7 +10,6 @@ export function SectorAllocation({ stocks }: { stocks: StockHolding[] }) {
   const sectors = useSettings((state) => state.stockSectors);
   const setSector = useSettings((state) => state.setStockSector);
   const allocation = sectorAllocation(stocks, sectors);
-  const largest = allocation.rows[0]?.invested || 1;
   const choices = [...new Set([...SECTOR_SUGGESTIONS, ...Object.values(sectors)])].sort();
   return (
     <div className="split section">
@@ -26,7 +25,7 @@ export function SectorAllocation({ stocks }: { stocks: StockHolding[] }) {
                 {row.sector}
               </span>
               <span className="track" aria-hidden>
-                <i style={{ width: `${(row.invested / largest) * 100}%`, background: row.sector === UNTAGGED ? "var(--d-invested)" : "var(--d-stocks)" }} />
+                <i style={{ width: `${row.share}%`, background: row.sector === UNTAGGED ? "var(--d-invested)" : "var(--d-stocks)" }} />
               </span>
               <span className="v">
                 {row.share.toFixed(0)}% <span className="mute">· {inr(row.invested)}</span>
@@ -35,9 +34,9 @@ export function SectorAllocation({ stocks }: { stocks: StockHolding[] }) {
           ))}
         </div>
         {allocation.warnings.length ? (
-          <ul className="plain stack" style={{ gap: 8, marginTop: 12 }}>
+          <ul className="watch-list" style={{ marginTop: 12 }}>
             {allocation.warnings.map((warning) => (
-              <li key={warning.text} className={`watch ${warning.level}`}>
+              <li key={warning.text} className={warning.level}>
                 {warning.text}
               </li>
             ))}

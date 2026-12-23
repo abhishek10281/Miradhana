@@ -398,13 +398,13 @@ planned Ask page. What you type stays in the browser. Design record:
 
 ### ✅ Two themes: white by day, pitch black by night
 
-Violet and cyan accents, rounded cards, and small trend lines of worth and
+Gold and blue accents, rounded cards, and small trend lines of worth and
 gain on Overview and Stocks. Green and red are used for profit and loss alone,
 and a test keeps it that way. See [DESIGN.md](../DESIGN.md).
 
 ### ✅ Morning card: today's numbers and one thing to do
 
-A **Today** card at the top of Overview (logic in `src/lib/overview.ts`, tested in
+A **Today** card on Overview, under the money put in (logic in `src/lib/overview.ts`, tested in
 `scripts/test-overview.ts`; data Miradhana already loads):
 
 - **Change in gain** since the latest snapshot from an earlier day (worth minus

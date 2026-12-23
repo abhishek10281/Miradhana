@@ -29,7 +29,6 @@ export function BudgetSetup({ view, reload }: { view: BudgetView; reload: () => 
         <Stat label="Salary" value={salary != null ? inrFull(salary) : "—"} sub={salarySource ?? "not set yet"} />
         <Stat label="Fixed costs" value={inrFull(setup.fixedTotal)} sub={[percent(setup.fixedShare), setup.unset ? `${setup.unset} without an amount` : null].filter(Boolean).join(" · ") || "a month"} />
         <Stat
-          lead
           label="Left after fixed costs"
           value={
             setup.leftAfterFixed == null ? (
