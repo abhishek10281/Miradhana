@@ -1,7 +1,7 @@
 /* Unit tests for Ask Miradhana: src/lib/askAnswers.ts, src/lib/askLoop.ts and src/lib/askOllama.ts (against a stand-in Ollama). */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { SUGGESTIONS, closestFirst, figureText, fillSentence, isPrivateAddress, parseAskRequest, readAskSettings, scrubPrivate, splitSentences, type Figure } from "../src/lib/askAnswers";
+import { SUGGESTIONS, closestFirst, figureText, fillSentence, isPrivateAddress, matchSuggestions, parseAskRequest, readAskSettings, scrubPrivate, splitSentences, type Figure } from "../src/lib/askAnswers";
 import { answerQuestion, answerSuggestion, type AskEvent, type AskTool, type ModelMessage, type SendToModel } from "../src/lib/askLoop";
 import { ModelUnavailable, ollamaProblem, sendToOllama } from "../src/lib/askOllama";
 
@@ -39,6 +39,12 @@ ok(closestFirst([figure("salary", 1), { ...figure("food", 2), label: "Food in No
 
 const sameSpend = [{ ...figure("december", 64879), label: "Spent in Dec 2026" }, { ...figure("november", 64879), label: "Spent in Nov 2026" }, figure("month_1", "2026-12", "month"), figure("month_2", "2026-11", "month")];
 ok(fillSentence("₹64,879 in Dec 2026 and ₹64,879 in Nov 2026.", sameSpend)?.used.filter((id) => !id.startsWith("month")).sort().join() === "december,november" && fillSentence("₹64,879 in Nov 2026.", sameSpend)?.used.includes("november") === true, "fillSentence: equal values count as the figures the sentence is about");
+
+// --- ready-made questions
+const best = (typed: string) => matchSuggestions(SUGGESTIONS, typed)[0]?.id;
+ok(new Set(SUGGESTIONS.map((suggestion) => suggestion.id)).size === SUGGESTIONS.length && SUGGESTIONS.filter((suggestion) => suggestion.popular).length === 8, "SUGGESTIONS: ids are unique and eight are shown first");
+ok(best("how much gold do i have") === "gold" && best("biggest sip") === "biggest-sip" && best("loan") === "loans" && best("whats my networth, net worth?") === "net-worth" && best("weakest stock") !== undefined, "matchSuggestions: finds the question by its telling words");
+ok(best("weather in Pune") === undefined && best("how much is my") === undefined && best("") === undefined, "matchSuggestions: common words and unrelated questions match nothing");
 
 // --- private strings
 ok(scrubPrivate("PAN ABCDE1234F mail you@example.com") === "PAN [removed] mail [removed]", "scrubPrivate: PAN and e-mail");
@@ -139,6 +145,14 @@ async function main() {
   ok((await collect(answerSuggestion(SUGGESTIONS[0], [empty]))).text === "There are no holdings yet.", "answerSuggestion: says so when there is no data");
   const partial: AskTool = { ...empty, run: async () => ({ figures: [figure("portfolio_current", 500)] }) };
   ok((await collect(answerSuggestion(SUGGESTIONS[0], [partial]))).text === "Your portfolio is worth ₹500.", "answerSuggestion: a sentence with a missing figure is left out");
+
+  const unrelated: AskTool = { ...empty, run: async () => ({ figures: [figure("something_else", 500)] }) };
+  const nothing = await collect(answerSuggestion(SUGGESTIONS[0], [unrelated]));
+  ok(nothing.text === "There is nothing recorded for that yet." && !nothing.figures.length, "answerSuggestion: unrelated figures aren't shown as an answer");
+  const inputs: Record<string, unknown>[] = [];
+  const listening: AskTool = { ...empty, check: (input) => { inputs.push(input); return {}; } };
+  await collect(answerSuggestion(SUGGESTIONS.find((suggestion) => suggestion.id === "gold")!, [listening]));
+  ok(inputs[0]?.category === "Gold", "answerSuggestion: passes the question's own arguments");
 
   // --- Ollama, as a stand-in server
   let received: Record<string, unknown> = {};

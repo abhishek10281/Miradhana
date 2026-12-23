@@ -132,12 +132,14 @@ export async function* answerSuggestion(suggestion: Suggestion, tools: readonly 
     yield* answerEvents([], [], undefined);
     return;
   }
-  const input = tool.check({});
+  const input = tool.check(suggestion.input ?? {});
   const checkedInput = typeof input === "string" ? {} : input;
   yield { type: "status", text: tool.status(checkedInput) };
   const result = await tool.run(checkedInput);
   yield { type: "lookUps", lookUps: [{ name: tool.name, input: checkedInput }] };
-  yield* answerEvents(result.figures.length ? suggestion.sentences : [], result.figures, result.note);
+  // With nothing to fill the sentences, unrelated figures would only confuse.
+  const answered = suggestion.sentences.some((sentence) => fillSentence(sentence, result.figures));
+  yield* answerEvents(answered ? suggestion.sentences : [], answered ? result.figures : [], result.figures.length ? "There is nothing recorded for that yet." : result.note);
 }
 
 /** Answers a free-form question with a model, within fixed limits on rounds and tool calls. */

@@ -35,6 +35,9 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 23 Dec 2026, **Ask is a full-screen chat with ready-made questions up front**, laid
+  out like a chat assistant. Without a model its box finds a ready-made question and
+  never pretends to answer free text ([specs/ask-miradhana.md](docs/specs/ask-miradhana.md)).
 - 22 Dec 2026, **look**: follow Tapetide's layout logic (ask box on top, question
   chips, rounded cards with a hairline border, small trend lines), never its
   brand. Night is pitch black, Day is white, both with violet and cyan. Replaces
