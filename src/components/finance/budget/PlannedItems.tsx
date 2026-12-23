@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { fmtDate, fmtMonth, inrFull } from "@/lib/format";
 import type { BudgetView, PlannedRow } from "@/lib/budget";
@@ -50,7 +51,7 @@ export function PlannedItems({ view, reload }: { view: BudgetView; reload: () =>
     bad?: boolean;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  // Items without an amount are set up above; a group shows when it has something to pay.
+  // Items without an amount are set up in the Setup tab; a group shows when it has something to pay.
   const rows = summary.planned.filter((row) => row.status !== "unset");
   const unsetCount = summary.planned.filter((row) => !row.isGroup && row.status === "unset").length;
   const paidCount = rows.filter((row) => !row.isGroup && (row.status === "paid" || row.status === "late")).length;
@@ -84,7 +85,7 @@ export function PlannedItems({ view, reload }: { view: BudgetView; reload: () =>
       {rows.length === 0 ? (
         <div className="empty">
           <strong>No bills with an amount in {fmtMonth(month)}</strong>
-          <a href="#budget-setup">Fill in your fixed costs</a> and they show here to tick off.
+          <Link href="/budget?tab=setup">Fill in your fixed costs</Link> and they show here to tick off.
         </div>
       ) : (
         <div className="scroll">
@@ -152,7 +153,7 @@ export function PlannedItems({ view, reload }: { view: BudgetView; reload: () =>
         {unsetCount ? (
           <>
             {" "}
-            {unsetCount} item{unsetCount === 1 ? " has" : "s have"} no amount: <a href="#budget-setup">set {unsetCount === 1 ? "it" : "them"} in Your setup</a>.
+            {unsetCount} item{unsetCount === 1 ? " has" : "s have"} no amount: <Link href="/budget?tab=setup">set {unsetCount === 1 ? "it" : "them"} in Your setup</Link>.
           </>
         ) : null}
       </p>
