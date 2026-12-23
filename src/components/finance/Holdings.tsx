@@ -86,8 +86,8 @@ function FundGroup({ title, rows, empty, orders }: { title: string; rows: FundRo
                 <th className="num">Share</th>
                 <th className="num">NAV</th>
                 <th className="num" title={`Annualised return since Miradhana started tracking; shows after ${MIN_XIRR_DAYS} days`}>XIRR</th>
-                <th className="num" style={{ minWidth: 130 }}>Monthly SIP ₹</th>
-                <th style={{ minWidth: 150 }}>Purpose</th>
+                <th className="num" style={{ minWidth: 104 }}>Monthly SIP ₹</th>
+                <th style={{ minWidth: 124 }}>Purpose</th>
               </tr>
             </thead>
             <tbody>

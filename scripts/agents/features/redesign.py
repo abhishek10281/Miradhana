@@ -9,7 +9,7 @@ import re
 
 from feature_checks import FeatureRun  # type: ignore[import-not-found]
 
-PAGES = ["/", "/plan", "/insights", "/budget", "/tax", "/stocks", "/history", "/settings", "/setup"]
+PAGES = ["/", "/plan", "/insights", "/budget", "/tax", "/stocks", "/history", "/settings", "/settings/account", "/setup"]
 BACKGROUND = {"dark": "rgb(0, 0, 0)", "light": "rgb(255, 255, 255)"}
 
 

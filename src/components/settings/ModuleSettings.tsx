@@ -30,7 +30,7 @@ export function ModuleSettings() {
               <div>
                 <b>{definition.label}</b>
                 <span className="small mute">{definition.description}</span>
-                <span className="small">Needs: {definition.needs}</span>
+                <span className="small mute plug-needs">Needs: {definition.needs}</span>
               </div>
               {on ? (
                 <label className="plug-switch">

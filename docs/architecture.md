@@ -80,7 +80,7 @@ flowchart LR
 | `locked` | Supabase set but sign-in isn't | nobody: every request answers 503, so a shared database is never opened by mistake |
 
 In `google` mode Miradhana is invite-only. Owners come from `MIRADHANA_OWNER_EMAILS`; everyone else
-must be in the `members` table (managed in Settings → People). The middleware
+must be in the `members` table (managed in Settings → Account → People). The middleware
 only reads the session (it never imports the database, `src/auth.config.ts`);
 `requireUser` in each API route re-checks the invite.
 
@@ -644,7 +644,7 @@ the Kite sync token or seeded by the demo have no stored connection, and still
 stay). A broker that is slow or signed out never looks sold. Snapshots are saved only when something changed, as before.
 
 Everything about brokers lives on its own page, **Settings → Brokers**
-(`/settings/brokers`, tabs General | Brokers): the connections, then **All
+(`/settings/brokers`, tabs General | Brokers | Account): the connections, then **All
 connectors**, one card per connector from `connectorCatalog` (on, off on this
 install with the data source that switches it on, or connected), then your own
 Kite app, the Kite sync token and manual holdings. Every sign-in returns there.
@@ -883,7 +883,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/middleware.ts`, `src/auth.config.ts` | access mode (open, google, locked) and module / data-source gate for every request (the ingest routes check their own token) |
 | `src/lib/config.ts`, `src/lib/modules.ts`, `src/lib/dataSources.ts`, `src/lib/useModules.ts` | configuration from the environment: access and storage mode, modules and data sources on for the install; module and source registries |
 | `src/lib/embeddedDb.ts`, `src/lib/postgrest.ts`, `src/lib/demoSeed.ts` | built-in database: PGlite with the migrations, a PostgREST subset for supabase-js, the demo data |
-| `src/lib/holdingsCsv.ts`, `src/app/api/portfolio/import`, `src/components/settings/`, `src/app/settings/`, `src/app/settings/brokers/` | manual data source: holdings CSV; Settings → General (modules, data sources, alerts, people, account) and Settings → Brokers (`SettingsTabs` switches between them) |
+| `src/lib/holdingsCsv.ts`, `src/app/api/portfolio/import`, `src/components/settings/`, `src/app/settings/` | manual data source: holdings CSV; Settings → General (modules, alerts, data sources), Settings → Brokers and Settings → Account (people, your data, activity), each a page inside `SettingsPage`; `SettingsTabs` switches between them |
 | `src/auth.ts`, `src/lib/access.ts`, `src/lib/apiAuth.ts` | Auth.js config, owner/member checks, API guards |
 | `src/lib/db.ts` | server-only database client: Supabase (10 s timeout) or the built-in database |
 | `src/lib/crypto.ts` | AES-256-GCM encrypt/decrypt and key derivation |
@@ -904,7 +904,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/lib/overview.ts`, `src/lib/useOverviewData.ts`, `src/components/overview/` | Overview's morning card (change since the last snapshot, SIPs today, bills this week, one suggested action) and weekly review (money in, SIP changes, budget for a Monday–Sunday week); pure and tested, plus a loader that reads `/api/finance/history` and `/api/budget?month=` once per visit |
 | `src/lib/fundInsights.ts` | Overview's fund table: per-fund rows, sorting, summary (best, weakest, largest) |
 | `src/components/AskBar.tsx`, `src/lib/ask.ts` | the ask box on top of every page: common questions, pages, funds and stocks, matched in the browser |
-| `src/components/PageTabs.tsx` | splits a long page (Overview, Stocks, Budget, Insights) into tabs; the open one is in the address as `?tab=`, and a `#section` link opens the tab that holds it |
+| `src/components/PageTabs.tsx` | splits a long page (Overview, Stocks, Budget, Insights, History, Tax) into tabs; the open one is in the address as `?tab=`, and a `#section` link opens the tab that holds it |
 | `src/components/Sparkline.tsx`, `src/lib/trend.ts` | small trend lines of worth and gain from the saved snapshots |
 | `src/components/AccountMenu.tsx`, `Nav.tsx` | side menu and phone tab bar built from the enabled modules minus hidden ones (`menuModules`); account flyout with Settings, theme and sign-out |
 | `src/lib/askAnswers.ts`, `askLoop.ts`, `askOllama.ts`, `askTools.ts`, `askClient.ts`, `src/app/api/ask`, `src/components/ask/` | Ask: figures, suggested questions and the made-up-number check (pure, tested); the tool loop; the Ollama connection; read-only tools; the page's side of the stream; route; chat |
