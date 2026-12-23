@@ -29,7 +29,7 @@ export const BUDGET_COLOR: Record<BudgetCategory, string> = {
   Subscriptions: faded("var(--c-8)"),
   Household: "color-mix(in oklab, var(--c-3) 60%, var(--c-4))",
   "Card bill": "color-mix(in oklab, var(--c-5) 55%, var(--c-7))",
-  Investments: "color-mix(in oklab, var(--c-1) 55%, var(--c-4))",
+  Investments: "color-mix(in oklab, var(--c-5) 50%, var(--c-3))",
   Transfers: faded("var(--c-7)"),
   Income: "var(--accent-2)",
 };

@@ -1,5 +1,5 @@
 import "server-only";
-import { enabledDataSources, growwMcpUrl } from "@/lib/config";
+import { enabledDataSources, growwMcpUrl, indmoneyMcpUrl } from "@/lib/config";
 import { KiteError, fetchMfOrders, fetchPortfolio, mapFunds, mapSips, mapStocks } from "@/lib/kite";
 import { clearSession, getKite, markSynced, tokenValid } from "@/lib/kiteStore";
 import { fetchPortfolioViaMcp } from "@/lib/kiteMcp";
@@ -19,6 +19,7 @@ import {
   demoConnections,
   demoOnly,
   isBrokerId,
+  leftOutNote,
   snapshotSource,
   tokenStatus,
   type BrokerConnectionView,
@@ -48,7 +49,7 @@ import type { Holding } from "@/lib/types";
 type KiteStatus = PortfolioPayload["kite"];
 
 /** Where an MCP broker's server is. */
-const MCP_SERVERS: Partial<Record<BrokerId, () => string>> = { groww: growwMcpUrl };
+const MCP_SERVERS: Partial<Record<BrokerId, () => string>> = { groww: growwMcpUrl, indmoney: indmoneyMcpUrl };
 
 /** The MCP server URL for a broker that connects with MCP OAuth (Zerodha has its own route). */
 const mcpServerFor = (broker: BrokerId): string | null => MCP_SERVERS[broker]?.() ?? null;
@@ -161,8 +162,15 @@ async function usableToken(userId: string, connection: StoredConnection, serverU
   }
 }
 
-/** An MCP broker (Groww): read its holdings, record how it went on the connection, and return them (null when nothing could be read). */
-async function readMcpBroker(userId: string, connection: StoredConnection): Promise<BrokerRead | null> {
+/** What `readMcpBroker` read: the holdings, and the connection and note it saved, so a sync can add what consolidating left out. */
+interface McpBrokerRead {
+  read: BrokerRead;
+  connectionId: string;
+  detail: string | null;
+}
+
+/** An MCP broker (Groww, INDmoney): read its holdings, record how it went on the connection, and return them (null when nothing could be read). */
+async function readMcpBroker(userId: string, connection: StoredConnection): Promise<McpBrokerRead | null> {
   const serverUrl = connection.serverUrl ?? mcpServerFor(connection.broker);
   const label = brokerDefinition(connection.broker).label;
   if (!serverUrl) return null;
@@ -174,10 +182,14 @@ async function readMcpBroker(userId: string, connection: StoredConnection): Prom
   }
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const holdings = await fetchMcpHoldings(serverUrl, token, label);
-      const detail = holdings.unpriced ? `${label} sent no price for ${holdings.unpriced} holding${holdings.unpriced === 1 ? "" : "s"}; valued at cost until it does.` : null;
+      const holdings = await fetchMcpHoldings(serverUrl, token, label, brokerDefinition(connection.broker).showsLinkedAccounts ? connection.broker : null);
+      const notes = [
+        holdings.unpriced ? `${label} sent no price for ${holdings.unpriced} holding${holdings.unpriced === 1 ? "" : "s"}; valued at cost until it does.` : "",
+        holdings.skipped ? `Left out ${holdings.skipped} holding${holdings.skipped === 1 ? "" : "s"} Miradhana doesn't track yet, such as US stocks or deposits.` : "",
+      ].filter(Boolean);
+      const detail = notes.length ? notes.join(" ") : null;
       await updateConnection(userId, connection.id, { status: "connected", statusDetail: detail, accountId: holdings.account.id, accountName: holdings.account.name, lastSyncedAt: new Date() });
-      return { broker: connection.broker, funds: holdings.funds, stocks: holdings.stocks };
+      return { read: { broker: connection.broker, funds: holdings.funds, stocks: holdings.stocks, linked: holdings.linked, unsure: holdings.unsure }, connectionId: connection.id, detail };
     } catch (error) {
       if (error instanceof McpError && error.needsLogin && attempt === 0) {
         token = await usableToken(userId, connection, serverUrl, true);
@@ -228,7 +240,7 @@ export async function saveConsolidated(userId: string, options: { reads: BrokerR
   for (const broker of options.drop ?? []) keep.delete(broker);
   const merged = consolidate(saved, options.reads, keep);
   const result = await maybeSnapshot(userId, options.now ?? new Date(), merged.funds, merged.stocks, options.sips, options.reads.length ? snapshotSource(options.reads) : "brokers");
-  return { ...result, funds: merged.funds, stocks: merged.stocks };
+  return { ...result, funds: merged.funds, stocks: merged.stocks, leftOut: merged.leftOut };
 }
 
 /** What a sync of every live connection gave `/api/portfolio`. */
@@ -260,10 +272,17 @@ export async function syncBrokers(userId: string, options: { only?: string } = {
     !only || only.startsWith("zerodha") ? readZerodha(userId) : Promise.resolve<ZerodhaRead>({ read: null, sips: null, kite: "unavailable", afterSave: async () => undefined }),
     ...mcpConnections.map((connection) => readMcpBroker(userId, connection)),
   ]);
-  const reads = [zerodha.read, ...others].filter((read): read is BrokerRead => read !== null);
+  const mcpReads = others.filter((other): other is McpBrokerRead => other !== null);
+  const reads = [zerodha.read, ...mcpReads.map((other) => other.read)].filter((read): read is BrokerRead => read !== null);
   if (!reads.length) return { live: false, funds: [], stocks: [], sips: {}, kite: zerodha.kite, kiteMessage: zerodha.kiteMessage, liveBrokers: [], saved: false };
   const result = await saveConsolidated(userId, { reads, sips: zerodha.sips, now });
   await zerodha.afterSave(result.saved);
+  await Promise.all(
+    mcpReads.map((other) => {
+      const note = leftOutNote(result.leftOut, other.read.broker);
+      return note ? updateConnection(userId, other.connectionId, { statusDetail: [other.detail, note].filter(Boolean).join(" ") }) : undefined;
+    }),
+  );
   return {
     live: true,
     funds: result.funds,

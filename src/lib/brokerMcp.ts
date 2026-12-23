@@ -1,5 +1,6 @@
 /**
- * The pure half of talking to brokers' MCP servers (Kite MCP, Groww MCP):
+ * The pure half of talking to brokers' MCP servers (Kite MCP, Groww MCP,
+ * INDmoney MCP):
  *
  * - **The read-only rule.** `assertReadOnlyCall` is the one gate every MCP
  *   tool call goes through (src/lib/mcpClient.ts calls it before anything is
@@ -19,6 +20,7 @@
  *
  * Tested in scripts/test-broker-mcp.ts.
  */
+import type { BrokerId } from "./brokers";
 import { fundCategory, fundTitle, stockKind } from "./instruments";
 import type { StockHolding } from "./portfolioData";
 import type { Holding } from "./types";
@@ -48,6 +50,8 @@ export const READ_ONLY_TOOLS: ReadonlyMap<string, readonly string[] | null> = ne
   ["get_mutual_fund_holdings", null],
   ["mf_holdings", null],
   ["mutual_fund_holdings", null],
+  // Holdings of every kind in one list (INDmoney's networth_holdings)
+  ["networth_holdings", null],
   // Positions
   ["get_positions_for_user", null],
   ["get_positions", null],
@@ -113,11 +117,14 @@ interface PickedTool {
 export interface PickedTools {
   stocks: PickedTool | null;
   funds: PickedTool | null;
+  /** one tool listing stocks and funds together (INDmoney), picked only when the server has neither of the separate ones */
+  mixed: PickedTool | null;
   profile: PickedTool | null;
 }
 
 const STOCK_TOOLS = ["get_holdings_for_user", "get_holdings", "get_stock_holdings", "get_equity_holdings", "get_portfolio_holdings", "portfolio_holdings", "holdings", "get_portfolio"];
 const FUND_TOOLS = ["get_mf_holdings", "get_mutual_fund_holdings", "mf_holdings", "mutual_fund_holdings"];
+const MIXED_TOOLS = ["networth_holdings"];
 const PROFILE_TOOLS = ["get_user_profile", "get_profile", "user_profile", "profile"];
 
 /**
@@ -147,7 +154,9 @@ export function pickHoldingsTools(tools: McpTool[]): PickedTools {
     }
     return null;
   };
-  return { stocks: pick(STOCK_TOOLS), funds: pick(FUND_TOOLS), profile: pick(PROFILE_TOOLS) };
+  const stocks = pick(STOCK_TOOLS);
+  const funds = pick(FUND_TOOLS);
+  return { stocks, funds, mixed: stocks || funds ? null : pick(MIXED_TOOLS), profile: pick(PROFILE_TOOLS) };
 }
 
 // ---- reading holdings out of a tool's answer ----
@@ -163,6 +172,10 @@ export interface BrokerHoldingRow {
   /** null when the broker didn't send a price */
   lastPrice: number | null;
   dayChangePct: number;
+  /** what kind of holding the broker says it is ("mf", "IND_STOCK", "US_STOCK"…), lower case; empty when it doesn't say */
+  assetType: string;
+  /** the broker or account a broker that shows linked accounts says the row is held at ("Zerodha", "ICICI Direct"…), lower case; empty when it doesn't say */
+  heldAt: string;
 }
 
 const FIELD_NAMES = {
@@ -176,6 +189,8 @@ const FIELD_NAMES = {
   currentValue: ["current_value", "currentValue", "market_value", "marketValue"],
   investedValue: ["invested_value", "investedValue", "invested_amount", "buy_value"],
   dayChangePct: ["day_change_percentage", "day_change_percent", "dayChangePerc", "day_change_pct"],
+  assetType: ["asset_type", "assetType", "asset_class", "assetClass", "instrument_type", "instrumentType", "holding_type", "holdingType", "type"],
+  heldAt: ["broker", "broker_name", "brokerName", "linked_broker", "linkedBroker", "source_broker", "sourceBroker", "held_at", "heldAt", "platform", "account_source", "accountSource"],
 } as const;
 
 const fieldOf = (row: Record<string, unknown>, names: readonly string[]) => names.map((name) => row[name]).find((value) => value !== undefined && value !== null && value !== "");
@@ -227,9 +242,66 @@ export function readHoldings(value: unknown): BrokerHoldingRow[] | null {
         averagePrice,
         lastPrice,
         dayChangePct: numberOf(fieldOf(row, FIELD_NAMES.dayChangePct)) ?? 0,
+        assetType: String(fieldOf(row, FIELD_NAMES.assetType) ?? "").toLowerCase(),
+        heldAt: String(fieldOf(row, FIELD_NAMES.heldAt) ?? "").trim().toLowerCase(),
       };
     })
     .filter((row) => row.symbol && row.quantity > 0);
+}
+
+/**
+ * Splits the rows of a tool that lists every kind of holding together
+ * (INDmoney's net worth holdings) into Indian stocks and mutual funds. The
+ * broker's own asset type decides first (stock, equity, share or ETF is a
+ * stock; mf or mutual fund is a fund), then the ISIN (INE is a company, INF a
+ * fund). Foreign holdings (US stocks, an ISIN not starting IN) and anything
+ * else, such as deposits or bonds, are left out and counted in `skipped`, so
+ * Settings can say so.
+ */
+export function splitMixedRows(rows: BrokerHoldingRow[]): { funds: BrokerHoldingRow[]; stocks: BrokerHoldingRow[]; skipped: number } {
+  const funds: BrokerHoldingRow[] = [];
+  const stocks: BrokerHoldingRow[] = [];
+  let skipped = 0;
+  for (const row of rows) {
+    const type = row.assetType;
+    const foreign = /(^|[^a-z])(us|global|foreign|international)([^a-z]|$)|us_?stock/.test(type) || (row.isin !== "" && !row.isin.toUpperCase().startsWith("IN"));
+    if (foreign) skipped++;
+    else if (/stock|equity|share|etf/.test(type)) stocks.push(row);
+    else if (/(^|[^a-z])mf([^a-z]|$)|mutual/.test(type)) funds.push(row);
+    else if (type === "" && row.isin.toUpperCase().startsWith("INF")) funds.push(row);
+    else if (type === "" && row.isin.toUpperCase().startsWith("INE")) stocks.push(row);
+    else skipped++;
+  }
+  return { funds, stocks, skipped };
+}
+
+/** The broker Miradhana connects that a name means ("Zerodha", "Kite", "Groww", "Angel One", "INDmoney"), or null for any other (ICICI Direct, Upstox…). */
+export function brokerNamed(name: string): BrokerId | null {
+  const lower = name.toLowerCase();
+  if (/zerodha|kite|(^|[^a-z])coin([^a-z]|$)/.test(lower)) return "zerodha";
+  if (/groww/.test(lower)) return "groww";
+  if (/angel/.test(lower)) return "angelone";
+  if (/ind ?money/.test(lower)) return "indmoney";
+  return null;
+}
+
+/**
+ * Sorts the rows of a broker that shows linked accounts (INDmoney) by where it
+ * says each is held: its own and other brokers Miradhana doesn't connect
+ * (counted under it), each broker Miradhana connects (counted there when that
+ * broker is connected), and rows that don't say (left to `consolidate`).
+ */
+export function sortByHeldAt(rows: BrokerHoldingRow[], self: BrokerId): { own: BrokerHoldingRow[]; linked: { from: BrokerId; rows: BrokerHoldingRow[] }[]; unmarked: BrokerHoldingRow[] } {
+  const own: BrokerHoldingRow[] = [];
+  const unmarked: BrokerHoldingRow[] = [];
+  const linked = new Map<BrokerId, BrokerHoldingRow[]>();
+  for (const row of rows) {
+    const from = row.heldAt ? brokerNamed(row.heldAt) : null;
+    if (!row.heldAt) unmarked.push(row);
+    else if (from && from !== self) linked.set(from, [...(linked.get(from) ?? []), row]);
+    else own.push(row);
+  }
+  return { own, linked: [...linked].map(([from, linkedRows]) => ({ from, rows: linkedRows })), unmarked };
 }
 
 /** Holdings rows as Miradhana stock holdings. A row without a price is valued at its average price (and counted in `unpriced`). */

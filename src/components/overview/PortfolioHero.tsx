@@ -28,18 +28,11 @@ export function PortfolioHero({ planHref }: { planHref: string | null }) {
   const monthlySip = funds.reduce((total, fund) => total + fund.sip, 0);
   const gold = portfolio.stocks.filter((stock) => /gold/i.test(stock.kind)).reduce((total, stock) => total + stock.invested, 0);
   return (
-    <div className="split section">
+    <div className="split">
       <section className="hero rise" aria-label="Where your money stands">
         <div>
           <div className="eyebrow">Put in so far · mutual funds and stocks</div>
           <div className="figure-hero" style={{ marginTop: 6 }}>{inrFull(portfolio.invested)}</div>
-          <p className="lede">
-            Today&apos;s position.{planHref && (
-              <>
-                {" "}Where it&apos;s heading, and when you reach your number, is in <Link href={planHref}>Plan</Link>.
-              </>
-            )}
-          </p>
           <dl className="hero-meta">
             <div>
               <dt>Worth today</dt>
@@ -57,6 +50,11 @@ export function PortfolioHero({ planHref }: { planHref: string | null }) {
               <dd>{inrFull(monthlySip)}</dd>
             </div>
           </dl>
+          {planHref && (
+            <Link href={planHref} className="btn hero-link">
+              See where it&apos;s heading
+            </Link>
+          )}
         </div>
         {trend && (
           <div className="trends">

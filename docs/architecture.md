@@ -80,7 +80,7 @@ flowchart LR
 | `locked` | Supabase set but sign-in isn't | nobody: every request answers 503, so a shared database is never opened by mistake |
 
 In `google` mode Miradhana is invite-only. Owners come from `MIRADHANA_OWNER_EMAILS`; everyone else
-must be in the `members` table (managed in Settings → People). The middleware
+must be in the `members` table (managed in Settings → Account → People). The middleware
 only reads the session (it never imports the database, `src/auth.config.ts`);
 `requireUser` in each API route re-checks the invite.
 
@@ -295,8 +295,8 @@ modules from their own menu (`hiddenModules`, a synced setting); hiding is
 cosmetic, the install's choice is enforced.
 
 **Data sources.** `src/lib/dataSources.ts` lists `demo`, `manual`, `kite`,
-`kite-mcp` and `groww-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
-`demo,manual,kite-mcp,groww-mcp`, [decision 0015](decisions/0015-sign-in-brokers-on-by-default.md)).
+`kite-mcp`, `groww-mcp` and `indmoney-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
+`demo,manual,kite-mcp,groww-mcp,indmoney-mcp`, [decision 0015](decisions/0015-sign-in-brokers-on-by-default.md)).
 
 ```mermaid
 sequenceDiagram
@@ -629,7 +629,7 @@ sequenceDiagram
 
 ## 4k. Brokers: one portfolio from several
 
-`src/lib/brokers.ts` is the broker registry: Zerodha and Groww connect by
+`src/lib/brokers.ts` is the broker registry: Zerodha, Groww and INDmoney connect by
 signing in on the broker's MCP server (`mcp-oauth`), Angel One by uploading
 its holdings file (`upload`), and a CAS statement (`cas`, `upload`) is read in the
 browser by `src/lib/cas.ts` (only fund rows reach the server, and only the part
@@ -658,7 +658,7 @@ Settings lists the demo's made-up connections only then. Design record:
 [demo-makes-way](specs/demo-makes-way.md).
 
 Everything about brokers lives on its own page, **Settings → Brokers**
-(`/settings/brokers`, tabs General | Brokers): the connections, then **All
+(`/settings/brokers`, tabs General | Brokers | Account): the connections, then **All
 connectors**, one card per connector from `connectorCatalog` (on, off on this
 install with the data source that switches it on, or connected), then your own
 Kite app, the Kite sync token and manual holdings. Every sign-in returns there.
@@ -690,7 +690,20 @@ broker and calls `assertReadOnlyCall` before every `tools/call`: the tool must
 be on `READ_ONLY_TOOLS`, its `mode` allowed, and no name or argument may name
 an action (order, GTT, alert, transfer and so on). Tools marked destructive
 are skipped. Both Kite MCP and Groww MCP offer order tools; Miradhana never
-calls them.
+calls them. INDmoney MCP has no order tools; Miradhana calls only its
+`networth_holdings`, a list of every holding that `splitMixedRows` splits into
+Indian stocks and funds (US stocks, deposits and the like are left out and
+counted on the connection).
+
+**Counted once.** INDmoney also shows accounts linked from other brokers
+(`showsLinkedAccounts` in the registry). For such a broker the client sorts
+the rows by where they are held (`sortByHeldAt`): its own, linked from a
+broker Miradhana connects (`BrokerRead.linked`), or not said
+(`BrokerRead.unsure`). `consolidate` lets a direct connection win: linked rows
+are dropped when that broker is read or has saved holdings, unsure rows when a
+direct broker holds the same fund or stock. What it drops comes back as
+`leftOut`, and the sync writes it on the connection (`leftOutNote`). Design
+record: [brokers](specs/brokers.md#indmoney-23-dec-2026).
 
 ## 4l. Ask: questions answered from your own data
 
@@ -897,7 +910,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/middleware.ts`, `src/auth.config.ts` | access mode (open, google, locked) and module / data-source gate for every request (the ingest routes check their own token) |
 | `src/lib/config.ts`, `src/lib/modules.ts`, `src/lib/dataSources.ts`, `src/lib/useModules.ts` | configuration from the environment: access and storage mode, modules and data sources on for the install; module and source registries |
 | `src/lib/embeddedDb.ts`, `src/lib/postgrest.ts`, `src/lib/demoSeed.ts` | built-in database: PGlite with the migrations, a PostgREST subset for supabase-js, the demo data |
-| `src/lib/holdingsCsv.ts`, `src/app/api/portfolio/import`, `src/components/settings/`, `src/app/settings/`, `src/app/settings/brokers/` | manual data source: holdings CSV; Settings → General (modules, data sources, alerts, people, account) and Settings → Brokers (`SettingsTabs` switches between them) |
+| `src/lib/holdingsCsv.ts`, `src/app/api/portfolio/import`, `src/components/settings/`, `src/app/settings/` | manual data source: holdings CSV; Settings → General (modules, alerts, data sources), Settings → Brokers and Settings → Account (people, your data, activity), each a page inside `SettingsPage`; `SettingsTabs` switches between them |
 | `src/auth.ts`, `src/lib/access.ts`, `src/lib/apiAuth.ts` | Auth.js config, owner/member checks, API guards |
 | `src/lib/db.ts` | server-only database client: Supabase (10 s timeout) or the built-in database |
 | `src/lib/crypto.ts` | AES-256-GCM encrypt/decrypt and key derivation |
@@ -914,10 +927,11 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/lib/insights.ts` | Finance calculations: XIRR, rebalancing, FIRE, tax, SIP checks, net worth, spending categories, scenarios |
 | `src/lib/financeDb.ts`, `returnsDb.ts`, `portfolioDb.ts` | server-side reads behind `/api/finance/*` and `/api/portfolio` |
 | `src/lib/budget.ts`, `budgetDb.ts`, `budgetClient.ts`, `xlsx.ts`, `src/components/finance/budget/`, `src/app/api/budget/` | monthly budget: your setup (fixed salary from a month onward, fixed costs by group, starter items, salary minus fixed costs), matching, totals, patterns, statement parsing and Excel reading (pure, tested); database access (works before migration 0008); Budget page (`Spending.tsx`) and Overview card; API |
-| `src/app/{page,plan,insights,budget,tax,history}`, `src/components/ModulePage.tsx`, `src/components/finance/` | finance modules: Overview (`src/app/page.tsx`: hero, Net worth, funds in `Holdings.tsx`, stocks summary), Plan (`SipPlanner.tsx`), Insights, Tax (`tax/TaxYear.tsx`: `src/lib/incomeTax.ts` for both regimes, `src/lib/taxYear.ts` for this year's fund gains, `src/lib/useTaxGains.ts`; salary slips in `tax/SalarySlipsCard.tsx` and `tax/SalarySlipForm.tsx` with `src/lib/salarySlips.ts`, slip PDFs read in the browser by `src/lib/readPdfText.ts` with pdf.js), Budget (budget + earlier totals in `Spending.tsx`), History (`SipHistory.tsx`, `FinanceHistory.tsx`) |
+| `src/app/{page,plan,insights,budget,tax,history}`, `src/components/ModulePage.tsx`, `src/components/finance/` | finance modules: Overview (`src/app/page.tsx`: tabs Summary, Net worth and Holdings with the funds in `Holdings.tsx`), Plan (`SipPlanner.tsx`), Insights, Tax (`tax/TaxYear.tsx`: `src/lib/incomeTax.ts` for both regimes, `src/lib/taxYear.ts` for this year's fund gains, `src/lib/useTaxGains.ts`; salary slips in `tax/SalarySlipsCard.tsx` and `tax/SalarySlipForm.tsx` with `src/lib/salarySlips.ts`, slip PDFs read in the browser by `src/lib/readPdfText.ts` with pdf.js), Budget (budget + earlier totals in `Spending.tsx`), History (`SipHistory.tsx`, `FinanceHistory.tsx`) |
 | `src/lib/overview.ts`, `src/lib/useOverviewData.ts`, `src/components/overview/` | Overview's morning card (change since the last snapshot, SIPs today, bills this week, one suggested action) and weekly review (money in, SIP changes, budget for a Monday–Sunday week); pure and tested, plus a loader that reads `/api/finance/history` and `/api/budget?month=` once per visit |
 | `src/lib/fundInsights.ts` | Overview's fund table: per-fund rows, sorting, summary (best, weakest, largest) |
 | `src/components/AskBar.tsx`, `src/lib/ask.ts` | the ask box on top of every page: common questions, pages, funds and stocks, matched in the browser |
+| `src/components/PageTabs.tsx` | splits a long page (Overview, Stocks, Budget, Insights, History, Tax) into tabs; the open one is in the address as `?tab=`, and a `#section` link opens the tab that holds it |
 | `src/components/Sparkline.tsx`, `src/lib/trend.ts` | small trend lines of worth and gain from the saved snapshots |
 | `src/components/AccountMenu.tsx`, `Nav.tsx` | side menu and phone tab bar built from the enabled modules minus hidden ones (`menuModules`); account flyout with Settings, theme and sign-out |
 | `src/lib/askAnswers.ts`, `askLoop.ts`, `askOllama.ts`, `askTools.ts`, `askClient.ts`, `src/app/api/ask`, `src/components/ask/` | Ask: figures, suggested questions and the made-up-number check (pure, tested); the tool loop; the Ollama connection; read-only tools; the page's side of the stream; route; chat |
@@ -926,7 +940,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `scripts/test-*.ts` | unit tests (`npm test`, run in CI) |
 | `scripts/dev/fake-supabase.ts` | the built-in database with demo data behind a Supabase-compatible API (`npm run db:fake`) |
 | `scripts/agents/smoke.py`, `verify.sh` | demo-mode smoke test of every page; the full local gate |
-| `src/components/KiteConnect.tsx` | dashboard Kite banner and the Kite widget on Settings → Brokers |
+| `src/components/KiteConnect.tsx` | the Kite widget on Settings → Brokers, and how a sign-in went (shown by `DataStatus.tsx`, the one line per page about where the numbers come from) |
 | `src/components/StateSync.tsx`, `PortfolioLoader.tsx` | browser ↔ server sync |
 | `supabase/migrations/` | database schema and `ingest_snapshot` |
 | `src/lib/sipHistory.ts`, `mfOrdersDb.ts`, `src/components/finance/SipHistory.tsx` | SIP history by financial year: tradebook parsing, fund × month grid, saved orders |

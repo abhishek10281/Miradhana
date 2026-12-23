@@ -270,7 +270,7 @@ export function withSalaryFrom(settings: SalarySetting[], setting: SalarySetting
 // ---------------------------------------------------------------- categories and merchants
 
 const BUDGET_RULES: [BudgetCategory, RegExp][] = [
-  ["Investments", /\bsip\b|mutual ?fund|zerodha|groww|\bcoin\b|bse ?star|indian clearing|\biccl\b|kfintech|\bcams\b|\bnps\b|\bppf\b|\bmf\b/i],
+  ["Investments", /\bsip\b|mutual ?fund|zerodha|groww|indmoney|\bcoin\b|bse ?star|indian clearing|\biccl\b|kfintech|\bcams\b|\bnps\b|\bppf\b|\bmf\b/i],
   ["Card bill", /credit ?card|card ?payment|cc ?payment|\bcred\b|card bill|payment received|thank you/i],
   ["Transfers", /\bself\b|own account|sweep|fd booking|fixed deposit|\brd\b instal/i],
   ["Household", /\bcook\b|\bmaid\b|house ?help|domestic help/i],

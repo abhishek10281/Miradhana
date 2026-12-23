@@ -54,7 +54,7 @@ export function SipHistory() {
 
   const coverage = yearData?.coverage;
   return (
-    <section className="panel section" aria-labelledby="sipfy-h">
+    <section className="panel" aria-labelledby="sipfy-h">
       <div className="panel-head">
         <h2 id="sipfy-h">SIPs by financial year</h2>
         <label className="row small" style={{ gap: 8, alignItems: "center" }}>
@@ -78,7 +78,7 @@ export function SipHistory() {
       ) : (
         <>
           <div className="figs" style={{ marginBottom: 16 }}>
-            <Stat lead label={`Put in, FY ${yearData.fy}`} value={inrFull(yearData.total)} sub={`${yearData.funds.length} funds`} />
+            <Stat label={`Put in, FY ${yearData.fy}`} value={inrFull(yearData.total)} sub={`${yearData.funds.length} funds`} />
             <Stat label="Running SIPs" value={String(yearData.funds.filter((fund) => fund.looksLikeSip).length)} sub="bought in 3 or more months" />
             <Stat label="Missed months" value={String(yearData.funds.reduce((total, fund) => total + fund.missed.length, 0))} sub="no instalment seen" />
           </div>

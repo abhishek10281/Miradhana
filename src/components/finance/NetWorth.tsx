@@ -51,8 +51,8 @@ export function NetWorth() {
 
   return (
     <>
-      <div className="figs section">
-        <Stat lead label="Net worth" value={inrFull(worth.total)} sub="everything you own, minus loans" />
+      <div className="figs">
+        <Stat label="Net worth" value={inrFull(worth.total)} sub="everything you own, minus loans" />
         <Stat label="Other assets" value={inrFull(worth.owned)} sub={`${owned.length} entered by hand`} />
         <Stat label="Loans" value={worth.owed ? `−${inrFull(worth.owed)}` : "₹0"} sub={`${loans.length} ${loans.length === 1 ? "loan" : "loans"}`} />
       </div>
@@ -98,7 +98,7 @@ export function NetWorth() {
           </div>
         ) : (
           <div className="scroll">
-            <table className="wide">
+            <table className="cards-sm assets">
               <thead>
                 <tr>
                   <th>Name</th>
@@ -141,7 +141,7 @@ function AssetRow({ asset: savedAsset, onSave, onRemove }: { asset: Asset; onSav
         <input className="cell-input" aria-label={`${savedAsset.label} value`} type="number" min={0} inputMode="numeric" value={draftValue} onChange={(event) => setDraftValue(event.target.value)} onBlur={commit} onKeyDown={(event) => event.key === "Enter" && (event.target as HTMLInputElement).blur()} />
         <div className="small mute">{inr(savedAsset.value)}</div>
       </td>
-      <td className="small mute">{new Date(savedAsset.updated).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</td>
+      <td className="small mute" data-hide-sm>{new Date(savedAsset.updated).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</td>
       <td>
         <button type="button" className="btn ghost sm" onClick={onRemove} aria-label={`Remove ${savedAsset.label}`}>
           Remove

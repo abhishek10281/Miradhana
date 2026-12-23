@@ -12,6 +12,7 @@ import { sipChecks } from "@/lib/insights";
 import { splitName } from "@/lib/fundInsights";
 import { billsDueSoon, portfolioChange, sipDebitsToday, suggestedAction } from "@/lib/overview";
 import { fmtDate, inr, inrFull, signedInr, signedPct, todayISO } from "@/lib/format";
+import { useAlerts } from "@/lib/useAlerts";
 import { Stat } from "@/components/ui";
 
 const ordinal = (day: number) => `${day}${day % 10 === 1 && day !== 11 ? "st" : day % 10 === 2 && day !== 12 ? "nd" : day % 10 === 3 && day !== 13 ? "rd" : "th"}`;
@@ -44,22 +45,27 @@ export function MorningCard() {
     bills,
     sipDebits: debits,
   });
+  const { visible: alerts } = useAlerts();
+  // The alerts below already name a missed SIP or an overdue bill, and "nothing needs you" would contradict them.
+  const saidByAlerts = alerts.length > 0 && ["missed-sip", "bill", "all-clear"].includes(action.id);
   const billsTotal = bills.reduce((total, bill) => total + bill.amount, 0);
 
   return (
-    <section className="panel morning" aria-labelledby="morning-h">
+    <section className="panel section" aria-labelledby="morning-h">
       <div className="panel-head">
         <h2 id="morning-h">Today</h2>
       </div>
-      <p className={`morning-action${action.id === "all-clear" ? " clear" : ""}`} role="status">
-        <span className="morning-action-label">Next</span>
-        <span>{action.text}</span>
-        {action.href && (
-          <Link href={action.href} className="btn sm primary">
-            {action.id === "kite-login" ? "Log in" : "Go"}
-          </Link>
-        )}
-      </p>
+      {!saidByAlerts && (
+        <p className={`morning-action${action.id === "all-clear" ? " clear" : ""}`} role="status">
+          <span className="morning-action-label">Next</span>
+          <span>{action.text}</span>
+          {action.href && (
+            <Link href={action.href} className="btn sm primary">
+              {action.id === "kite-login" ? "Log in" : "Go"}
+            </Link>
+          )}
+        </p>
+      )}
       <div className="figs morning-figs">
         {change && (
           <Stat

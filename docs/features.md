@@ -28,11 +28,11 @@ See [api.md](api.md).
 
 ### ✅ Finance as separate modules: Overview, Plan, Insights, Budget, Tax, History
 
-- **Overview** (`/`) opens first: the four portfolio cards (put in, worth today, gain, monthly SIPs),
-  net worth, every mutual fund (sortable, SIP and purpose editable, split by purpose, a detail row with NAV history)
-  and stocks in one line.
-- **Plan** (`/plan`): the SIP planner below. **Insights** (`/insights`): returns, rebalancing, FI year, SIP checks, SIP calendar,
-  before you sell, SWP and STP plans. **Tax** (`/tax`): this year's income tax estimate (below). **Budget** (`/budget`): the budget and earlier imported totals. **History** (`/history`): snapshots and SIPs by year.
+- **Overview** (`/`) opens first, in three tabs. **Summary**: money put in, worth today, gain, monthly SIPs, then
+  today, alerts, the month's budget and the weekly review. **Net worth**: assets and loans. **Holdings**: by broker,
+  every mutual fund (sortable, SIP and purpose editable, split by purpose, a detail row with NAV history) and stocks in one line.
+- **Plan** (`/plan`): the SIP planner below. **Insights** (`/insights`), in four tabs: Returns (with rebalancing and the FI year),
+  SIPs (checks and calendar), Before you sell, and Withdrawals (SWP and STP plans). **Tax** (`/tax`), in three tabs: Estimate (below), Salary slips and Gains. **Budget** (`/budget`): the budget and earlier imported totals. **History** (`/history`), in two tabs: SIPs by year, and Money in and out.
 - Each is a module in `src/lib/modules.ts`: the install can switch it off (`MIRADHANA_MODULES`) and each person can hide it from their menu.
 - Each card says what it counts: Overview's totals are funds + stocks; Plan, Rebalancing and Financial
   independence count mutual funds only (a **Mutual funds** label, and Plan says how much in stocks isn't counted);
@@ -179,8 +179,9 @@ Budget, plus a "This month" card on Overview
 ("₹x left, y% of salary spent"). One month at a time, starting from your setup
 (salary and fixed costs) and mostly filled in from statements. API: `/api/budget/*`.
 
-- **Your setup, at the top of the tab** (what you plan; "Bills this month"
-  further down shows what got paid):
+- Three tabs: **This month**, **Transactions** and **Setup**.
+- **Your setup, on the Setup tab** (what you plan; "Bills this month"
+  on the first tab shows what got paid):
   - **Salary set once**: one monthly amount (with the day it's usually
     credited) that holds for every month until you change it. A hike from a
     later month keeps earlier months as they were. "Left this month" always
@@ -240,7 +241,7 @@ Budget, plus a "This month" card on Overview
 
 ### ✅ Alerts: a fund down, drift past the band, a missed SIP, an overdue bill
 
-An **Alerts** card at the top of Overview and a count on the Overview link in the
+An **Alerts** card on Overview → Summary and a count on the Overview link in the
 menu (side menu and phone tab bar). Worked out in the browser from data Miradhana
 already loads (the portfolio, `/api/finance/history`, `/api/budget`); logic in
 `src/lib/alerts.ts`, tested in `scripts/test-alerts.ts`.
@@ -306,7 +307,7 @@ Ranked by how much they'd change decisions. 🔌 = needs an outside data source.
 | Fund overlap from SEBI's monthly data 🔌 | Overlap between the funds you hold from the monthly overlap figures AMCs must publish under SEBI's 2026 categorisation rules (no start date yet), instead of parsing each fund's holdings. Waits on the data. | 📋 |
 | SWP and STP on demat units | Track SWP and STP set up on fund units held in demat (SEBI: unit-based mandates by 31 Jan 2027, amount-based by 30 Apr 2027), next to the Coin plans already tracked. Waits on Zerodha supporting it. | 📋 |
 | Funds outside Zerodha | CAS import (Settings → Brokers → CAS statement): a CAMS or KFintech detailed CAS is read in the browser, and the funds no connected broker holds are added under a CAS pill. Only fund rows leave the device; strict security policy on every page. Design record: docs/specs/cas-import.md. | ✅ · 📋 summary and demat CAS |
-| More brokers | Settings → Brokers (its own page: connections, then every connector, on or off on this install): Zerodha (Kite MCP or own app), Groww (Groww MCP, stocks; funds when Groww adds them) and Angel One (holdings file upload), merged into one portfolio with a broker pill on every fund and stock, a broker filter and a By-broker card on Overview. Read-only. A live Angel One connection (SmartAPI) is still open. | ✅ · 📋 Angel One live |
+| More brokers | Settings → Brokers (its own page: connections, then every connector, on or off on this install): Zerodha (Kite MCP or own app), Groww (Groww MCP, stocks; funds when Groww adds them), INDmoney (INDmoney MCP, Indian stocks and funds; since 23 Dec 2026; what it shows from accounts linked at a broker you also connect is counted once, under that broker) and Angel One (holdings file upload), merged into one portfolio with a broker pill on every fund and stock, a broker filter and a By-broker card on Overview. Read-only. A live Angel One connection (SmartAPI) is still open. | ✅ · 📋 Angel One live |
 | One MCP server for your brokers | Ask about every connected broker, file and saved holding from Miradhana's own screen or from Claude, through the same read-only tools. To be built later; feature list and slices: docs/specs/broker-mcp-router.md. | 📋 |
 | Family view | Combine your and a partner's portfolios (each signs in separately and opts in). | 📋 |
 
@@ -328,6 +329,9 @@ Planned in detail in [roadmap.md](roadmap.md); decisions
 ---
 
 ## Stocks
+
+Three tabs: **Holdings** (key figures, today's movers, every holding), **Mix** (concentration, sectors, gain by
+holding) and **Trades and tax** (everything from your tradebook).
 
 API: `GET /api/stocks/insights`, `/api/stocks/trades`, `POST /api/stocks/trades/import`, `GET /api/stocks/tax?fy=`.
 
@@ -398,13 +402,13 @@ planned Ask page. What you type stays in the browser. Design record:
 
 ### ✅ Two themes: white by day, pitch black by night
 
-Violet and cyan accents, rounded cards, and small trend lines of worth and
+Gold and blue accents, rounded cards, and small trend lines of worth and
 gain on Overview and Stocks. Green and red are used for profit and loss alone,
 and a test keeps it that way. See [DESIGN.md](../DESIGN.md).
 
 ### ✅ Morning card: today's numbers and one thing to do
 
-A **Today** card at the top of Overview (logic in `src/lib/overview.ts`, tested in
+A **Today** card on Overview, under the money put in (logic in `src/lib/overview.ts`, tested in
 `scripts/test-overview.ts`; data Miradhana already loads):
 
 - **Change in gain** since the latest snapshot from an earlier day (worth minus
@@ -416,11 +420,11 @@ A **Today** card at the top of Overview (logic in `src/lib/overview.ts`, tested 
 - **One suggested action**, the first that applies: log in to Kite (session
   ended), a missed SIP, an overdue bill or one due today, money to keep in the
   bank for today's SIPs;
-  otherwise "Nothing needs you today".
+  otherwise "Nothing needs you today". Left out when an alert on the same tab already says it.
 
 ### ✅ Weekly review: Monday to Sunday, earlier weeks selectable
 
-At the bottom of Overview, opening on last week (this week so far and the six
+Folded at the bottom of Overview → Summary, opening on last week (this week so far and the six
 weeks before are in the picker):
 
 - **Money put in** (and taken out) that week, from the money-in log.
@@ -510,8 +514,8 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - Seven modules (`src/lib/modules.ts`): Overview, Plan, Insights, Budget, Tax, Stocks, History. `MIRADHANA_MODULES`
   picks them for the install; Settings → Modules hides them per person. A module that is off redirects home and its
   API answers 404.
-- Five data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
-  connect, Groww. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,groww-mcp` since 23 Dec 2026, so every broker
+- Six data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
+  connect, Groww, INDmoney. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,groww-mcp,indmoney-mcp` since 23 Dec 2026, so every broker
   that signs in on its own page is one click away); the routes of a source that is off answer 404.
 - Holdings CSV import (Settings → Your holdings): paste or upload `type,name,id,category,units,invested,current,sip`, saved as a
   snapshot from source "manual". Logic in `src/lib/holdingsCsv.ts`.
@@ -597,7 +601,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 ### ✅ Audit log: sign-ins, Kite, invites, exports and deletions
 
-- Settings → Activity. Owners see everyone's (or only their own); others see their own. Migration `0005`.
+- Settings → Account → Activity. Owners see everyone's (or only their own); others see their own. Migration `0005`.
 - Details are small labels only, never tokens; deleted accounts appear as "deleted account".
 
 ### ✅ Error reporting: browser and server errors for owners

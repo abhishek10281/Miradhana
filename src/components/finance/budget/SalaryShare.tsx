@@ -23,7 +23,7 @@ export function SalaryShare({ summary }: { summary: MonthSummary }) {
       </div>
       {summary.byCategory.length === 0 && summary.saved === 0 ? (
         <div className="empty">
-          <strong>Nothing spent yet this month</strong>Import a bank statement or card bill below, or tick off bills you paid by hand.
+          <strong>Nothing spent yet this month</strong>Import a bank statement or card bill in Transactions, or tick off bills you paid by hand.
         </div>
       ) : (
         <>

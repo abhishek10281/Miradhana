@@ -1,44 +1,44 @@
 ---
 name: Miradhana
-description: A plug-and-play financial planner: plan your future wealth. White by day, pitch black by night, electric violet and cyan accents, rounded cards with hairline borders, an ask box on top, green and red for profit and loss alone.
+description: A plug-and-play financial planner: plan your future wealth. White by day, pitch black by night, gold and blue accents, rounded cards with hairline borders, an ask box on top, green and red for profit and loss alone.
 colors:
   light:
     bg: "#ffffff"
     surface: "#ffffff"
-    surface-2: "#f4f3fa"
-    hairline: "#e4e3ee"
-    text: "#0c0b14"
-    ink-2: "#3b3a4c"
-    mute: "#615f76"
-    action: "#5b21e6"
-    accent: "#6d28ff"
-    accent-2: "#0891b2"
+    surface-2: "#f7f5ef"
+    hairline: "#e8e4d9"
+    text: "#12100a"
+    ink-2: "#413d32"
+    mute: "#676253"
+    action: "#ffc52e"
+    accent: "#b27a00"
+    accent-2: "#1f5eff"
     gain: "#08783f"
     gain-soft: "#e2f6ea"
     gain-line: "#16a05c"
     loss: "#c81e3a"
     loss-soft: "#fde8ec"
     loss-line: "#e5484d"
-    warn: "#8a5200"
+    warn: "#9c4300"
     bad: "#a3139b"
   dark:
     bg: "#000000"
-    surface: "#09090d"
-    surface-2: "#16151f"
-    hairline: "#262534"
-    text: "#f6f5fc"
-    ink-2: "#cbc9da"
-    mute: "#9795ad"
-    action: "#7c3aed"
-    accent: "#a06bff"
-    accent-2: "#22e1ff"
+    surface: "#0b0a08"
+    surface-2: "#1a1813"
+    hairline: "#2c2922"
+    text: "#faf8f1"
+    ink-2: "#d6d1c2"
+    mute: "#a29b88"
+    action: "#ffc933"
+    accent: "#ffc933"
+    accent-2: "#4d8dff"
     gain: "#2bea9b"
     gain-soft: "#04281a"
     gain-line: "#12c97f"
     loss: "#ff6b84"
     loss-soft: "#360c17"
     loss-line: "#f43f5e"
-    warn: "#ffc24b"
+    warn: "#ff9d5c"
     bad: "#ff7df0"
 typography:
   family: "Inter Variable"
@@ -62,16 +62,16 @@ Ask first, then read. Every page starts with the ask box; the answer to the page
 - **Tapetide** (the owner's reference, 22 Dec 2026): its layout logic, not its brand. Ask box on top, chips of common questions, rounded cards with a hairline border, small trend lines beside figures.
 - **Mercury, Ramp, Wise**: money in full, precise and tabular, with air around few elements.
 
-This replaces the white-and-stone look of 18 Dec 2026 (square black buttons, dark green, sky blue).
+Gold and blue replaced violet and cyan on 23 Dec 2026, after the owner compared three palettes on the real screens. That replaced the white-and-stone look of 18 Dec 2026 (square black buttons, dark green, sky blue).
 
 ## Principles
 
 1. **Lead with the answer.** Each page opens with its one key fact (money put in on Overview, when you reach your number on Plan, tax due on Tax) before any detail.
 2. **Show time as time.** Anything dated goes on a time axis: corpus milestones on the road ahead, SIPs by month in History, bills on the budget calendar.
 3. **Projections start from money put in.** Current value is shown for tracking, never as the base of a projection.
-4. **Green and red mean profit and loss, nothing else.** A gain, a loss, a price that rose or fell. Not a loan, a paid bill, a reached target, an error or a category. Those use violet (`.good`), amber (`.warn`) and magenta (`--bad`). `scripts/test-theme.ts` fails when any other token is green or red.
-5. **Violet acts, cyan supports.** Violet is every primary button, the selected chip, the active menu item, focus and the ask box. Cyan is the second accent: the logo's star, the hero's glow, debt funds.
-6. **One hairline, no shadow.** Cards are outlined, not raised. Only the ask box's open list casts a shadow, because it floats over the page. The Overview hero alone carries a soft violet and cyan glow.
+4. **Green and red mean profit and loss, nothing else.** A gain, a loss, a price that rose or fell. Not a loan, a paid bill, a reached target, an error or a category. Those use plain bold text (`.good`), orange (`.warn`) and magenta (`--bad`). `scripts/test-theme.ts` fails when any other token is green or red.
+5. **Gold acts, blue supports.** Gold (with near-black text on it) is every primary button, the selected chip, the active menu item, focus and the ask box. It is not for figures: those are plain text, so a button always stands out. Blue is the second accent: the logo's star, the hero's glow, debt funds. On white, gold text darkens to bronze (`--strong`) to stay readable.
+6. **One hairline, no shadow.** Cards are outlined, not raised. Only the ask box's open list casts a shadow, because it floats over the page. The Overview hero alone carries a soft gold and blue glow. **One box deep**: inside a panel, groups are set apart by lines, never by another box.
 7. **Numbers are type.** Tabular lining figures everywhere; semi-bold for headline figures; full rupees (₹23,09,588) where exactness matters, lakh/crore (₹7.68 Cr) for projections.
 8. **Phone first-class.** Five-tab bar (the first four enabled modules + More), safe areas, 44px targets, tables become two-line rows, chips scroll sideways inside their row.
 
@@ -87,12 +87,12 @@ A sign (+ or −) always goes with the colour, so it is never the only cue.
 
 ## Logo
 
-A rising sun over the horizon: a half disc on a horizon line, with a shorter second line beneath it and a small star above ("the future" over "the ground"). The sun is violet and the star cyan; the lines follow the text colour. App icon: the same on black, square corners (the platform rounds them). Four simple shapes, so it holds at 16 px.
+A rising sun over the horizon: a half disc on a horizon line, with a shorter second line beneath it and a small star above ("the future" over "the ground"). The sun is gold and the star blue; the lines follow the text colour. App icon: the same on black, square corners (the platform rounds them). Four simple shapes, so it holds at 16 px.
 
 ## Themes
 
-- **Day** (`data-theme="light"`): white page and cards, near-black text, deep violet.
-- **Night** (`data-theme="dark"`): pitch black `#000000` page, cards one step up (`#09090d`), brighter violet, cyan and profit and loss shades.
+- **Day** (`data-theme="light"`): white page and cards, near-black text, gold buttons.
+- **Night** (`data-theme="dark"`): pitch black `#000000` page, cards one step up (`#0b0a08`), brighter gold, blue and profit and loss shades.
 - **Default is Auto: it follows the device**, live when the device switches. Picking Day or Night overrides it; the choice persists locally and is applied before paint (no flash). The browser and iPhone status-bar colour follows it.
 - The dark tokens are written twice in `globals.css` (picked, and by device); `scripts/test-theme.ts` checks that they match and that text is readable in both themes.
 - Components take colours from tokens only, never hex values, so both themes work.
@@ -102,33 +102,36 @@ A rising sun over the horizon: a half disc on a horizon line, with a shorter sec
 | Component | Use |
 |---|---|
 | Ask box (`AskBar`) | On top of every page, Ctrl or ⌘ K. Jumps to a page, an answer already in the app, a fund or a stock. Not shown on the Ask page, which has its own box. |
-| Ask page (`.chat`) | The one full-screen page: it fills the window beside the menu (above the tab bar on phones) and only the conversation scrolls. Topics and ready-made questions first, then question bubbles on the right and plain answers on the left in a 760px column, with the box and its round violet button fixed below. |
+| Ask page (`.chat`) | The one full-screen page: it fills the window beside the menu (above the tab bar on phones) and only the conversation scrolls. Topics and ready-made questions first, then question bubbles on the right and plain answers on the left in a 760px column, with the box and its round gold button fixed below. |
+| Page tabs | `PageTabs`: plain words under the page heading with a gold line under the open one. One subject per tab, the main answer in the first; the open tab is in the address. Chips filter, tabs change what you look at. |
 | Question chips | Under the ask box on Overview: five common questions, each a link to its answer. |
-| Hero | Overview only: money put in, three facts for today (worth, gain, SIPs), trend lines and a pointer to Plan. Projections never sit on Overview. |
-| Key figures (`.figs`, `Stat`) | 2–4 related numbers in one hairline-divided strip; one may be `lead`, each may carry a `trend`. 2-up on phones. |
+| Hero | Overview only, first on the page: money put in, three facts for today (worth, gain, SIPs), trend lines and a pointer to Plan. Projections never sit on Overview. |
+| Key figures (`.figs`, `Stat`) | 2–4 related numbers in one hairline-divided strip; each may carry a `trend`. 2-up on phones. |
 | Trend line (`Sparkline`) | 40px line beside a figure, with a text description. |
 | Percentage pill (`.delta`) | A gain or loss in percent on its soft fill. |
 | Panel | Default container: hairline border, 18px corners, 24px padding, 18px heading. |
-| Alert row | Overview: amber dot, title, detail and its actions in one card. |
+| Watch list (`.watch-list`) | Warnings in one plain list with an orange dot each; no coloured boxes. One line names everything the same rule caught. |
+| Alert row | Overview: orange dot, title, detail and its actions in one card. |
 | Road ahead | Plan: corpus milestones (₹50 L → ₹10 Cr) pinned on a time axis, from the same numbers as Plan's answer; labels alternate above/below. Vertical list on phones. |
 | Allocation bar | Proportional bar + legend with value and share. Never a pie. |
 | Module switch | Settings → Modules and Data: one row per module or source, a checkbox, its description and what it needs; "Off on this server" when the install has switched it off. |
 | Broker rows | Settings → Brokers: one row per broker (dot, name, what it reads and how), with one action on the right: Connect, or Import for the CAS. The broker's connections sit under it, indented to the name (status pill, facts, their own small buttons). A Connect that can't work here still clicks and opens a note under its row. Never cards inside a card. |
-| Notice | One line of context on `--surface-2`; `.ok` violet, `.bad` magenta. Says what to do next and links to it. |
+| Notice | One line of context on `--surface-2`; `.ok` gold, `.bad` magenta. Says what to do next and links to it. |
 | Horizontal / diverging bars | Concentration and gain per stock. |
-| Segmented control | View switches and one-of choices (Chart / Table, the return 8 / 10 / 12%, theme). The selected option is violet with white text. 44px tall on touch screens. |
+| Segmented control | View switches and one-of choices (Chart / Table, the return 8 / 10 / 12%, theme). The selected option is gold with near-black text. 44px tall on touch screens. |
 | Toast | Confirmation with Undo after every delete or reset. |
 
 ## Data visualisation rules
 
-- The plan is always violet, what it is compared with grey, money put in always a muted dashed line.
+- The plan is always gold, what it is compared with grey, money put in always a muted dashed line.
 - Axes and tables use calendar dates (Jan 2027 – Dec 2027), never "year 7".
+- A bar beside a percentage is drawn out of 100%, so 37% fills 37% of it. Bars of plain amounts are drawn against the largest.
 - Label data directly when there are four or fewer series; otherwise a legend under the chart.
 - No 3D, no pies, no gradients inside charts except a soft fill under a line.
 - Every chart has a text equivalent: an aria-label summary or a table nearby.
 - Projections add returns monthly at the rate that compounds to the yearly one; each SIP earns from the month after it's paid. One return rate (10% by default) unless the person picks rates by fund type.
 - A projection chart draws the same series its answer is computed from, and its caption is built from the current settings, never hard-coded.
-- Small trend lines (`Sparkline`) show shape beside a figure, never on their own. A worth line is violet because it includes money put in; a gain line leaves that out and is green or red.
+- Small trend lines (`Sparkline`) show shape beside a figure, never on their own. A worth line is gold because it includes money put in; a gain line leaves that out and is green or red.
 
 ## Motion
 

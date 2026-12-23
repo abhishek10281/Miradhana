@@ -2,10 +2,10 @@
 
 import type { ReactNode } from "react";
 
-/** One key figure in a page's `.figs` strip. `lead` marks the single figure that matters most; `trend` is a small trend line under it. */
-export function Stat({ label, value, sub, lead, trend }: { label: string; value: ReactNode; sub?: ReactNode; lead?: boolean; trend?: ReactNode }) {
+/** One key figure in a page's `.figs` strip. `trend` is a small trend line under it. */
+export function Stat({ label, value, sub, trend }: { label: string; value: ReactNode; sub?: ReactNode; trend?: ReactNode }) {
   return (
-    <div className={`fig${lead ? " lead" : ""}`}>
+    <div className="fig">
       <div className="label">{label}</div>
       <div className="value">{value}</div>
       {sub && <div className="sub">{sub}</div>}

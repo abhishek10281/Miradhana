@@ -6,6 +6,7 @@ import { useFunds, useSettings } from "@/lib/store";
 import { usePortfolio } from "@/lib/portfolio";
 import { fmtDate, inr, parseISO, signedInr, signedPct } from "@/lib/format";
 import { CATS, MIN_XIRR_DAYS, drift, fireYear, portfolioTrackedReturn, sipChecks, trackedReturn, type MoveRow, type SipRow, type Split, type TrackedHolding } from "@/lib/insights";
+import { PageTabs } from "@/components/PageTabs";
 import { Stat } from "@/components/ui";
 import { fundStepUp, normalizeSipPlan } from "@/lib/sipPlan";
 import { useFundOrders } from "@/lib/useFundOrders";
@@ -28,7 +29,7 @@ interface History {
   snapshots?: { taken_at: string }[];
 }
 
-/** Insights: returns since tracking, rebalancing, FIRE, tax, SIP checks, SIP calendar, before you sell, and SWP/STP plans. */
+/** Insights in four tabs: Returns (since tracking, rebalancing, financial independence), SIPs (checks and calendar), Before you sell, and Withdrawals (SWP and STP plans). */
 export function Insights() {
   const [returns, setRet] = useState<Returns | null>(null);
   const [history, setHist] = useState<History | null>(null);
@@ -44,19 +45,36 @@ export function Insights() {
   }, []);
   return (
     <>
-      <ReturnsSection data={returns} failed={err} />
-      <div className="grid cols-2" style={{ marginTop: 24 }}>
-        <Rebalance />
-        <Fire />
-      </div>
-      <div className="grid cols-2" style={{ marginTop: 24 }}>
-        <SipCheck data={history} failed={err} />
-      </div>
-      <div className="grid" style={{ marginTop: 24 }}>
-        <SipCalendar orders={fundOrders.data} />
-        <SellCheck orders={fundOrders.data} failed={fundOrders.failed} />
-        <Withdrawals orders={fundOrders.data} />
-      </div>
+      <PageTabs
+        label="Insights"
+        tabs={[
+          {
+            key: "returns",
+            label: "Returns",
+            content: (
+              <>
+                <ReturnsSection data={returns} failed={err} />
+                <div className="grid cols-2 section">
+                  <Rebalance />
+                  <Fire />
+                </div>
+              </>
+            ),
+          },
+          {
+            key: "sips",
+            label: "SIPs",
+            content: (
+              <div className="grid">
+                <SipCheck data={history} failed={err} />
+                <SipCalendar orders={fundOrders.data} />
+              </div>
+            ),
+          },
+          { key: "sell", label: "Before you sell", content: <SellCheck orders={fundOrders.data} failed={fundOrders.failed} /> },
+          { key: "withdrawals", label: "Withdrawals", content: <Withdrawals orders={fundOrders.data} /> },
+        ]}
+      />
       <p className="small mute" style={{ marginTop: 24, maxWidth: "80ch" }}>
         These are calculations from your own numbers to help you decide, not financial or tax advice.
       </p>
@@ -98,7 +116,7 @@ function ReturnsSection({ data, failed }: { data: Returns | null; failed: boolea
       ) : (
         <>
           <div className="figs">
-            <Stat lead label="Gain since tracking" value={<span className={total.gain >= 0 ? "gain" : "loss"}>{signedInr(total.gain)}</span>} sub={`on ${inr(total.startValue)} then + ${inr(total.putIn)} put in since`} />
+            <Stat label="Gain since tracking" value={<span className={total.gain >= 0 ? "gain" : "loss"}>{signedInr(total.gain)}</span>} sub={`on ${inr(total.startValue)} then + ${inr(total.putIn)} put in since`} />
             <Stat
               label="Annualised (XIRR)"
               value={total.xirr == null ? "Not yet" : signedFraction(total.xirr)}
@@ -298,7 +316,7 @@ function Fire() {
       ) : (
         <>
           <div className="figs" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-            <Stat lead label="FI number (today's ₹)" value={inr(fireResult.fiToday)} sub={`${fire.withdrawalRate}% a year covers ${inr(fire.monthlyExpense)}/mo`} />
+            <Stat label="FI number (today's ₹)" value={inr(fireResult.fiToday)} sub={`${fire.withdrawalRate}% a year covers ${inr(fire.monthlyExpense)}/mo`} />
             <Stat label="Reached in" value={fireResult.year == null ? "Not within 50 yrs" : fireResult.year === 0 ? "Already there" : `${nowYear + fireResult.year}`} sub={fireResult.year == null ? "raise SIPs or step-ups in Plan" : `${fireResult.year} years, your SIPs with Plan's step-ups`} />
           </div>
           <p className="small mute">

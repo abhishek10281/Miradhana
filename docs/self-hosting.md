@@ -202,7 +202,7 @@ overrides this, for private networks only).
    owners) and redeploy.
 2. Sign in. Open the account menu (your name, bottom of the side menu) →
    **Setup check**. Every line is green, "Optional" or shows its fix.
-3. Settings → People: invite others by Google email. Each person sees only
+3. Settings → Account → People: invite others by Google email. Each person sees only
    their own data, connects their own Kite and can hide modules from their menu.
 
 ## Every environment variable
@@ -212,7 +212,7 @@ All optional. Sign-in needs its four together.
 | Variable | What it is |
 | --- | --- |
 | `MIRADHANA_MODULES` | Comma-separated module keys on for this install: `overview`, `plan`, `insights`, `budget`, `tax`, `stocks`, `history`, `ask`. Default: all. |
-| `MIRADHANA_DATA_SOURCES` | Comma-separated data sources: `demo`, `manual`, `kite`, `kite-mcp`, `groww-mcp`; or `all` / `none`. Default: `demo,manual,kite-mcp,groww-mcp`. |
+| `MIRADHANA_DATA_SOURCES` | Comma-separated data sources: `demo`, `manual`, `kite`, `kite-mcp`, `groww-mcp`, `indmoney-mcp`; or `all` / `none`. Default: `demo,manual,kite-mcp,groww-mcp,indmoney-mcp`. |
 | `MIRADHANA_DATA_DIR` | Folder for the built-in database. Unset: in memory. Ignored with Supabase. |
 | `SUPABASE_URL` | Supabase project URL. `NEXT_PUBLIC_SUPABASE_URL` (set by Vercel's Supabase integration) also works. Replaces the built-in database. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key. Server only. |
@@ -222,6 +222,7 @@ All optional. Sign-in needs its four together.
 | `MIRADHANA_ENCRYPTION_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`): encrypts Kite secrets and tokens. Unset, a key is derived from `AUTH_SECRET`; with neither, Kite can't be connected. |
 | `MIRADHANA_ALLOW_OPEN` | `true` lets Supabase run without sign-in (one shared local user). Private networks only. |
 | `KITE_MCP_URL` | Your own Kite MCP server for quick connect, instead of `https://mcp.kite.trade`. |
+| `GROWW_MCP_URL`, `INDMONEY_MCP_URL` | Another Groww or INDmoney MCP address, instead of `https://mcp.groww.in/mcp` and `https://mcp.indmoney.com/mcp`. |
 | `MFAPI_URL` | Fund NAV data instead of `https://api.mfapi.in`. |
 | `MIRADHANA_ASK_ENGINE` | `local` lets people type their own questions in Ask, answered by a model in Ollama. Default: `builtin`, suggested questions only |
 | `MIRADHANA_ASK_MODEL` | the Ollama model, e.g. `qwen3:14b`. Default: `qwen3:8b` |
