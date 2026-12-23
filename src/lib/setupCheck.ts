@@ -61,11 +61,20 @@ export function environmentChecks(env: Environment): SetupCheck[] {
         : { id: "SUPABASE_URL", label: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY", status: "info", detail: present(env, "MIRADHANA_DATA_DIR") ? "Not set: the built-in database keeps your data in MIRADHANA_DATA_DIR." : "Not set: the built-in database keeps data in memory until the server restarts.", fix: "Optional: set MIRADHANA_DATA_DIR to keep data in a folder, or connect Supabase for a hosted install." },
   );
 
+  const connectionString = present(env, "MIRADHANA_DATABASE_URL");
+  checks.push(
+    connectionString && hasUrl && hasKey
+      ? { id: "MIRADHANA_DATABASE_URL", label: "MIRADHANA_DATABASE_URL", status: "warn", detail: "Set, but ignored: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are used.", fix: "Remove one of the two." }
+      : connectionString
+        ? { id: "MIRADHANA_DATABASE_URL", label: "MIRADHANA_DATABASE_URL", status: "ok", detail: "Your own Postgres, by connection string." }
+        : { id: "MIRADHANA_DATABASE_URL", label: "MIRADHANA_DATABASE_URL", status: "info", detail: "Not set. An owner can also connect a Postgres in Settings → Database, where the server keeps files." },
+  );
+
   const signInNames = ["AUTH_SECRET", "AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET", "MIRADHANA_OWNER_EMAILS"];
   const signInSet = signInNames.filter((name) => present(env, name));
   const secret = env.AUTH_SECRET?.trim() ?? "";
   if (!signInSet.length) {
-    const hosted = hasUrl && hasKey;
+    const hosted = (hasUrl && hasKey) || connectionString;
     checks.push(
       hosted && env.MIRADHANA_ALLOW_OPEN !== "true"
         ? { id: "sign-in", label: "Google sign-in", status: "missing", detail: "Your own database is connected but nobody can sign in, so the app serves nothing.", fix: "Set AUTH_SECRET, AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET and MIRADHANA_OWNER_EMAILS (or MIRADHANA_ALLOW_OPEN=true for a private network)." }
@@ -92,6 +101,12 @@ export function environmentChecks(env: Environment): SetupCheck[] {
         ? { id: "MIRADHANA_ENCRYPTION_KEY", label: "MIRADHANA_ENCRYPTION_KEY", status: "ok", detail: "Set (32 bytes)." }
         : { id: "MIRADHANA_ENCRYPTION_KEY", label: "MIRADHANA_ENCRYPTION_KEY", status: "missing", detail: "Set, but not 32 bytes in base64, so Kite secrets can't be encrypted.", fix: "Replace it with the output of `openssl rand -base64 32`." },
   );
+  if (present(env, "MIRADHANA_ENCRYPTION_KEY_PREVIOUS"))
+    checks.push(
+      env.MIRADHANA_ENCRYPTION_KEY_PREVIOUS!.split(",").filter((part) => part.trim()).every(isBase64Key)
+        ? { id: "MIRADHANA_ENCRYPTION_KEY_PREVIOUS", label: "MIRADHANA_ENCRYPTION_KEY_PREVIOUS", status: "info", detail: "Set: older keys still open saved secrets.", fix: "In Settings → Database, encrypt everything again, then remove it." }
+        : { id: "MIRADHANA_ENCRYPTION_KEY_PREVIOUS", label: "MIRADHANA_ENCRYPTION_KEY_PREVIOUS", status: "missing", detail: "Set, but not 32 bytes in base64, so nothing can be encrypted or opened.", fix: "Put the earlier key there exactly as it was, or remove it." },
+    );
   const ask = readAskSettings(env);
   checks.push(
     ask.problem

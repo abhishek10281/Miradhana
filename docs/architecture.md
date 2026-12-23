@@ -329,6 +329,23 @@ made-up stocks and funds. `MIRADHANA_DATA_DIR` keeps the database on disk;
 otherwise it lives in memory. `npm run db:fake` serves the same thing over HTTP
 on port 54321 for testing the Supabase path.
 
+**Your own Postgres.** With `MIRADHANA_DATABASE_URL`, or a connection saved in
+Settings → Database, the same `fetch` goes to `src/lib/postgresDb.ts`, which runs
+the same translator over postgres.js. `db()` picks per request, so a change in
+Settings applies without a restart. The environment always wins. The saved
+connection is one encrypted file outside the database (`src/lib/databaseFile.ts`);
+an install whose file can't be opened reports that and never falls back to
+another database ([decision 0018](decisions/0018-database-in-settings.md)).
+
+```mermaid
+flowchart LR
+  form["Settings → Database<br/>(owner)"] --> guard["same page, rate limit,<br/>address check"]
+  guard --> test["sign in over checked TLS,<br/>tables up to date?"]
+  test --> seal["encrypt with a new data key"]
+  master["master key<br/>(environment)"] --> seal
+  seal --> file["database.sealed<br/>(MIRADHANA_SECRETS_DIR)"]
+```
+
 **Manual import.** `POST /api/portfolio/import` takes a holdings CSV
 (`src/lib/holdingsCsv.ts`) and saves it as a snapshot from source `manual`
 through the same `maybeSnapshot` as a Kite read, so history, returns and
@@ -835,9 +852,15 @@ without code changes.
   request and the invite again in every API route (`requireUser`, `requireOwner`).
   `open` mode is for a single person on a private machine or network; Supabase
   without sign-in is `locked` (503) unless explicitly allowed.
-- **Secrets at rest**: Kite API secrets and every Kite access token are
-  AES-256-GCM encrypted (`src/lib/crypto.ts`). The key is
+- **Secrets at rest**: broker secrets and tokens and the saved database
+  connection use envelope encryption (`src/lib/sealedSecrets.ts`): each has its
+  own AES-256-GCM data key, sealed by the master key and bound to its table,
+  column and row. `src/lib/secretColumns.ts` lists them all. The master key is
   `MIRADHANA_ENCRYPTION_KEY`, or derived from `AUTH_SECRET` with HKDF-SHA256.
+- **Database address**: a host typed in Settings is looked up once, every
+  address is checked (cloud metadata never, private networks only on installs
+  marked private) and the connection goes to those addresses only, with the
+  certificate verified. Errors shown are Miradhana's own words.
 - **OAuth hygiene**: one-time `state` on both Kite routes; PKCE (S256) for
   quick connect with the verifier only in an encrypted, httpOnly, path-scoped
   cookie; `next` redirect targets limited to same-site paths.
@@ -913,7 +936,8 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/lib/holdingsCsv.ts`, `src/app/api/portfolio/import`, `src/components/settings/`, `src/app/settings/` | manual data source: holdings CSV; Settings → General (modules, alerts, data sources), Settings → Brokers and Settings → Account (people, your data, activity), each a page inside `SettingsPage`; `SettingsTabs` switches between them |
 | `src/auth.ts`, `src/lib/access.ts`, `src/lib/apiAuth.ts` | Auth.js config, owner/member checks, API guards |
 | `src/lib/db.ts` | server-only database client: Supabase (10 s timeout) or the built-in database |
-| `src/lib/crypto.ts` | AES-256-GCM encrypt/decrypt and key derivation |
+| `src/lib/crypto.ts`, `src/lib/sealedSecrets.ts`, `src/lib/secretColumns.ts`, `src/lib/secretsStore.ts` | envelope encryption, the keys from the environment, every encrypted column, encrypting again after a key change |
+| `src/lib/postgresDb.ts`, `src/lib/databaseUrl.ts`, `src/lib/databaseFile.ts`, `src/lib/databaseSettings.ts`, `src/lib/settingsRequest.ts`, `src/lib/migrationRunner.ts` | your own Postgres: the pool, connection strings and address checks, the encrypted file, what Settings → Database does, its request guards, applying migrations |
 | `src/lib/kite.ts`, `src/lib/kiteStore.ts` | Kite Connect client, mappers, stored app credentials |
 | `src/lib/kiteMcp.ts`, `src/lib/kiteMcpStore.ts` | Kite MCP OAuth + MCP client, stored quick-connect tokens |
 | `src/app/api/portfolio` | live fetch, snapshots, fallback to saved data |

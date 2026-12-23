@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
+import { secretContext } from "@/lib/secretColumns";
 import { registerClient } from "@/lib/kiteMcp";
 
 /** A stored quick-connect (Kite MCP) connection. */
@@ -37,7 +38,7 @@ export async function getMcp(userId: string): Promise<McpConn | null> {
   if (!data) return null;
   let token: string | null = null;
   try {
-    token = data.access_token_enc ? decrypt(data.access_token_enc) : null;
+    token = data.access_token_enc ? decrypt(data.access_token_enc, secretContext("kite_mcp_connections", "access_token_enc", { user_id: userId })) : null;
   } catch {
     token = null;
   }
@@ -55,7 +56,7 @@ export async function saveMcp(userId: string, token: string, expiresAt: Date) {
   const now = new Date().toISOString();
   const { error } = await client
     .from("kite_mcp_connections")
-    .upsert({ user_id: userId, access_token_enc: encrypt(token), token_expires_at: expiresAt.toISOString(), connected_at: now, updated_at: now }, { onConflict: "user_id" });
+    .upsert({ user_id: userId, access_token_enc: encrypt(token, secretContext("kite_mcp_connections", "access_token_enc", { user_id: userId })), token_expires_at: expiresAt.toISOString(), connected_at: now, updated_at: now }, { onConflict: "user_id" });
   if (error) throw new Error(error.message);
 }
 

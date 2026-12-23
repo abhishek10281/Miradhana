@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
+import { secretContext } from "@/lib/secretColumns";
 import { asBrokerId, type BrokerId, type ConnectMethod } from "@/lib/brokers";
 
 /**
@@ -29,10 +30,13 @@ export interface StoredConnection {
   lastSyncedAt: string | null;
 }
 
-const readSecret = (value: string | null) => {
+/** The context a connection's token is encrypted for: its column, person and connection. */
+const tokenContext = (column: "access_token_enc" | "refresh_token_enc", userId: string, id: string) => secretContext("broker_connections", column, { user_id: userId, id });
+
+const readSecret = (value: string | null, context: string) => {
   if (!value) return null;
   try {
-    return decrypt(value);
+    return decrypt(value, context);
   } catch {
     return null;
   }
@@ -56,8 +60,8 @@ export async function brokerConnections(userId: string): Promise<StoredConnectio
     method: row.method,
     serverUrl: row.server_url,
     clientId: row.client_id,
-    accessToken: readSecret(row.access_token_enc),
-    refreshToken: readSecret(row.refresh_token_enc),
+    accessToken: readSecret(row.access_token_enc, tokenContext("access_token_enc", userId, row.id)),
+    refreshToken: readSecret(row.refresh_token_enc, tokenContext("refresh_token_enc", userId, row.id)),
     expiresAt: row.token_expires_at,
     accountId: row.account_id,
     accountName: row.account_name,
@@ -84,8 +88,8 @@ export async function saveConnection(
       method: connection.method,
       server_url: connection.serverUrl ?? null,
       client_id: connection.clientId ?? null,
-      access_token_enc: connection.accessToken ? encrypt(connection.accessToken) : null,
-      refresh_token_enc: connection.refreshToken ? encrypt(connection.refreshToken) : null,
+      access_token_enc: connection.accessToken ? encrypt(connection.accessToken, tokenContext("access_token_enc", userId, connection.id)) : null,
+      refresh_token_enc: connection.refreshToken ? encrypt(connection.refreshToken, tokenContext("refresh_token_enc", userId, connection.id)) : null,
       token_expires_at: connection.expiresAt?.toISOString() ?? null,
       status: connection.status ?? "connected",
       status_detail: connection.statusDetail ?? null,
@@ -110,8 +114,8 @@ export async function updateConnection(
   if (patch.accountId) row.account_id = patch.accountId;
   if (patch.accountName) row.account_name = patch.accountName;
   if (patch.lastSyncedAt) row.last_synced_at = patch.lastSyncedAt.toISOString();
-  if (patch.accessToken !== undefined) row.access_token_enc = patch.accessToken ? encrypt(patch.accessToken) : null;
-  if (patch.refreshToken !== undefined) row.refresh_token_enc = patch.refreshToken ? encrypt(patch.refreshToken) : null;
+  if (patch.accessToken !== undefined) row.access_token_enc = patch.accessToken ? encrypt(patch.accessToken, tokenContext("access_token_enc", userId, id)) : null;
+  if (patch.refreshToken !== undefined) row.refresh_token_enc = patch.refreshToken ? encrypt(patch.refreshToken, tokenContext("refresh_token_enc", userId, id)) : null;
   if (patch.expiresAt !== undefined) row.token_expires_at = patch.expiresAt?.toISOString() ?? null;
   await db()?.from("broker_connections").update(row).eq("user_id", userId).eq("id", id);
 }
