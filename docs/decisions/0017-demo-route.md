@@ -1,4 +1,4 @@
-# 0017. The demo lives at /demo on the same address
+# 0017: The demo lives at /demo on the same address
 
 - Status: Accepted
 - Date: 2026-12-23
