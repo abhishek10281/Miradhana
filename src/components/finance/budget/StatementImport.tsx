@@ -63,7 +63,7 @@ export function StatementImport({ rules, onImported }: { rules: CategoryRule[]; 
   const salaryLine = preview && account === "bank" ? [...new Set(dates.map((date) => date.slice(0, 7)))].map((month) => detectSalary(preview.transactions, month)).find(Boolean) : null;
 
   return (
-    <section className="panel section" aria-labelledby="budget-import-h">
+    <section className="panel" aria-labelledby="budget-import-h">
       <div className="panel-head">
         <h2 id="budget-import-h">Import a statement</h2>
         <span className="small mute">CSV or Excel (.xlsx), read on this device</span>

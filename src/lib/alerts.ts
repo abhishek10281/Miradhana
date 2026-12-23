@@ -123,7 +123,7 @@ export function missedSipAlerts(sips: SipRow[], moves: MoveRow[], trackingSince:
     kind: "missed-sip" as const,
     title: `No SIP instalment for ${splitName(missing.fund).short} in ${missing.gap} days`,
     detail: `${inrFull(missing.amount)} a month${missing.last ? `, last seen ${new Date(missing.last).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}. A failed mandate or a bank issue is the usual cause.`,
-    href: "/insights",
+    href: "/insights?tab=sips#sipc-h",
   }));
 }
 

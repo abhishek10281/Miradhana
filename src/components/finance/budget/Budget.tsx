@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { fmtMonth } from "@/lib/format";
 import type { BudgetView } from "@/lib/budget";
+import { PageTabs } from "@/components/PageTabs";
+import { Spending } from "../Spending";
 import { BudgetSetup } from "./BudgetSetup";
 import { BudgetSummary } from "./BudgetSummary";
 import { SalaryShare } from "./SalaryShare";
@@ -14,10 +16,10 @@ import { SpendingPatterns } from "./SpendingPatterns";
 import { CategoryRules } from "./CategoryRules";
 
 /**
- * Budget → budget: one month at a time. Your setup (salary and
- * fixed costs) comes first, then the month: what's left, where it went,
- * bills paid, extras, statements and patterns. Loads the month from
- * /api/budget and reloads after every change.
+ * Budget: one month at a time, in three tabs. This month (what's left, where
+ * the salary went, bills to pay, extras), Transactions (statements, lines and
+ * patterns) and Setup (salary, fixed costs, category rules). Loads the month
+ * from /api/budget and reloads after every change.
  */
 export function Budget() {
   const [month, setMonth] = useState<string | null>(null);
@@ -62,15 +64,45 @@ export function Budget() {
           </button>
         ))}
       </div>
-      <BudgetSetup view={view} reload={reload} />
-      <BudgetSummary summary={view.summary} />
-      <SalaryShare summary={view.summary} />
-      <PlannedItems view={view} reload={reload} />
-      <BudgetExtras month={view.month} extras={view.summary.extras} reload={reload} />
-      <StatementImport rules={view.rules} onImported={(latestMonth) => (latestMonth === view.month ? void reload() : setMonth(latestMonth))} />
-      <BudgetTransactions view={view} reload={reload} />
-      <SpendingPatterns patterns={view.patterns} month={view.month} />
-      <CategoryRules rules={view.rules} reload={reload} />
+      <PageTabs
+        label="Budget"
+        tabs={[
+          {
+            key: "month",
+            label: "This month",
+            content: (
+              <>
+                <BudgetSummary summary={view.summary} />
+                <SalaryShare summary={view.summary} />
+                <PlannedItems view={view} reload={reload} />
+                <BudgetExtras month={view.month} extras={view.summary.extras} reload={reload} />
+              </>
+            ),
+          },
+          {
+            key: "transactions",
+            label: "Transactions",
+            content: (
+              <>
+                <StatementImport rules={view.rules} onImported={(latestMonth) => (latestMonth === view.month ? void reload() : setMonth(latestMonth))} />
+                <BudgetTransactions view={view} reload={reload} />
+                <SpendingPatterns patterns={view.patterns} month={view.month} />
+                <Spending />
+              </>
+            ),
+          },
+          {
+            key: "setup",
+            label: "Setup",
+            content: (
+              <>
+                <BudgetSetup view={view} reload={reload} />
+                <CategoryRules rules={view.rules} reload={reload} />
+              </>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

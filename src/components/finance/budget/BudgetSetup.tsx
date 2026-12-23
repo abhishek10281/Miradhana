@@ -9,11 +9,11 @@ import { FixedCosts } from "./FixedCosts";
 const percent = (share: number | null) => (share == null ? null : `${Math.round(share * 100)}% of salary`);
 
 /**
- * Budget → Your setup, at the top of the tab: the salary (set
+ * Budget → Setup: the salary (set
  * once, carried into every month until changed), the fixed monthly costs by
  * group, and salary minus fixed costs = what's left for everything else
  * (variable spending and saving). What you plan lives here; what got paid
- * this month is in "Bills this month" further down.
+ * this month is in "Bills this month" on the first tab.
  */
 export function BudgetSetup({ view, reload }: { view: BudgetView; reload: () => Promise<void> }) {
   const { setup, month, summary } = view;
