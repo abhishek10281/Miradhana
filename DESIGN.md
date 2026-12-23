@@ -113,7 +113,7 @@ A rising sun over the horizon: a half disc on a horizon line, with a shorter sec
 | Road ahead | Plan: corpus milestones (₹50 L → ₹10 Cr) pinned on a time axis, from the same numbers as Plan's answer; labels alternate above/below. Vertical list on phones. |
 | Allocation bar | Proportional bar + legend with value and share. Never a pie. |
 | Module switch | Settings → Modules and Data: one row per module or source, a checkbox, its description and what it needs; "Off on this server" when the install has switched it off. |
-| Broker rows | Settings → Brokers: the same rows for connections (pill, how it connects, status, facts, actions) and connectors (pill, name, what it reads, one action). Connectors that are off fold into one group. Never cards inside a card. |
+| Broker rows | Settings → Brokers: one row per broker (dot, name, what it reads and how), with one action on the right: Connect, or Import for the CAS. The broker's connections sit under it, indented to the name (status pill, facts, their own small buttons). A Connect that can't work here still clicks and opens a note under its row. Never cards inside a card. |
 | Notice | One line of context on `--surface-2`; `.ok` violet, `.bad` magenta. Says what to do next and links to it. |
 | Horizontal / diverging bars | Concentration and gain per stock. |
 | Segmented control | View switches and one-of choices (Chart / Table, the return 8 / 10 / 12%, theme). The selected option is violet with white text. 44px tall on touch screens. |

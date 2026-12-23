@@ -7,6 +7,7 @@ import {
   brokerForSource,
   brokerNames,
   brokerParts,
+  brokerRows,
   brokerSplit,
   brokersHeld,
   chosenBroker,
@@ -17,6 +18,7 @@ import {
   isBrokerId,
   mergeFunds,
   mergeStocks,
+  signInPath,
   snapshotRows,
   snapshotSource,
   tagWithBroker,
@@ -94,6 +96,24 @@ const ownCatalog = connectorCatalog(["kite", "manual"], ["zerodha-app", "cas"]);
 ok(ownCatalog.filter((connector) => connector.on).map((connector) => connector.id).join() === "zerodha-app,angelone,cas", "connectorCatalog: on follows the data sources; CAS and Angel One come with manual");
 ok(ownCatalog.every((connector) => !connector.disabled), "connectorCatalog: nothing is disabled outside the demo");
 ok(ownCatalog.filter((connector) => connector.connected).map((connector) => connector.id).join() === "zerodha-app,cas", "connectorCatalog: connected matches the connection id it makes");
+const ready = { demo: false, database: true, encryption: true, needsMigration: false };
+const rowsFor = (sources: Parameters<typeof connectorCatalog>[0], connected: string[], readiness = ready) =>
+  brokerRows(connectorCatalog(sources, connected), readiness);
+const actionsOf = (rows: ReturnType<typeof brokerRows>) => rows.map((row) => `${row.broker}:${row.connect.kind}${row.connect.kind === "blocked" ? `/${row.connect.reason}` : ""}`).join();
+const everyBroker = rowsFor(["demo", "manual", "kite-mcp", "groww-mcp"], []);
+ok(everyBroker.map((row) => row.broker).join() === "zerodha,groww,angelone,cas", "brokerRows: one row per broker, Zerodha, Groww, Angel One, then the CAS");
+ok(actionsOf(everyBroker) === "zerodha:sign-in,groww:sign-in,angelone:upload,cas:upload", "brokerRows: with the database and key ready, Connect signs in to Zerodha and Groww and opens the upload for Angel One and the CAS");
+ok(everyBroker[0]?.connect.kind === "sign-in" && everyBroker[0].connect.href === signInPath({ id: "zerodha-mcp", broker: "zerodha" }) && signInPath({ id: "zerodha-mcp", broker: "zerodha" }).startsWith("/api/kite-mcp/login?next=%2Fsettings%2Fbrokers") && signInPath({ id: "groww", broker: "groww" }) === "/api/brokers/groww/login?next=%2Fsettings%2Fbrokers", "signInPath: Zerodha's quick connect and Groww sign in and come back to Settings → Brokers");
+ok(actionsOf(rowsFor(["demo"], ["demo-zerodha"], { ...ready, demo: true })) === "zerodha:blocked/public-demo,groww:blocked/public-demo,angelone:blocked/public-demo,cas:upload", "brokerRows: on the public demo every broker's Connect explains, and the CAS still opens (read in the browser)");
+const switchedOff = rowsFor(["demo", "manual"], []);
+ok(actionsOf(switchedOff) === "zerodha:blocked/switched-off,groww:blocked/switched-off,angelone:upload,cas:upload" && switchedOff[0]?.connect.kind === "blocked" && switchedOff[0].connect.dataSource === "kite-mcp" && switchedOff[1]?.connect.kind === "blocked" && switchedOff[1].connect.dataSource === "groww-mcp", "brokerRows: a broker whose data source is off names the key that switches it on");
+ok(actionsOf(rowsFor(["manual", "kite-mcp", "groww-mcp"], [], { ...ready, encryption: false })) === "zerodha:blocked/needs-setup,groww:blocked/needs-setup,angelone:upload,cas:upload", "brokerRows: a sign-in needs the encryption key; uploads don't");
+ok(actionsOf(rowsFor(["manual", "kite-mcp", "groww-mcp"], [], { ...ready, needsMigration: true })) === "zerodha:sign-in,groww:blocked/needs-migration,angelone:blocked/needs-migration,cas:blocked/needs-migration", "brokerRows: without the brokers migration only Zerodha connects");
+const ownApp = rowsFor(["kite", "manual"], ["zerodha-app"]);
+ok(ownApp[0]?.connect.kind === "keys" && ownApp[0].connector.id === "zerodha-app" && ownApp[0].connected && ownApp[0].alternative === null, "brokerRows: with only your own Kite app on, Zerodha's Connect opens the keys form");
+const both = rowsFor(["kite", "kite-mcp", "manual"], []);
+ok(both[0]?.connector.id === "zerodha-mcp" && both[0].alternative?.id === "zerodha-app" && !both[0].connected, "brokerRows: with both on, quick connect leads and your own app is the second way in");
+ok(rowsFor(["demo", "manual", "kite-mcp"], ["demo-zerodha", "demo-groww"]).every((row) => !row.connected), "brokerRows: made-up demo connections don't count as connected, so Connect stays");
 const demo = demoConnections(brokerSplit([...merged, ...stocks, ...tagWithBroker([fund("X", 1, 1, 1)], "demo")]), "2026-12-05T04:30:00Z");
 ok(demo.map((connection) => connection.id).join() === "demo-zerodha,demo-groww,demo-angelone" && demo.every((connection) => !connection.canSync && !connection.canDisconnect && connection.status === "demo"), "demoConnections: one made-up connection per broker held, none can sync or disconnect");
 

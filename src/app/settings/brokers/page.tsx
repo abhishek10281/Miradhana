@@ -9,7 +9,7 @@ import { HoldingsImport } from "@/components/settings/HoldingsImport";
 import { BrokersSection } from "@/components/settings/BrokersSection";
 import { SettingsTabs } from "@/components/settings/SettingsTabs";
 
-/** Settings → Brokers: every broker connector on one page (connections, all connectors, your own Kite app, the sync token and manual holdings). */
+/** Settings → Brokers: one list of brokers with a Connect each, then your own Kite app's keys (when that source is on), the Kite sync token and manual holdings. */
 export default function BrokersSettings() {
   const load = useMe((state) => state.load);
   const me = useMe((state) => state.me);
@@ -29,14 +29,12 @@ export default function BrokersSettings() {
         <Suspense fallback={null}>
           <BrokersSection />
         </Suspense>
-        {kiteAvailable(me) && (
-          <>
-            <Suspense fallback={<PageSkeleton />}>
-              <KiteConnect />
-            </Suspense>
-            <KiteSyncToken />
-          </>
+        {me?.dataSources.includes("kite") && (
+          <Suspense fallback={<PageSkeleton />}>
+            <KiteConnect />
+          </Suspense>
         )}
+        {kiteAvailable(me) && <KiteSyncToken />}
         {me?.dataSources.includes("manual") && <HoldingsImport />}
       </div>
     </>

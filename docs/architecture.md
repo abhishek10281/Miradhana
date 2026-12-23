@@ -295,7 +295,8 @@ modules from their own menu (`hiddenModules`, a synced setting); hiding is
 cosmetic, the install's choice is enforced.
 
 **Data sources.** `src/lib/dataSources.ts` lists `demo`, `manual`, `kite`,
-`kite-mcp` and `groww-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default `demo,manual`).
+`kite-mcp` and `groww-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
+`demo,manual,kite-mcp,groww-mcp`, [decision 0015](decisions/0015-sign-in-brokers-on-by-default.md)).
 
 ```mermaid
 sequenceDiagram

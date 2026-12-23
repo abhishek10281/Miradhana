@@ -4,10 +4,13 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   brokerDefinition,
+  brokerRows,
   isBrokerId,
+  signInPath,
   STATUS_LABEL,
   type BrokerConnectionView,
   type BrokerId,
+  type BrokerRow,
   type ConnectionStatus,
   type Connector,
 } from "@/lib/brokers";
@@ -15,7 +18,6 @@ import { inr } from "@/lib/format";
 import { useMe } from "@/lib/me";
 import { usePortfolioStore } from "@/lib/portfolio";
 import { useToast } from "@/components/Toast";
-import { BrokerPills } from "@/components/brokers/BrokerPills";
 import { BrokerUpload } from "./BrokerUpload";
 import { CasUpload } from "./CasUpload";
 
@@ -28,11 +30,14 @@ interface BrokersAnswer {
   ready: { database: boolean; encryption: boolean };
 }
 
+/** A sign-in's outcome, as the page shows it once it is back. */
+interface SignInMessage {
+  text: (label: string) => string;
+  bad?: boolean;
+}
+
 /** What a broker sign-in came back with (`?broker=<code>&which=<broker>`). */
-const SIGN_IN_MESSAGES: Record<
-  string,
-  { text: (label: string) => string; bad?: boolean }
-> = {
+const SIGN_IN_MESSAGES: Record<string, SignInMessage> = {
   connected: {
     text: (label) =>
       `${label} connected. Its holdings are now part of your portfolio.`,
@@ -58,6 +63,17 @@ const SIGN_IN_MESSAGES: Record<
   },
 };
 
+/** Kite quick connect's answers (`?kite=<code>`), the same messages under Kite's own codes. */
+const KITE_CODES: Record<string, string> = {
+  connected: "connected",
+  cancelled: "cancelled",
+  "state-mismatch": "state-mismatch",
+  "no-token": "failed",
+  failed: "failed",
+  "mcp-unavailable": "unavailable",
+  "setup-missing": "setup-missing",
+};
+
 const STATUS_TONE: Record<ConnectionStatus, string> = {
   connected: "ok",
   uploaded: "ok",
@@ -67,11 +83,8 @@ const STATUS_TONE: Record<ConnectionStatus, string> = {
   demo: "",
 };
 
-const METHOD_WORDS: Record<Connector["method"], string> = {
-  "mcp-oauth": "Sign in on the broker's page",
-  "api-key": "Your own API keys",
-  upload: "Upload a file",
-};
+const RUN_YOUR_OWN =
+  "https://github.com/abhishek10281/Miradhana#quick-start-zero-config";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", {
@@ -81,30 +94,32 @@ const when = (iso: string) =>
     minute: "2-digit",
   });
 
-/** Where "Connect" or "Sign in again" goes for a broker that signs in on its own page; null when it connects another way. */
-function signInHref(
-  broker: BrokerId,
-  connectionId: string | null,
-  kiteMcpOn: boolean,
-): string | null {
-  const next = encodeURIComponent("/settings/brokers");
-  if (broker === "zerodha") {
-    if (connectionId === "zerodha-app" || !kiteMcpOn) return "#kite";
-    return `/api/kite-mcp/login?next=${next}`;
-  }
-  if (brokerDefinition(broker).method === "mcp-oauth")
-    return `/api/brokers/${broker}/login?next=${next}`;
-  return null;
+/** The row's name: the broker, or "CAS statement" for the statement row. */
+const rowName = (row: BrokerRow) =>
+  row.broker === "cas" ? row.connector.label : brokerDefinition(row.broker).label;
+
+/** One line under the row's name: what it reads and how it connects. */
+function readsLine(row: BrokerRow) {
+  const how =
+    row.connector.id === "cas"
+      ? "read in your browser"
+      : row.connector.method === "upload"
+        ? "upload the file it gives you"
+        : row.connector.method === "api-key"
+          ? "your own Kite app keys"
+          : `sign in on ${brokerDefinition(row.broker).label}'s page`;
+  return `${row.connector.reads} · ${how}`;
 }
 
 /**
- * Settings → Brokers in two panels: Your brokers (every connection with its
- * pill, status, account, holdings and last sync, Sync now, Upload again and
- * Disconnect, under a one-line total) and Add a broker (the connectors this
- * install switches on, each with its action; the rest folded under "off on
- * this install" with the setting that switches them on). Every connection is
- * read-only. On the public demo the connections are made up and their buttons
- * are left out.
+ * Settings → Brokers in one list, distilled: a row per broker (Zerodha, Groww,
+ * Angel One, then the CAS statement), each with one Connect. Connect opens the
+ * broker's own sign-in, the Kite keys form or an upload; where it can't work
+ * on this install it opens a note saying exactly why and what switches it on.
+ * A broker's connections sit under its row with their status, holdings, last
+ * sync and their own Sync, Upload again and Disconnect. Every connection is
+ * read-only. The demo's made-up connections carry a Demo pill and no buttons,
+ * and don't stop Connect.
  */
 export function BrokersSection() {
   const params = useSearchParams();
@@ -116,10 +131,15 @@ export function BrokersSection() {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [uploading, setUploading] = useState<BrokerId | null>(null);
+  const [explaining, setExplaining] = useState<BrokerId | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const which = params.get("which");
-  const signIn = SIGN_IN_MESSAGES[params.get("broker") ?? ""];
+  // Kite quick connect reports as `?kite=`; the Kite app panel shows those itself when it's on the page.
+  const kiteCode = me?.dataSources.includes("kite")
+    ? null
+    : KITE_CODES[params.get("kite") ?? ""];
+  const which = kiteCode ? "zerodha" : params.get("which");
+  const signIn = SIGN_IN_MESSAGES[kiteCode ?? params.get("broker") ?? ""];
   const flash =
     signIn && which
       ? {
@@ -146,10 +166,11 @@ export function BrokersSection() {
   }, [refresh]);
 
   useEffect(() => {
-    if (params.get("broker") === "connected") reloadPortfolio();
-    if (params.get("broker"))
+    if (params.get("broker") === "connected" || kiteCode === "connected")
+      reloadPortfolio();
+    if (params.get("broker") || kiteCode)
       document.getElementById("brokers")?.scrollIntoView({ block: "start" });
-  }, [params, reloadPortfolio]);
+  }, [params, kiteCode, reloadPortfolio]);
 
   const afterChange = async () => {
     await Promise.all([refresh(), reloadPortfolio({ quiet: true }), loadMe()]);
@@ -220,7 +241,7 @@ export function BrokersSection() {
         aria-busy={!failed}
       >
         <div className="panel-head">
-          <h2 id="brokers-h">Your brokers</h2>
+          <h2 id="brokers-h">Brokers</h2>
         </div>
         {failed ? (
           <p className="notice bad">
@@ -228,7 +249,7 @@ export function BrokersSection() {
           </p>
         ) : (
           <div className="broker-skeleton" aria-label="Loading your brokers">
-            {[0, 1, 2].map((row) => (
+            {[0, 1, 2, 3].map((row) => (
               <div key={row} className="sk" />
             ))}
           </div>
@@ -237,8 +258,15 @@ export function BrokersSection() {
     );
   }
 
-  const kiteMcpOn = Boolean(me?.dataSources.includes("kite-mcp"));
-  const setupMissing = !data.ready.database || !data.ready.encryption;
+  const rows = brokerRows(data.connectors, {
+    demo: data.demo,
+    database: data.ready.database,
+    encryption: data.ready.encryption,
+    needsMigration: Boolean(data.needsMigration),
+  });
+  const manual = data.connections.filter(
+    (connection) => connection.broker === "manual",
+  );
   const syncable = data.connections.filter((connection) => connection.canSync);
   const holdingCount = data.connections.reduce(
     (sum, connection) => sum + connection.holdings,
@@ -248,243 +276,37 @@ export function BrokersSection() {
     (sum, connection) => sum + connection.value,
     0,
   );
-  const madeUp =
-    data.demo ||
-    data.connections.some((connection) => connection.status === "demo");
-  const available = data.connectors.filter((connector) => connector.on);
-  const switchedOff = data.connectors.filter((connector) => !connector.on);
-  const offKeys = [
-    ...new Set(switchedOff.map((connector) => connector.dataSource)),
-  ];
 
-  const connectorAction = (connector: Connector) => {
-    if (connector.connected && connector.method !== "upload")
-      return <span className="pill ok">Connected</span>;
-    const blocked =
-      connector.disabled ||
-      (setupMissing && connector.method !== "upload") ||
-      Boolean(data.needsMigration && connector.broker !== "zerodha");
-    const label = brokerDefinition(connector.broker).label;
-    if (connector.method === "upload") {
-      return (
-        <button
-          type="button"
-          className="btn sm"
-          disabled={blocked}
-          onClick={() => setUploading(connector.broker)}
-        >
-          {connector.broker === "cas"
-            ? "Read a CAS statement"
-            : `Upload ${label} holdings`}
-        </button>
-      );
-    }
-    const href =
-      connector.id === "zerodha-app"
-        ? "#kite"
-        : signInHref(connector.broker, null, kiteMcpOn);
-    if (blocked || !href) {
-      return (
-        <button type="button" className="btn sm primary" disabled>
-          Connect {label}
-        </button>
-      );
-    }
-    return (
-      <a className="btn sm primary" href={href}>
-        {connector.id === "zerodha-app"
-          ? "Enter your app keys"
-          : `Connect ${label}`}
-      </a>
-    );
-  };
-
-  return (
-    <>
-      <section
-        id="brokers"
-        className="panel settings-block"
-        aria-labelledby="brokers-h"
-      >
-        <div className="panel-head">
-          <div className="broker-summary">
-            <h2 id="brokers-h">Your brokers</h2>
-            {data.connections.length > 0 && (
-              <p className="small mute num">
-                {data.connections.length}{" "}
-                {data.connections.length === 1 ? "connection" : "connections"} ·{" "}
-                {holdingCount} {holdingCount === 1 ? "holding" : "holdings"} ·{" "}
-                {inr(totalValue)} today
-              </p>
-            )}
-          </div>
-          {syncable.length > 1 && (
-            <button
-              type="button"
-              className="btn sm"
-              disabled={busy !== null}
-              onClick={() => sync()}
-            >
-              {busy === "all" ? "Syncing every broker…" : "Sync every broker"}
-            </button>
-          )}
-        </div>
-        {flash && (
-          <p className={`notice ${flash.bad ? "bad" : "ok"}`} role="status">
-            {flash.text}
-          </p>
-        )}
-        {madeUp && (
-          <p className="notice">
-            These are made-up connections with made-up holdings, so they have
-            nothing to sync or disconnect.{" "}
-            {data.demo ? (
-              "Run your own copy of Miradhana to connect your brokers."
-            ) : (
-              <>
-                They come from the demo data source; take <code>demo</code> out
-                of <code>MIRADHANA_DATA_SOURCES</code> to drop them.
-              </>
-            )}
-          </p>
-        )}
-        {data.needsMigration && (
-          <p className="notice bad">
-            {me?.owner
-              ? `Apply migration ${data.needsMigration} to your database to connect brokers other than Zerodha.`
-              : "Connecting more brokers needs a database update. Ask the owner to apply the latest migration."}
-          </p>
-        )}
-
-        {data.connections.length ? (
-          <ul className="plug-list broker-list" aria-label="Connected brokers">
-            {data.connections.map((connection) => {
-              const again =
-                connection.status === "expired" && !data.demo
-                  ? signInHref(connection.broker, connection.id, kiteMcpOn)
-                  : null;
-              const fake = data.demo || connection.status === "demo";
-              const canSync =
-                connection.broker !== "manual" &&
-                connection.status !== "uploaded";
-              const facts = [
-                connection.account,
-                `${connection.holdings} ${connection.holdings === 1 ? "holding" : "holdings"}`,
-                `${inr(connection.value)} today`,
-                connection.lastSyncedAt
-                  ? `synced ${when(connection.lastSyncedAt)}`
-                  : "not synced yet",
-              ].filter((fact): fact is string => Boolean(fact));
-              return (
-                <li key={connection.id}>
-                  <div>
-                    <span className="broker-meta">
-                      <BrokerPills parts={[{ broker: connection.broker }]} />
-                      <b>{connection.via}</b>
-                      <span
-                        className={`pill ${STATUS_TONE[connection.status]}`}
-                      >
-                        {STATUS_LABEL[connection.status]}
-                      </span>
-                    </span>
-                    <span className="small mute num broker-facts">
-                      {facts.map((fact, index) => (
-                        <Fragment key={fact}>
-                          {index > 0 && " · "}
-                          <span>{fact}</span>
-                        </Fragment>
-                      ))}
-                    </span>
-                    {connection.detail && !fake && (
-                      <span className="small mute">{connection.detail}</span>
-                    )}
-                  </div>
-                  {!fake && (
-                    <div className="row-actions">
-                      {again && (
-                        <a className="btn sm primary" href={again}>
-                          Sign in again
-                        </a>
-                      )}
-                      {canSync && (
-                        <button
-                          type="button"
-                          className="btn sm"
-                          disabled={!connection.canSync || busy !== null}
-                          onClick={() => sync(connection.id)}
-                        >
-                          {busy === connection.id ? "Syncing…" : "Sync now"}
-                        </button>
-                      )}
-                      {connection.status === "uploaded" &&
-                        connection.broker !== "manual" && (
-                          <button
-                            type="button"
-                            className="btn sm"
-                            disabled={busy !== null}
-                            onClick={() => setUploading(connection.broker)}
-                          >
-                            Upload again
-                          </button>
-                        )}
-                      <button
-                        type="button"
-                        className="btn sm ghost danger"
-                        disabled={!connection.canDisconnect || busy !== null}
-                        onClick={() => disconnect(connection)}
-                      >
-                        {busy === connection.id
-                          ? "Working…"
-                          : connection.broker === "manual"
-                            ? "Remove"
-                            : "Disconnect"}
-                      </button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="mute" style={{ margin: 0 }}>
-            Nothing connected yet. Add a broker below to bring its holdings in;
-            connect several and Miradhana shows them as one portfolio.
-          </p>
-        )}
-        {error && (
-          <p className="field-error" role="alert">
-            {error}
-          </p>
-        )}
-        {uploading === "cas" && (
-          <CasUpload
-            demo={data.demo}
-            onSaved={afterChange}
-            onCancel={() => setUploading(null)}
-          />
-        )}
-        {uploading && uploading !== "cas" && (
-          <BrokerUpload
-            broker={uploading}
-            onSaved={afterChange}
-            onCancel={() => setUploading(null)}
-          />
-        )}
-      </section>
-
-      <section className="panel settings-block" aria-labelledby="connectors-h">
-        <div className="panel-head">
-          <div className="broker-summary">
-            <h2 id="connectors-h">Add a broker</h2>
-            <p className="small mute">
-              Read-only: Miradhana reads holdings and never places, changes or
-              cancels orders. Sign-in tokens stay encrypted in your database.
-            </p>
-          </div>
-        </div>
-        {setupMissing && !data.demo && (
-          <p className="notice">
-            Signing in to a broker needs{" "}
+  /** Why Connect can't work here, in the note it opens. */
+  const blockedNote = (row: BrokerRow) => {
+    if (row.connect.kind !== "blocked") return null;
+    const label = rowName(row);
+    const verb =
+      row.connector.method === "upload" ? "save holdings from" : "sign in to";
+    switch (row.connect.reason) {
+      case "public-demo":
+        return (
+          <>
+            This public demo is shared by everyone, so it can&apos;t {verb}{" "}
+            {label}. On your own copy of Miradhana it connects in a click.{" "}
+            <a href={RUN_YOUR_OWN} rel="noopener noreferrer">
+              Run your own
+            </a>
+          </>
+        );
+      case "switched-off":
+        return (
+          <>
+            {label} is switched off on this install. Add{" "}
+            <code>{row.connect.dataSource}</code> to{" "}
+            <code>MIRADHANA_DATA_SOURCES</code> on the server, or leave that
+            setting out: the defaults include it.
+          </>
+        );
+      case "needs-setup":
+        return (
+          <>
+            Signing in to {label} needs{" "}
             {[
               !data.ready.database && "a database",
               !data.ready.encryption &&
@@ -492,69 +314,252 @@ export function BrokersSection() {
             ]
               .filter(Boolean)
               .join(" and ")}{" "}
-            on the server. <a href="/setup">Open the setup check</a>
-          </p>
-        )}
-        {available.length > 0 && (
-          <ul
-            className="plug-list connector-list"
-            aria-label="Connectors you can use"
+            on the server, to keep its sign-in encrypted.{" "}
+            <a href="/setup">Open the setup check</a>
+          </>
+        );
+      case "needs-migration":
+        return me?.owner
+          ? `Apply migration ${data.needsMigration} to your database, then connect ${label}.`
+          : `Connecting ${label} needs a database update. Ask the owner to apply the latest migration.`;
+    }
+  };
+
+  /** The row's one action while it has no real connection: Connect (Import for the CAS). */
+  const connectButton = (row: BrokerRow) => {
+    const label = rowName(row);
+    const text = row.broker === "cas" ? "Import" : "Connect";
+    const name = `${text} ${label}`;
+    switch (row.connect.kind) {
+      case "sign-in":
+        return (
+          <a className="btn sm primary" href={row.connect.href} aria-label={name}>
+            {text}
+          </a>
+        );
+      case "keys":
+        return (
+          <a className="btn sm primary" href="#kite" aria-label={name}>
+            {text}
+          </a>
+        );
+      case "upload":
+        return (
+          <button
+            type="button"
+            className="btn sm primary"
+            aria-label={name}
+            aria-expanded={uploading === row.broker}
+            onClick={() =>
+              setUploading(uploading === row.broker ? null : row.broker)
+            }
           >
-            {available.map((connector) => (
-              <li key={connector.id}>
-                <div>
-                  <span className="broker-meta">
-                    <BrokerPills parts={[{ broker: connector.broker }]} />
-                    <b className="connector-name">{connector.label}</b>
-                  </span>
-                  <span className="small mute">
-                    {connector.reads} · {METHOD_WORDS[connector.method]}
-                  </span>
-                </div>
-                {connectorAction(connector)}
-              </li>
+            {text}
+          </button>
+        );
+      case "blocked":
+        return (
+          <button
+            type="button"
+            className="btn sm primary"
+            aria-label={name}
+            aria-expanded={explaining === row.broker}
+            aria-controls={`connect-note-${row.broker}`}
+            onClick={() =>
+              setExplaining(explaining === row.broker ? null : row.broker)
+            }
+          >
+            {text}
+          </button>
+        );
+    }
+  };
+
+  /** One connection under its broker: status, facts, and its own buttons unless it's made up. */
+  const connectionLine = (connection: BrokerConnectionView) => {
+    const fake = data.demo || connection.status === "demo";
+    const again =
+      connection.status === "expired" && !fake
+        ? connection.id === "zerodha-app"
+          ? "#kite"
+          : signInPath(connection)
+        : null;
+    const canSync =
+      connection.broker !== "manual" && connection.status !== "uploaded";
+    const facts = [
+      connection.via,
+      connection.account,
+      `${connection.holdings} ${connection.holdings === 1 ? "holding" : "holdings"}`,
+      `${inr(connection.value)} today`,
+      connection.lastSyncedAt
+        ? `synced ${when(connection.lastSyncedAt)}`
+        : "not synced yet",
+    ].filter((fact): fact is string => Boolean(fact));
+    return (
+      <div key={connection.id} className="broker-connection">
+        <div>
+          <span className="small mute num broker-facts">
+            <span className={`pill ${STATUS_TONE[connection.status]}`}>
+              {STATUS_LABEL[connection.status]}
+            </span>{" "}
+            {facts.map((fact, index) => (
+              <Fragment key={fact}>
+                {index > 0 && " · "}
+                <span>{fact}</span>
+              </Fragment>
             ))}
-          </ul>
-        )}
-        {switchedOff.length > 0 && (
-          <details className="connectors-off" open={available.length === 0}>
-            <summary>
-              {switchedOff.length} more{" "}
-              {switchedOff.length === 1 ? "connector is" : "connectors are"} off
-              on this install
-            </summary>
-            <p className="small mute">
-              {data.demo ? "On your own copy, add" : "Add"}{" "}
-              {offKeys.map((key, index) => (
-                <span key={key}>
-                  {index > 0 && (index === offKeys.length - 1 ? " and " : ", ")}
-                  <code>{key}</code>
-                </span>
-              ))}{" "}
-              to <code>MIRADHANA_DATA_SOURCES</code> to switch them on.
-            </p>
-            <ul
-              className="plug-list connector-list off"
-              aria-label="Connectors off on this install"
+          </span>
+          {connection.detail && !fake && (
+            <span className="small mute">{connection.detail}</span>
+          )}
+        </div>
+        {!fake && (
+          <div className="row-actions">
+            {again && (
+              <a className="btn sm primary" href={again}>
+                Sign in again
+              </a>
+            )}
+            {canSync && (
+              <button
+                type="button"
+                className="btn sm"
+                disabled={!connection.canSync || busy !== null}
+                onClick={() => sync(connection.id)}
+              >
+                {busy === connection.id ? "Syncing…" : "Sync now"}
+              </button>
+            )}
+            {connection.status === "uploaded" &&
+              connection.broker !== "manual" && (
+                <button
+                  type="button"
+                  className="btn sm"
+                  disabled={busy !== null}
+                  onClick={() => setUploading(connection.broker)}
+                >
+                  Upload again
+                </button>
+              )}
+            <button
+              type="button"
+              className="btn sm ghost danger"
+              disabled={!connection.canDisconnect || busy !== null}
+              onClick={() => disconnect(connection)}
             >
-              {switchedOff.map((connector) => (
-                <li key={connector.id} className="off">
-                  <div>
-                    <span className="broker-meta">
-                      <BrokerPills parts={[{ broker: connector.broker }]} />
-                      <b className="connector-name">{connector.label}</b>
-                    </span>
-                    <span className="small mute">
-                      {connector.reads} · {METHOD_WORDS[connector.method]}
-                    </span>
-                  </div>
-                  <span className="pill">Off on this install</span>
-                </li>
-              ))}
-            </ul>
-          </details>
+              {busy === connection.id
+                ? "Working…"
+                : connection.broker === "manual"
+                  ? "Remove"
+                  : "Disconnect"}
+            </button>
+          </div>
         )}
-      </section>
-    </>
+      </div>
+    );
+  };
+
+  return (
+    <section
+      id="brokers"
+      className="panel settings-block"
+      aria-labelledby="brokers-h"
+    >
+      <div className="panel-head">
+        <div className="broker-summary">
+          <h2 id="brokers-h">Brokers</h2>
+          {data.connections.length > 0 && (
+            <p className="small mute num">
+              {data.connections.length}{" "}
+              {data.connections.length === 1 ? "connection" : "connections"} ·{" "}
+              {holdingCount} {holdingCount === 1 ? "holding" : "holdings"} ·{" "}
+              {inr(totalValue)} today
+            </p>
+          )}
+        </div>
+        {syncable.length > 1 && (
+          <button
+            type="button"
+            className="btn sm"
+            disabled={busy !== null}
+            onClick={() => sync()}
+          >
+            {busy === "all" ? "Syncing every broker…" : "Sync every broker"}
+          </button>
+        )}
+      </div>
+      {flash && (
+        <p className={`notice ${flash.bad ? "bad" : "ok"}`} role="status">
+          {flash.text}
+        </p>
+      )}
+
+      <ul className="plug-list broker-rows" aria-label="Brokers">
+        {rows.map((row) => {
+          const label = rowName(row);
+          const connections = data.connections.filter(
+            (connection) => connection.broker === row.broker,
+          );
+          return (
+            <li key={row.broker} className={`broker-${row.broker}`}>
+              <div className="broker-row-head">
+                <div>
+                  <b className="broker-chip">{label}</b>
+                  <span className="small mute">{readsLine(row)}</span>
+                </div>
+                {!row.connected && connectButton(row)}
+              </div>
+              {connections.map(connectionLine)}
+              {row.alternative && !row.connected && (
+                <a className="small broker-alternative" href="#kite">
+                  Or use your own Kite app, which adds your SIPs
+                </a>
+              )}
+              {explaining === row.broker && (
+                <p
+                  id={`connect-note-${row.broker}`}
+                  className="notice"
+                  role="status"
+                >
+                  {blockedNote(row)}
+                </p>
+              )}
+              {uploading === row.broker &&
+                (row.broker === "cas" ? (
+                  <CasUpload
+                    demo={data.demo}
+                    onSaved={afterChange}
+                    onCancel={() => setUploading(null)}
+                  />
+                ) : (
+                  <BrokerUpload
+                    broker={row.broker}
+                    onSaved={afterChange}
+                    onCancel={() => setUploading(null)}
+                  />
+                ))}
+            </li>
+          );
+        })}
+        {manual.length > 0 && (
+          <li className="broker-manual">
+            <div className="broker-row-head">
+              <div>
+                <b className="broker-chip">Your holdings</b>
+                <span className="small mute">
+                  Typed in or imported as CSV below
+                </span>
+              </div>
+            </div>
+            {manual.map(connectionLine)}
+          </li>
+        )}
+      </ul>
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }

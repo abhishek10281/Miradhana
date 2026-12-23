@@ -364,6 +364,84 @@ export function connectorCatalog(sources: readonly DataSourceKey[], connectionId
   }));
 }
 
+/** Why a broker can't connect on this install; the note under its Connect button says which. */
+type ConnectBlock = "public-demo" | "switched-off" | "needs-setup" | "needs-migration";
+
+/** What a broker row's Connect does here: open the broker's sign-in, the Kite keys form or an upload, or explain why it can't. */
+type ConnectAction =
+  | { kind: "sign-in"; href: string }
+  | { kind: "keys" }
+  | { kind: "upload" }
+  | { kind: "blocked"; reason: ConnectBlock; dataSource: DataSourceKey };
+
+/** One row of Settings → Brokers: a broker, the connector its Connect uses and what that does on this install. */
+export interface BrokerRow {
+  broker: BrokerId;
+  /** the connector Connect uses: the first this install can use, else the first listed */
+  connector: Connector;
+  connect: ConnectAction;
+  /** it has a real connection (the demo's made-up ones don't count) */
+  connected: boolean;
+  /** Zerodha's second way in (your own Kite app) when quick connect is the first and both are on */
+  alternative: Connector | null;
+}
+
+/** What the install has ready for connecting, as `GET /api/brokers` reports it. */
+export interface ConnectReadiness {
+  /** the public demo: only made-up data, nothing connects */
+  demo: boolean;
+  database: boolean;
+  encryption: boolean;
+  /** the brokers migration isn't applied, so only Zerodha can connect */
+  needsMigration: boolean;
+}
+
+/** The brokers Settings → Brokers gives a row each, in order. */
+const ROW_BROKERS: readonly BrokerId[] = ["zerodha", "groww", "angelone", "cas"];
+
+/** Where a sign-in connector sends the person, coming back to Settings → Brokers. */
+export function signInPath(connector: Pick<Connector, "id" | "broker">): string {
+  const next = encodeURIComponent("/settings/brokers");
+  if (connector.id === "zerodha-mcp") return `/api/kite-mcp/login?next=${next}`;
+  return `/api/brokers/${connector.broker}/login?next=${next}`;
+}
+
+/** What Connect does for `connector`, or why it can't work here. */
+function connectAction(connector: Connector, usable: boolean, ready: ConnectReadiness): ConnectAction {
+  if (!usable) return { kind: "blocked", reason: ready.demo ? "public-demo" : "switched-off", dataSource: connector.dataSource };
+  if (ready.needsMigration && connector.broker !== "zerodha") return { kind: "blocked", reason: "needs-migration", dataSource: connector.dataSource };
+  if (connector.method !== "upload" && (!ready.database || !ready.encryption)) return { kind: "blocked", reason: "needs-setup", dataSource: connector.dataSource };
+  if (connector.method === "upload") return { kind: "upload" };
+  if (connector.method === "api-key") return { kind: "keys" };
+  return { kind: "sign-in", href: signInPath(connector) };
+}
+
+/**
+ * Settings → Brokers as one row per broker (Zerodha, Groww, Angel One, CAS),
+ * each with one Connect. It uses the first connector this install can use and
+ * opens the broker's sign-in, the Kite keys form or an upload. Every row has
+ * a Connect, even where it can't work here; there it is `blocked` and its note
+ * says why: the public demo, the data source switched off, no database or
+ * encryption key for a sign-in, or the brokers migration not applied.
+ */
+export function brokerRows(connectors: readonly Connector[], ready: ConnectReadiness): BrokerRow[] {
+  return ROW_BROKERS.flatMap((broker) => {
+    const own = connectors.filter((connector) => connector.broker === broker);
+    const usable = own.filter((connector) => connector.on && !connector.disabled);
+    const connector = usable[0] ?? own[0];
+    if (!connector) return [];
+    return [
+      {
+        broker,
+        connector,
+        connect: connectAction(connector, usable.length > 0, ready),
+        connected: own.some((candidate) => candidate.connected),
+        alternative: broker === "zerodha" && usable.length > 1 ? (usable[1] ?? null) : null,
+      },
+    ];
+  });
+}
+
 /** Made-up connections for the demo: one per broker the demo portfolio holds, from its holdings. */
 export function demoConnections(split: BrokerShare[], asOf: string | null): BrokerConnectionView[] {
   const via: Partial<Record<BrokerId, string>> = { zerodha: "Kite quick connect", groww: "Groww MCP", angelone: "CSV upload" };

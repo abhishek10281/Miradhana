@@ -946,7 +946,6 @@ tr.subrow td { background: var(--surface-2); }
 .plug-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--hairline); }
 .plug-list li:first-child { border-top: 0; }
 .plug-list li > div { display: grid; gap: 2px; min-width: 0; }
-.plug-list li.off > div { opacity: .6; }
 .plug-switch { display: inline-flex; align-items: center; gap: 8px; flex: none; cursor: pointer; }
 
 /* Brokers: a pill per broker on every holding, the broker filter, Overview's By broker and Settings → Brokers.
@@ -970,20 +969,17 @@ tr.subrow td { background: var(--surface-2); }
 .broker-summary p { margin: 0; }
 .broker-skeleton { display: grid; gap: 12px; }
 .broker-skeleton .sk { height: 52px; }
-.broker-list li, .connector-list li { padding: 14px 0; }
-.broker-list li { align-items: center; }
-.broker-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.broker-list .row-actions { flex: none; flex-wrap: nowrap; }
-.connector-list li > .btn, .connector-list li > .pill { flex: none; }
 .broker-facts > span { white-space: nowrap; }
-.connector-name { font-weight: 600; }
-.connectors-off { border-top: 1px solid var(--hairline); padding-top: 12px; }
-.connectors-off > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; list-style: none; }
-.connectors-off > summary::-webkit-details-marker { display: none; }
-.connectors-off > summary::before { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--dur-hover) var(--ease); }
-.connectors-off[open] > summary::before { transform: rotate(45deg); }
-.connectors-off > summary:focus-visible { outline: 2px solid var(--focus); border-radius: var(--radius-sm); }
-.connectors-off > p { margin: 4px 0 8px; }
+.broker-rows > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 0; }
+.broker-rows .broker-row-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.broker-rows .broker-row-head > div { display: grid; gap: 2px; min-width: 0; justify-items: start; }
+.broker-rows .broker-row-head > .btn { flex: none; }
+.broker-rows .broker-chip { font-weight: 600; color: var(--ink); }
+.broker-rows .broker-connection { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 13px; }
+.broker-rows .broker-connection > div { display: grid; gap: 4px; min-width: 0; }
+.broker-rows .broker-connection .row-actions { flex: none; flex-wrap: nowrap; }
+.broker-rows .notice { margin: 0; }
+.broker-alternative { justify-self: start; padding-left: 13px; color: var(--ink-2); text-underline-offset: 3px; }
 .notice a { color: inherit; text-underline-offset: 3px; }
 .settings-tabs { margin: -8px 0 16px; }
 .settings-tabs .chip { display: inline-flex; align-items: center; text-decoration: none; }
@@ -994,8 +990,7 @@ tr.subrow td { background: var(--surface-2); }
 .cas-totals { margin: 0; font-weight: 500; }
 @media (max-width: 720px) {
   .broker-split-row { grid-template-columns: minmax(84px, 104px) minmax(0, 1fr) auto; }
-  .broker-list li, .connector-list li { flex-direction: column; align-items: stretch; gap: 10px; }
-  .broker-list .row-actions { flex-wrap: wrap; }
-  .connector-list li > .btn, .connector-list li > .pill { align-self: flex-start; }
+  .broker-rows .broker-connection { flex-direction: column; align-items: stretch; gap: 8px; }
+  .broker-rows .broker-connection .row-actions { flex-wrap: wrap; }
   .cas-preview th, .cas-preview td { padding: 8px 6px; }
 }
