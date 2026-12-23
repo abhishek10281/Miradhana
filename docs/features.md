@@ -307,7 +307,7 @@ Ranked by how much they'd change decisions. 🔌 = needs an outside data source.
 | Fund overlap from SEBI's monthly data 🔌 | Overlap between the funds you hold from the monthly overlap figures AMCs must publish under SEBI's 2026 categorisation rules (no start date yet), instead of parsing each fund's holdings. Waits on the data. | 📋 |
 | SWP and STP on demat units | Track SWP and STP set up on fund units held in demat (SEBI: unit-based mandates by 31 Jan 2027, amount-based by 30 Apr 2027), next to the Coin plans already tracked. Waits on Zerodha supporting it. | 📋 |
 | Funds outside Zerodha | CAS import (Settings → Brokers → CAS statement): a CAMS or KFintech detailed CAS is read in the browser, and the funds no connected broker holds are added under a CAS pill. Only fund rows leave the device; strict security policy on every page. Design record: docs/specs/cas-import.md. | ✅ · 📋 summary and demat CAS |
-| More brokers | Settings → Brokers (its own page: connections, then every connector, on or off on this install): Zerodha (Kite MCP or own app), Groww (Groww MCP, stocks; funds when Groww adds them) and Angel One (holdings file upload), merged into one portfolio with a broker pill on every fund and stock, a broker filter and a By-broker card on Overview. Read-only. A live Angel One connection (SmartAPI) is still open. | ✅ · 📋 Angel One live |
+| More brokers | Settings → Brokers (its own page: connections, then every connector, on or off on this install): Zerodha (Kite MCP or own app), Groww (Groww MCP, stocks; funds when Groww adds them), INDmoney (INDmoney MCP, Indian stocks and funds; since 23 Dec 2026; what it shows from accounts linked at a broker you also connect is counted once, under that broker) and Angel One (holdings file upload), merged into one portfolio with a broker pill on every fund and stock, a broker filter and a By-broker card on Overview. Read-only. A live Angel One connection (SmartAPI) is still open. | ✅ · 📋 Angel One live |
 | One MCP server for your brokers | Ask about every connected broker, file and saved holding from Miradhana's own screen or from Claude, through the same read-only tools. To be built later; feature list and slices: docs/specs/broker-mcp-router.md. | 📋 |
 | Family view | Combine your and a partner's portfolios (each signs in separately and opts in). | 📋 |
 
@@ -514,8 +514,8 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - Seven modules (`src/lib/modules.ts`): Overview, Plan, Insights, Budget, Tax, Stocks, History. `MIRADHANA_MODULES`
   picks them for the install; Settings → Modules hides them per person. A module that is off redirects home and its
   API answers 404.
-- Five data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
-  connect, Groww. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,groww-mcp` since 23 Dec 2026, so every broker
+- Six data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
+  connect, Groww, INDmoney. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,groww-mcp,indmoney-mcp` since 23 Dec 2026, so every broker
   that signs in on its own page is one click away); the routes of a source that is off answer 404.
 - Holdings CSV import (Settings → Your holdings): paste or upload `type,name,id,category,units,invested,current,sip`, saved as a
   snapshot from source "manual". Logic in `src/lib/holdingsCsv.ts`.

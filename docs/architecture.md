@@ -295,8 +295,8 @@ modules from their own menu (`hiddenModules`, a synced setting); hiding is
 cosmetic, the install's choice is enforced.
 
 **Data sources.** `src/lib/dataSources.ts` lists `demo`, `manual`, `kite`,
-`kite-mcp` and `groww-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
-`demo,manual,kite-mcp,groww-mcp`, [decision 0015](decisions/0015-sign-in-brokers-on-by-default.md)).
+`kite-mcp`, `groww-mcp` and `indmoney-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
+`demo,manual,kite-mcp,groww-mcp,indmoney-mcp`, [decision 0015](decisions/0015-sign-in-brokers-on-by-default.md)).
 
 ```mermaid
 sequenceDiagram
@@ -627,7 +627,7 @@ sequenceDiagram
 
 ## 4k. Brokers: one portfolio from several
 
-`src/lib/brokers.ts` is the broker registry: Zerodha and Groww connect by
+`src/lib/brokers.ts` is the broker registry: Zerodha, Groww and INDmoney connect by
 signing in on the broker's MCP server (`mcp-oauth`), Angel One by uploading
 its holdings file (`upload`), and a CAS statement (`cas`, `upload`) is read in the
 browser by `src/lib/cas.ts` (only fund rows reach the server, and only the part
@@ -676,7 +676,20 @@ broker and calls `assertReadOnlyCall` before every `tools/call`: the tool must
 be on `READ_ONLY_TOOLS`, its `mode` allowed, and no name or argument may name
 an action (order, GTT, alert, transfer and so on). Tools marked destructive
 are skipped. Both Kite MCP and Groww MCP offer order tools; Miradhana never
-calls them.
+calls them. INDmoney MCP has no order tools; Miradhana calls only its
+`networth_holdings`, a list of every holding that `splitMixedRows` splits into
+Indian stocks and funds (US stocks, deposits and the like are left out and
+counted on the connection).
+
+**Counted once.** INDmoney also shows accounts linked from other brokers
+(`showsLinkedAccounts` in the registry). For such a broker the client sorts
+the rows by where they are held (`sortByHeldAt`): its own, linked from a
+broker Miradhana connects (`BrokerRead.linked`), or not said
+(`BrokerRead.unsure`). `consolidate` lets a direct connection win: linked rows
+are dropped when that broker is read or has saved holdings, unsure rows when a
+direct broker holds the same fund or stock. What it drops comes back as
+`leftOut`, and the sync writes it on the connection (`leftOutNote`). Design
+record: [brokers](specs/brokers.md#indmoney-23-dec-2026).
 
 ## 4l. Ask: questions answered from your own data
 

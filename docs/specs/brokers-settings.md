@@ -18,12 +18,14 @@ owner asked for one settings page for every broker connector.
    card and every "connect" link go straight to Settings → Brokers.
 2. Settings → Brokers is one list, **Brokers**, under one line of totals
    (connections, holdings, value today). It has a row per broker, in order:
-   Zerodha, Groww, Angel One, then the CAS statement (funds bought anywhere).
+   Zerodha, Groww, INDmoney, Angel One, then the CAS statement (funds bought
+   anywhere).
    Each row says what it reads and how it connects.
 3. Every row has one action, **Connect** (**Import** for the CAS), until it
    has a real connection. Connect does what the install allows:
-   - Zerodha and Groww: open the broker's own sign-in page and come back here
-     (Kite quick connect, Groww MCP). With only your own Kite app on, it opens
+   - Zerodha, Groww and INDmoney: open the broker's own sign-in page and come
+     back here (Kite quick connect, Groww MCP, INDmoney MCP). With only your
+     own Kite app on, it opens
      the Kite keys form instead.
    - Angel One and the CAS: open the upload under the row.
    - Where it can't work here, it opens a note under the row saying why and
@@ -45,6 +47,14 @@ owner asked for one settings page for every broker connector.
 - `BrokersSection` renders the list as rows (the Data sources row pattern in
   DESIGN.md), never cards inside a card. Notes and uploads open inline under
   their row. Loading shows skeleton rows.
+- Each row starts with the broker's logo tile (`BrokerLogo`), so you see
+  which broker Connect signs you in to: Zerodha's mark (Simple Icons, a CC0
+  collection), and Groww's, INDmoney's and Angel One's from the logos their
+  own websites serve (downloaded on the owner's Mac on 23 Dec 2026, at his
+  pick, and inlined as code, not image files). The CAS statement and your
+  own holdings get a document and a list icon in their colour. Names and
+  logos are their owners' trademarks and aren't covered by the MIT licence
+  (README, "More").
 - General settings has no broker, Kite or holdings sections.
 - Desktop 1440 px and phone 390 px: the same order; on phones a connection's
   buttons move under its facts.
