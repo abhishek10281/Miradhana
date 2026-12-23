@@ -2,7 +2,7 @@
 
 - Status: Shipped
 - Owner agent: finance-brokers
-- Last updated: 2026-12-22
+- Last updated: 2026-12-23
 
 ## Problem
 
@@ -16,25 +16,35 @@ owner asked for one settings page for every broker connector.
 
 1. Settings has two tabs: **General** and **Brokers**. Overview's By-broker
    card and every "connect" link go straight to Settings → Brokers.
-2. Settings → Brokers shows, top to bottom: what's connected (status, holdings,
-   last sync, Sync now, Upload again, Disconnect), then **All connectors**:
-   every way Miradhana can read holdings, one card each.
-3. Each connector card says what it reads and where it stands: Connected, Not
-   connected with its Connect / Upload / Read button, or Off on this install
-   with the data source the owner switches on. Upload connectors (Angel One,
-   CAS) keep their button once connected, to upload a newer file.
-4. Below: your own Kite app (keys), the Kite sync token, and manual holdings.
+2. Settings → Brokers shows two panels. **Your brokers** opens with one line
+   of totals (connections, holdings, value today), then a row per connection
+   (status, holdings, last sync, Sync now, Upload again, Disconnect).
+3. **Add a broker** says up front that Miradhana only reads. It lists the
+   connectors this install switches on, each with what it reads and one
+   action (Connect, Upload, Read a CAS statement, or a Connected pill). Upload
+   connectors (Angel One, CAS) keep their button once connected, to upload a
+   newer file.
+4. The connectors that are off fold under "N more connectors are off on this
+   install", with one line naming the `MIRADHANA_DATA_SOURCES` keys that
+   switch them on. The group opens by itself when nothing else is on.
+5. Below: your own Kite app (keys), the Kite sync token, and manual holdings.
 
 ## Screens
 
-- `src/app/settings/brokers/page.tsx` (thin) with `SettingsTabs` (new, also
-  on `/settings`).
-- `BrokersSection` keeps the connected list; its "Add a broker" list becomes
-  **All connectors**: a grid of cards (two columns on desktop, one on phone),
-  each with the broker pill, the connector's name, a state pill, one line on
-  what it reads, and one action.
-- General settings loses the broker, Kite and holdings sections.
-- Desktop 1440 px and phone 390 px: the same order; cards stack on phone.
+- `src/app/settings/brokers/page.tsx` (thin) with `SettingsTabs` (also on
+  `/settings`).
+- `BrokersSection` renders both panels as rows (the Data sources row pattern
+  in DESIGN.md), never cards inside a card. Made-up demo connections show one
+  notice instead of a line each, and no Sync or Disconnect buttons. A missing
+  database or encryption key is a notice with a link to the setup check.
+  Loading shows skeleton rows.
+- General settings has no broker, Kite or holdings sections.
+- Desktop 1440 px and phone 390 px: the same order; on phones each row's
+  action moves under its text.
+- 23 Dec 2026: reworked from a grid of connector cards after a design review
+  (Impeccable's critique, layout and polish playbooks): nested cards, a line
+  repeated on every made-up connection, buttons that could never work on the
+  demo, and the same setting hint on three cards.
 
 ## Data model
 
