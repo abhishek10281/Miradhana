@@ -47,7 +47,7 @@ export function MorningCard() {
   const billsTotal = bills.reduce((total, bill) => total + bill.amount, 0);
 
   return (
-    <section className="panel morning" aria-labelledby="morning-h">
+    <section className="panel section" aria-labelledby="morning-h">
       <div className="panel-head">
         <h2 id="morning-h">Today</h2>
       </div>

@@ -37,6 +37,12 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 23 Dec 2026, **gold and blue**, picked by the owner over electric blue and black
+  and white. Gold is for actions only; key figures are plain text. Replaces violet
+  and cyan ([DESIGN.md](DESIGN.md)).
+- 23 Dec 2026, **simpler screens**: money first on Overview, one line about the broker
+  connection, warnings as a plain list, one box deep, and long pages split into tabs
+  ([specs/simpler-screens.md](docs/specs/simpler-screens.md)).
 - 23 Dec 2026, **Every broker has a Connect.** Settings → Brokers is one list,
   one row per broker, and Connect always does something: signs in, opens the
   upload, or says what the install is missing. Zerodha quick connect and Groww
@@ -46,11 +52,11 @@ file under 100 lines and delete what stops being true.
   never pretends to answer free text ([specs/ask-miradhana.md](docs/specs/ask-miradhana.md)).
 - 22 Dec 2026, **look**: follow Tapetide's layout logic (ask box on top, question
   chips, rounded cards with a hairline border, small trend lines), never its
-  brand. Night is pitch black, Day is white, both with violet and cyan. Replaces
+  brand. Night is pitch black, Day is white. Replaces
   the white-and-stone look of 18 Dec ([DESIGN.md](DESIGN.md),
   [specs/redesign.md](docs/specs/redesign.md)).
 - 22 Dec 2026, **green and red mean profit and loss alone**. Everything else
-  (loans, paid bills, targets, errors, categories) uses violet, amber, magenta or
+  (loans, paid bills, targets, errors, categories) uses plain text, orange, magenta or
   the data colours; `scripts/test-theme.ts` enforces it.
 - 22 Dec 2026, **the ask box finds, it doesn't chat**: free-form questions belong
   to Ask Miradhana, and nothing typed goes into an address.

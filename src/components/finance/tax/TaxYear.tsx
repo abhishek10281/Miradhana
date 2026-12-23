@@ -104,7 +104,7 @@ export function TaxYear() {
           <p className="small warn-box">Add your salary slips below, or your gross salary under &quot;Your figures&quot; (Form 16 Part B, or the salary in your AIS), for a real estimate; until then only your gains and other income are counted.</p>
         )}
         <div className="figs" style={{ marginTop: 12 }}>
-          <Stat lead label={`Tax for the year (${regimeShown} regime)`} value={inrFull(estimate.chosen.total)} sub={`on ${inr(estimate.chosen.totalIncome)} total income`} />
+          <Stat label={`Tax for the year (${regimeShown} regime)`} value={inrFull(estimate.chosen.total)} sub={`on ${inr(estimate.chosen.totalIncome)} total income`} />
           <Stat label="Paid so far" value={inrFull(estimate.paid)} sub={`TDS ${inr(inputs.tdsPaid)} · advance ${inr(inputs.advanceTaxPaid)}`} />
           <Stat label={estimate.balance >= 0 ? "Still to pay" : "Refund due"} value={<span className={estimate.balance > 0 ? "warn" : "good"}>{inrFull(Math.abs(estimate.balance))}</span>} sub={estimate.balance > 0 ? "advance or self-assessment tax" : "when you file"} />
           <Stat

@@ -89,7 +89,7 @@ export function StockTrades({ holdings }: { holdings: StockHolding[] }) {
       ) : (
         <>
           <div className="figs">
-            <Stat lead label="Put in since first trade" value={inrFull(analysis.returns.overall?.putIn ?? 0)} sub={`${inrFull(analysis.returns.overall?.takenOut ?? 0)} taken out by selling`} />
+            <Stat label="Put in since first trade" value={inrFull(analysis.returns.overall?.putIn ?? 0)} sub={`${inrFull(analysis.returns.overall?.takenOut ?? 0)} taken out by selling`} />
             <Stat
               label={`Realised, FY ${fy}`}
               value={<span style={toneOf((analysis.thisYear?.shortTermGain ?? 0) + (analysis.thisYear?.longTermGain ?? 0))}>{signedInr((analysis.thisYear?.shortTermGain ?? 0) + (analysis.thisYear?.longTermGain ?? 0))}</span>}
