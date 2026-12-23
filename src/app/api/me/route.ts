@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/apiAuth";
+import { dataSourcesFor, requireUser } from "@/lib/apiAuth";
 import { dbConfigured } from "@/lib/db";
 import { encryptionConfigured } from "@/lib/crypto";
-import { accessMode, enabledDataSources, enabledModules, storageMode } from "@/lib/config";
+import { accessMode, enabledModules, storageMode } from "@/lib/config";
 import { getKite, tokenValid } from "@/lib/kiteStore";
 import { getMcp, mcpValid } from "@/lib/kiteMcpStore";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const user = await requireUser();
   if (user.error) return user.error;
-  const dataSources = enabledDataSources();
+  const dataSources = dataSourcesFor(user);
   const [kite, mcp] = await Promise.all([
     dataSources.includes("kite") ? getKite(user.email).catch(() => null) : null,
     dataSources.includes("kite-mcp") ? getMcp(user.email).catch(() => null) : null,
@@ -23,8 +23,8 @@ export async function GET(request: Request) {
     owner: user.owner,
     modules: enabledModules(),
     dataSources,
-    access: accessMode() === "google" ? "google" : "open",
-    storage: storageMode(),
+    access: user.demo ? "demo" : accessMode() === "google" ? "google" : "open",
+    storage: user.demo ? "memory" : storageMode(),
     setup: { database: dbConfigured(), encryption: encryptionConfigured() },
     kite: {
       hasKeys: Boolean(kite),

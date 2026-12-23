@@ -9,8 +9,11 @@ the one place that proves a private install is private:
 - the owner gets in, sees an empty portfolio (never the demo's made-up one),
   can reach a broker's Connect, and can sign out;
 - a signed-in account that isn't invited gets no data;
+- the sign-in page leads to the demo at /demo, which shows only made-up data
+  from its own database, saves nothing, keeps brokers and owner pages shut, and
+  ends when someone signs in; a signed-in person's session always wins over it;
 - a half set up sign-in serves nothing at all;
-- the demo, with no sign-in, opens as before and offers no Sign out.
+- an install with no sign-in opens as before and offers no Sign out.
 
 Google's own page is never opened: its address is read and the request stopped,
 and sessions are made with the app's own session format and the test secret.
@@ -65,10 +68,10 @@ def stop_app(app: subprocess.Popen) -> None:
     app.wait()
 
 
-def status_and_body(port: str, path: str) -> tuple[int, str]:
+def status_and_body(port: str, path: str, headers: dict[str, str] | None = None) -> tuple[int, str]:
     """GET a path as a visitor: the status and the text, errors included."""
     try:
-        with urllib.request.urlopen(f"http://localhost:{port}{path}") as response:
+        with urllib.request.urlopen(urllib.request.Request(f"http://localhost:{port}{path}", headers=headers or {})) as response:
             return response.status, response.read().decode()
     except urllib.error.HTTPError as error:
         return error.code, error.read().decode()
@@ -135,6 +138,57 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
         problem("the owner's data still answers after signing out")
     await page.context.close()
 
+    # A visitor to the demo
+    context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
+    page = await context.new_page()
+    page.on("pageerror", lambda error: problem(f"page error in the demo: {error}"))
+    await page.goto(f"{base_url}/signin")
+    await page.get_by_role("link", name="See the demo").click()
+    await page.get_by_text("Every number here is made up").wait_for()
+    await page.get_by_text("Loading your portfolio").first.wait_for(state="hidden")
+    await page.screenshot(path=str(output / f"sign-in-demo-{width_name}.png"))
+    me = await (await page.request.get(f"{base_url}/api/me")).json()
+    if me["access"] != "demo" or me["owner"] or me["email"] != "demo@example.com" or me["dataSources"] != ["demo"]:
+        problem(f"the demo visitor is {me}")
+    demo_portfolio = await (await page.request.get(f"{base_url}/api/portfolio")).json()
+    if not any("DEMO" in fund["id"] for fund in demo_portfolio.get("funds", [])):
+        problem(f"the demo shows no made-up portfolio")
+    for method, route in [("PUT", "/api/state"), ("POST", "/api/budget/items"), ("POST", "/api/brokers/upload"), ("POST", "/api/members"), ("DELETE", "/api/account"), ("DELETE", "/api/brokers?id=zerodha-mcp"), ("POST", "/")]:
+        status = (await page.request.fetch(f"{base_url}{route}", method=method, data={})).status
+        if status != 403:
+            problem(f"{method} {route} in the demo answered {status}, not 403")
+    for route in ["/api/setup", "/api/kite-mcp/login", "/api/kite/login", "/api/brokers/groww/login"]:
+        status = (await page.request.get(f"{base_url}{route}", max_redirects=0)).status
+        if status != 404:
+            problem(f"{route} in the demo answered {status}, not 404")
+    status = (await page.request.get(f"{base_url}/api/members")).status
+    if status != 403:
+        problem(f"/api/members in the demo answered {status}, not 403")
+    await page.goto(f"{base_url}/settings/account")
+    await page.get_by_text("Every number here is made up").wait_for()
+    await page.wait_for_timeout(1000)
+    await page.screenshot(path=str(output / f"sign-in-demo-account-{width_name}.png"), full_page=True)
+    await page.get_by_role("note").get_by_role("link", name="Sign in").click()
+    await page.route("https://accounts.google.com/**", lambda route: route.fulfill(body="Google"))
+    await page.locator(".lp-card").get_by_role("button", name="Continue with Google").click()
+    await page.wait_for_url("https://accounts.google.com/**")
+    if any(cookie["name"] == "miradhana-demo" for cookie in await context.cookies(base_url)):
+        problem("signing in doesn't leave the demo")
+    await context.close()
+
+    # The owner with a demo cookie and a forged demo header still gets their own data, and /demo asks them to sign out.
+    page = await signed_in_page(OWNER)
+    await page.context.add_cookies([{"name": "miradhana-demo", "value": "1", "url": base_url}])
+    me = await (await page.request.get(f"{base_url}/api/me", headers={"x-miradhana-demo": "1"})).json()
+    if me.get("email") != OWNER or me.get("access") != "google":
+        problem(f"a demo cookie or header changed who the owner is: {me}")
+    await page.goto(f"{base_url}/demo")
+    await page.get_by_role("button", name="Sign out and see the demo").wait_for()
+    await page.screenshot(path=str(output / f"sign-in-demo-signed-in-{width_name}.png"))
+    await page.get_by_role("button", name="Sign out and see the demo").click()
+    await page.get_by_text("Every number here is made up").wait_for()
+    await page.context.close()
+
     # Someone who isn't invited
     page = await signed_in_page(STRANGER)
     for route in PRIVATE_ROUTES:
@@ -156,14 +210,27 @@ async def main(port: str, output_folder: str) -> int:
     app = start_app(port, {**google, "AUTH_SECRET": secret, "MIRADHANA_OWNER_EMAILS": OWNER})
     try:
         for route in PRIVATE_ROUTES:
-            status, _ = status_and_body(port, route)
-            if status != 401:
-                problems.append(f"a visitor got {status} from {route}")
+            for headers in ({}, {"x-miradhana-demo": "1"}):
+                status, _ = status_and_body(port, route, headers)
+                if status != 401:
+                    problems.append(f"a visitor got {status} from {route} with headers {headers}")
         async with async_playwright() as playwright:
             browser = await playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
             for found in await asyncio.gather(*(check_width(browser, port, secret, width_name, output) for width_name in WIDTHS)):
                 problems += found
             await browser.close()
+    finally:
+        stop_app(app)
+
+    # With the demo off, /demo and its cookie lead nowhere.
+    app = start_app(port, {**google, "AUTH_SECRET": secret, "MIRADHANA_OWNER_EMAILS": OWNER, "MIRADHANA_DATA_SOURCES": "manual"})
+    try:
+        status, _ = status_and_body(port, "/api/me", {"Cookie": "miradhana-demo=1"})
+        if status != 401:
+            problems.append(f"with the demo off, its cookie still answered {status}")
+        _, body = status_and_body(port, "/demo")
+        if "Continue with Google" not in body or "See the demo" in body:
+            problems.append("with the demo off, /demo doesn't lead to a sign-in page without a demo link")
     finally:
         stop_app(app)
 

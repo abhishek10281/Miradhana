@@ -37,6 +37,9 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 23 Dec 2026, **one address: the demo is at `/demo`, your own money is behind sign-in.**
+  The owner chose this over a second private site. The demo has its own in-memory
+  database and is read-only ([0017](docs/decisions/0017-demo-route.md)).
 - 23 Dec 2026, **sign-in is single sign-on with Google**, asked for by the owner.
   Half set up, the app locks instead of opening. "Sign in, connect, then switch the
   demo off" as one path is on the feature list, not built
@@ -101,5 +104,5 @@ file under 100 lines and delete what stops being true.
 - Ask box: `src/components/AskBar.tsx` only finds pages and
   existing answers; the chat's hand-over and microphone button go there later.
 - INDmoney can list holdings linked from other brokers; count those shares once.
-- Numbers taken: decisions up to 0016, migrations up to 0010.
+- Numbers taken: decisions up to 0017, migrations up to 0010.
 - Groww and Zerodha sign-in haven't been tried with real accounts yet.

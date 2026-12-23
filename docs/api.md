@@ -19,7 +19,7 @@ Logic lives in `src/lib/insights.ts` (pure, unit-tested) and
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/api/me` | email, name, owner flag, `modules` (on for this install), `dataSources` (on for this install), `access` (`google` or `open`), `storage` (`supabase`, `local` or `memory`), server setup (`database`, `encryption`), Kite app and quick-connect status |
+| GET | `/api/me` | email, name, owner flag, `modules` (on for this install), `dataSources` (on for this install), `access` (`google`, `open`, or `demo` for a visitor of `/demo`), `storage` (`supabase`, `local` or `memory`), server setup (`database`, `encryption`), Kite app and quick-connect status |
 | GET / POST / DELETE | `/api/members` | owner only, Google sign-in with Supabase: list, invite (`{email}`), remove (`?email=`) |
 | GET / PUT | `/api/state` | saved settings by key (simulator dials, saved plans, target split, hidden modules, FIRE inputs, assets, spending totals, alert rules and dismissed alerts…); PUT `{key: value}` |
 
@@ -135,6 +135,7 @@ this file). Earlier routes are described in the sections above.
 
 | Date | Pull request | Change |
 | --- | --- | --- |
+| 2026-12-23 | #24 | With Google sign-in and the `demo` source on, a visitor of `/demo` gets the demo from every reading route: `GET /api/me` answers `access: "demo"`, `dataSources: ["demo"]` and `storage: "memory"`; anything that would save answers `403` except `POST /api/ask` (ready-made questions only); broker sign-ins and `/api/setup` answer `404`. With sign-in half set up every route answers `503`. |
 | 2026-12-23 | — | `GET /api/ask`: each of `suggestions` also has its `topic` and whether it is `popular` (shown first). There are 24 now. |
 | 2026-12-23 | #18 | `GET /api/stocks/insights`: `concentration.warnings` has one line naming every stock over the limit, instead of one line per stock. |
 | 2026-12-22 | — | Added `GET` and `POST /api/ask` (module `ask`): suggested questions, and typed ones with a local model. |

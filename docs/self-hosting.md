@@ -196,6 +196,14 @@ it still needs, instead of opening to anyone (`MIRADHANA_ALLOW_OPEN=true`
 overrides this, for private networks only). `AUTH_SECRET` on its own is fine:
 an install without sign-in uses it to encrypt broker tokens.
 
+### The demo at `/demo`
+
+With sign-in on, people without an account can still look around at
+`https://<your-domain>/demo`: made-up numbers in a separate in-memory database,
+read-only. It is there while `demo` is in `MIRADHANA_DATA_SOURCES` (it is by
+default); for a private install with no demo, set for example
+`MIRADHANA_DATA_SOURCES=manual,kite-mcp,groww-mcp`.
+
 ### Sign in as the first owner
 
 1. Set `MIRADHANA_OWNER_EMAILS` to your Google email (comma-separate several

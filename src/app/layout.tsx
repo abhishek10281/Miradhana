@@ -3,6 +3,7 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { AskBar } from "@/components/AskBar";
+import { DemoBar } from "@/components/DemoBar";
 import { SignOut } from "@/components/SignOut";
 import { ToastProvider } from "@/components/Toast";
 import { StateSync } from "@/components/StateSync";
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="shell">
             <Nav signOut={<SignOut />} />
             <main className="main" id="main" tabIndex={-1}>
+              <DemoBar />
               <AskBar />
               {children}
             </main>

@@ -485,6 +485,14 @@ from Insights, over 20 years.
 - Half set up, the app serves nothing and names the settings it still needs (since 23 Dec 2026).
   Design: [specs/sign-in.md](specs/sign-in.md).
 
+### ✅ Demo at `/demo`: made-up numbers on the same address as your own
+
+- With Google sign-in on, visitors can open `/demo` (linked from the sign-in page) without an account; everything
+  else asks them to sign in. A bar on every page says the numbers are made up.
+- It has its own in-memory database and saves nothing. Brokers, owner pages and the install's own model stay shut.
+- Signed in, `/demo` offers to sign out first, so your own money and the demo never share a screen.
+- Take `demo` out of `MIRADHANA_DATA_SOURCES` to switch it off.
+
 | Planned | What it would do | Status |
 | --- | --- | --- |
 | Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026, to be built after sign-in. Design notes: [specs/sign-in.md](specs/sign-in.md#open-questions). | 📋 |

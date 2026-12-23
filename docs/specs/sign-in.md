@@ -1,4 +1,4 @@
-# Sign in with Google
+# Sign in with Google, and the demo at /demo
 
 - Status: Shipped
 - Owner agent: platform
@@ -22,6 +22,11 @@ password. Single sign-on with Google does that; the owner chose it on
    Settings → Brokers.
 5. Account menu → Sign out ends the session.
 
+A visitor without an account clicks "Just looking? See the demo" on the sign-in
+page, or opens `/demo`, and gets the whole app with made-up numbers. The bar on
+top leads back to sign in. Someone signed in who opens `/demo` is asked to sign
+out first.
+
 An account that is neither an owner nor invited returns to `/signin` with a
 line saying it hasn't been invited.
 
@@ -29,6 +34,9 @@ line saying it hasn't been invited.
 
 - `/signin`: what Miradhana is, a card with Continue with Google, privacy
   facts. One column on the phone.
+- The demo: every page as usual under a bar, "Demo. Every number here is made up,
+  and changes aren't saved", with Sign in. No Connect Kite line, export or delete.
+- `/demo` when signed in: one line and "Sign out and see the demo".
 - The account menu (bottom of the side menu; inside More on the phone) has
   Sign out whenever the install isn't the open demo.
 - With sign-in half set up there is no screen: every address answers 503 with
@@ -40,12 +48,23 @@ None new. Invited people are in `members`; sign-ins are written to the audit log
 
 ## API
 
-No route changed. Auth.js owns `/api/auth/*`. With sign-in on, every other
+No route added. `GET /api/me` can answer `access: "demo"`. Auth.js owns `/api/auth/*`. With sign-in on, every other
 route answers `401` without a session, except the two that check their own
-Kite sync token.
+Kite sync token, and the demo's reads below.
 
 ## Logic
 
+- `src/middleware.ts` alone decides who is a demo visitor: no session, the
+  `miradhana-demo` cookie that `/demo` sets, and `demo` among the data sources.
+  It marks their requests with `x-miradhana-demo` and strips that header from
+  every other request. Anything but reading (and `POST /api/ask`, ready-made
+  questions only) answers 403; broker sign-ins and setup are shut.
+- `src/lib/db.ts` picks the database per request, so no route can send a demo
+  visitor to real data. The demo's own database is always in memory: rows left
+  by the no-sign-in user in `MIRADHANA_DATA_DIR` may be real, so they are not reused.
+- Going from your own data to the demo is a full page load, because a move
+  inside the app would keep your holdings in the page's memory.
+- The demo never uploads settings, and signing in clears its cookie and copy.
 - `signInSetup` in `src/lib/signIn.ts` reads the settings and answers `off`,
   `incomplete` or `ready`, with the names still missing. `AUTH_SECRET` alone is
   `off`: an install without sign-in uses it to encrypt broker tokens.
@@ -76,7 +95,8 @@ Kite sync token.
   with test settings at desktop and phone width: a visitor is sent to sign in
   and gets no data; the button asks Google with the right client, return address
   and scopes; the owner gets in, sees no demo data, has Connect, and signs out;
-  an uninvited account gets no data; half set up answers 503; the demo still
+  an uninvited account gets no data; the demo
+  shows only made-up data, refuses every save, and never replaces a session; half set up answers 503; the demo still
   opens and has no Sign out. It stops at Google's door, so the return from
   Google needs one try with a real client.
 
@@ -86,5 +106,3 @@ Kite sync token.
   not built. Still to decide: whether switching the demo off is a setting for
   each person or for the install, and whether it also removes the example
   budget and net worth.
-- Whether the public demo stays open with private use on its own address, or
-  the one address asks for sign-in. The owner decides.

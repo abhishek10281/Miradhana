@@ -33,7 +33,7 @@ and updated in the same pull request as any change to the feature.
 | Record | Feature | Owner agent | Status |
 | --- | --- | --- | --- |
 | [specs/brokers.md](specs/brokers.md) | Several brokers, one portfolio, broker pills | finance-brokers | Shipped |
-| [specs/sign-in.md](specs/sign-in.md) | Google single sign-on, invites, and what happens when it is half set up | platform | Shipped |
+| [specs/sign-in.md](specs/sign-in.md) | Google single sign-on, invites, the demo at `/demo`, and what happens when sign-in is half set up | platform | Shipped |
 | [specs/cas-import.md](specs/cas-import.md) | CAS statement import: read in the browser, only fund rows leave it | finance-brokers | Shipped |
 | [specs/brokers-settings.md](specs/brokers-settings.md) | Settings → Brokers: one list, a Connect for every broker | finance-brokers | Shipped |
 | [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |

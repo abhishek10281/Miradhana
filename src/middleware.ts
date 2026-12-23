@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
-import { accessMode, enabledDataSources, enabledModules, lockedMessage, ownerEmails } from "@/lib/config";
+import { DEMO_COOKIE, DEMO_HEADER, accessMode, enabledDataSources, enabledModules, lockedMessage, ownerEmails } from "@/lib/config";
 import { isOwnerOnlyPath } from "@/lib/ownerOnly";
 import { homeHref, moduleForPath } from "@/lib/modules";
 import { dataSourceForPath } from "@/lib/dataSources";
@@ -31,12 +31,43 @@ function pluginGate(request: NextRequest): NextResponse | null {
 
 const { auth } = NextAuth(authConfig);
 
-/** With Google sign-in: a session is needed everywhere but the public routes. Owners and invites are re-checked in every API route (`requireUser`). */
+/** Lets a request through, marked as a demo visitor's or not. Whatever the browser sent under that name is dropped. */
+function proceed(request: NextRequest, demo = false): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.delete(DEMO_HEADER);
+  if (demo) headers.set(DEMO_HEADER, "1");
+  return NextResponse.next({ request: { headers } });
+}
+
+/** `/demo` with nobody signed in: remembers the choice until the browser closes and opens the first page. */
+function enterDemo(request: NextRequest): NextResponse {
+  const response = NextResponse.redirect(new URL(homeHref(enabledModules()), request.nextUrl.origin));
+  response.cookies.set(DEMO_COOKIE, "1", { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/" });
+  return response;
+}
+
+/**
+ * What a demo visitor may do: read, and ask the ready-made questions. Nothing
+ * they send is saved, because everyone shares the one demo; owner pages and
+ * broker sign-ins stay shut.
+ */
+function demoGate(request: NextRequest): NextResponse {
+  const { pathname } = request.nextUrl;
+  const reads = request.method === "GET" || request.method === "HEAD";
+  if (!reads && pathname !== "/api/ask") return NextResponse.json({ error: "Saving is off on the demo. Sign in to use your own data." }, { status: 403 });
+  if (isOwnerOnlyPath(pathname) || dataSourceForPath(pathname)) return notFound(request);
+  return pluginGate(request) ?? proceed(request, true);
+}
+
+/** With Google sign-in: a session is needed everywhere but the public routes and the demo (`/demo`, while the `demo` data source is on). A session always wins over the demo. Owners and invites are re-checked in every API route (`requireUser`). */
 const googleGate = auth((request) => {
   const { pathname } = request.nextUrl;
-  if (isPublicPath(pathname)) return pluginGate(request) ?? NextResponse.next();
+  if (isPublicPath(pathname)) return pluginGate(request) ?? proceed(request);
   const email = request.auth?.user?.email?.toLowerCase();
+  const demoOn = enabledDataSources().includes("demo");
   if (!email) {
+    if (demoOn && pathname === "/demo") return enterDemo(request);
+    if (demoOn && request.cookies.has(DEMO_COOKIE)) return demoGate(request);
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     const url = new URL("/signin", request.nextUrl.origin);
     if (pathname !== "/") url.searchParams.set("callbackUrl", pathname);
@@ -46,7 +77,8 @@ const googleGate = auth((request) => {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "owners only" }, { status: 403 });
     return NextResponse.redirect(new URL("/", request.nextUrl.origin));
   }
-  return pluginGate(request) ?? NextResponse.next();
+  if (pathname === "/demo" && !demoOn) return notFound(request);
+  return pluginGate(request) ?? proceed(request);
 });
 
 /**
@@ -60,7 +92,7 @@ export default async function middleware(request: NextRequest, event: Parameters
     return new NextResponse(lockedMessage(), { status: 503 });
   }
   if (mode === "open") {
-    if (request.nextUrl.pathname === "/signin") return NextResponse.redirect(new URL("/", request.nextUrl.origin));
+    if (request.nextUrl.pathname === "/signin" || request.nextUrl.pathname === "/demo") return NextResponse.redirect(new URL("/", request.nextUrl.origin));
     return pluginGate(request) ?? NextResponse.next();
   }
   return googleGate(request, event);

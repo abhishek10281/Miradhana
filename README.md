@@ -126,7 +126,7 @@ Serverless functions don't keep files, so a deployment needs a hosted database:
 4. Import the repo in Vercel (`vercel.json` pins the framework to Next.js, so there are no build settings to change) and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `MIRADHANA_OWNER_EMAILS`, `MIRADHANA_ENCRYPTION_KEY` and `MIRADHANA_DATA_SOURCES` (e.g. `manual,kite-mcp`). Vercel's Supabase integration sets `NEXT_PUBLIC_SUPABASE_URL`, which also works.
 5. Deploy, sign in with an owner email and open **Setup check** from the account menu.
 
-A Vercel deployment with no database also works as a public demo: set `MIRADHANA_DATA_SOURCES=demo` and it runs the made-up demo in memory on each serverless instance (data doesn't persist, and visitors share it).
+A Vercel deployment with no database also works as a public demo: set `MIRADHANA_DATA_SOURCES=demo` and it runs the made-up demo in memory on each serverless instance (data doesn't persist, and visitors share it). With Google sign-in on, the same address serves both: your own data behind sign-in and the demo at `/demo`, as long as `demo` is among the sources.
 
 | Migration | Adds |
 | --- | --- |

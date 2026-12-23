@@ -79,6 +79,15 @@ flowchart LR
 | `google` | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `MIRADHANA_OWNER_EMAILS` all set | owners and invited members only |
 | `locked` | sign-in half set up (`src/lib/signIn.ts`), or Supabase set with no sign-in | nobody: every request answers 503 naming the settings still needed, so an install is never opened by mistake |
 
+**The demo on the same address** ([decision 0017](decisions/0017-demo-route.md)).
+In `google` mode with the `demo` source on, `/demo` sets a cookie and opens the
+app as the made-up `demo@example.com`. `src/middleware.ts` alone decides who is a
+demo visitor (no session, and the cookie), marks their requests with a header it
+strips from everyone else's, and refuses anything that would save.
+`requireUser` then answers with the demo person, and `src/lib/db.ts` sends
+their queries to a separate in-memory database, never to the install's own. A
+session always wins over the cookie.
+
 In `google` mode Miradhana is invite-only. Owners come from `MIRADHANA_OWNER_EMAILS`; everyone else
 must be in the `members` table (managed in Settings → Account → People). The middleware
 only reads the session (it never imports the database, `src/auth.config.ts`);
@@ -324,7 +333,7 @@ insert, upsert, update, delete, rpc) by turning it into SQL on PGlite
 every migration (they are re-runnable) and, when the `demo` source is on and
 the local user has no snapshots, loads `demoSeedSql()` from `src/lib/demoSeed.ts`
 (dates relative to today). `MIRADHANA_DATA_DIR` keeps the database on disk;
-otherwise it lives in memory. `npm run db:fake` serves the same thing over HTTP
+otherwise it lives in memory. `/demo` uses a second one, always in memory. `npm run db:fake` serves the same thing over HTTP
 on port 54321 for testing the Supabase path.
 
 **Manual import.** `POST /api/portfolio/import` takes a holdings CSV

@@ -13,8 +13,8 @@ export interface Me {
   modules: ModuleKey[];
   /** data sources on for this install (`MIRADHANA_DATA_SOURCES`) */
   dataSources: DataSourceKey[];
-  /** google: Google sign-in; open: one local user, no sign-in */
-  access: "google" | "open";
+  /** google: Google sign-in; open: one local user, no sign-in; demo: a visitor of /demo, read-only */
+  access: "google" | "open" | "demo";
   /** supabase, or the built-in database kept in a folder (local) or in memory */
   storage: "supabase" | "local" | "memory";
   setup: { database: boolean; encryption: boolean };

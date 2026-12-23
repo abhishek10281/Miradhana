@@ -67,7 +67,7 @@ export function AccountMenu({ signOut, placement = "up" }: { signOut?: ReactNode
             <ThemeToggle />
           </div>
           {/* Shown to an account whose invite was removed too (no profile loads for it), so it can leave. */}
-          {me?.access !== "open" && (
+          {me?.access !== "open" && me?.access !== "demo" && (
             <>
               <div className="acct-sep" />
               {signOut}

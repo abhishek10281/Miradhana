@@ -12,6 +12,15 @@ import { parseOwnerEmails, signInSetup } from "./signIn";
 /** Who the app serves when Google sign-in isn't configured. */
 export const LOCAL_USER = { email: "you@example.com", name: "You" } as const;
 
+/** Who a visitor of `/demo` is, on an install with Google sign-in. Never an owner. */
+export const DEMO_USER = { email: "demo@example.com", name: "Demo" } as const;
+
+/** The cookie that keeps a visitor in the demo until the browser closes or they sign in. */
+export const DEMO_COOKIE = "miradhana-demo";
+
+/** The request header middleware marks a demo visitor's requests with. Dropped from any request that arrives with it. */
+export const DEMO_HEADER = "x-miradhana-demo";
+
 /** Modules switched on for this install (`MIRADHANA_MODULES`, default all). */
 export const enabledModules = (): ModuleKey[] => parseModuleList(process.env.MIRADHANA_MODULES);
 

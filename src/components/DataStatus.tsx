@@ -30,7 +30,9 @@ export function DataStatus() {
   const canSignIn = Boolean(me?.setup.database && me.setup.encryption);
   let text: React.ReactNode;
   let tone = "";
-  if (portfolio.source === "live") {
+  if (me?.access === "demo") {
+    text = <>Made-up portfolio{portfolio.asOf ? ` as of ${fmtDate(portfolio.asOf, false)}` : ""}.</>;
+  } else if (portfolio.source === "live") {
     text = <>Live from {brokerNames(portfolio.liveBrokers) || "your brokers"} · updated {time(portfolio.asOf!)}</>;
     tone = "live";
   } else if (portfolio.kite === "expired") {
