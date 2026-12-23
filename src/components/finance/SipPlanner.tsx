@@ -134,13 +134,14 @@ export function SipPlanner() {
   const targetHitIndex = result.targetMonth ? result.targetMonth - 1 : -1;
   const targetText = plan.target ? inrCompact(plan.target) : "my target";
 
-  /** Top of the question card, shared by both questions: where projections start, the heading and the question switch. */
+  /** Top of the question card, shared by both questions: a note when a contribution looks unusual, the heading and the question switch. */
   const questionHeader = (
     <>
-      <p className="small mute plan-start-line">
-        Starting from {inrFull(kiteInvested)} put in mutual funds · today&apos;s SIP {inrFull(kiteSip)}
-        {warnings.length > 0 && <span className="warn"> · {warnings.length} unusual {warnings.length === 1 ? "contribution" : "contributions"}: see Fine-tune</span>}
-      </p>
+      {warnings.length > 0 && (
+        <p className="small warn plan-start-line">
+          {warnings.length} unusual {warnings.length === 1 ? "contribution" : "contributions"}: see Fine-tune
+        </p>
+      )}
       <div className="panel-head">
         <h2 id="sp-h">{mode === "need" ? `What SIP do I need for ${targetText}?` : `Can my SIP get me to ${targetText}?`}</h2>
         <div className="seg" role="group" aria-label="Question">

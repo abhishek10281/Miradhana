@@ -52,7 +52,7 @@ export function SalarySlipsCard({
   };
 
   return (
-    <section className="panel section" aria-labelledby="slips-h">
+    <section className="panel" aria-labelledby="slips-h">
       <div className="panel-head">
         <h2 id="slips-h">Salary slips</h2>
         <span className="small mute">{slips.length ? `${year.monthsCovered} of 12 months · FY ${financialYear}` : `FY ${financialYear}`}</span>

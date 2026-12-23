@@ -54,7 +54,7 @@ export function SipHistory() {
 
   const coverage = yearData?.coverage;
   return (
-    <section className="panel section" aria-labelledby="sipfy-h">
+    <section className="panel" aria-labelledby="sipfy-h">
       <div className="panel-head">
         <h2 id="sipfy-h">SIPs by financial year</h2>
         <label className="row small" style={{ gap: 8, alignItems: "center" }}>

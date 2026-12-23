@@ -32,7 +32,7 @@ See [api.md](api.md).
   today, alerts, the month's budget and the weekly review. **Net worth**: assets and loans. **Holdings**: by broker,
   every mutual fund (sortable, SIP and purpose editable, split by purpose, a detail row with NAV history) and stocks in one line.
 - **Plan** (`/plan`): the SIP planner below. **Insights** (`/insights`), in four tabs: Returns (with rebalancing and the FI year),
-  SIPs (checks and calendar), Before you sell, and Withdrawals (SWP and STP plans). **Tax** (`/tax`): this year's income tax estimate (below). **Budget** (`/budget`): the budget and earlier imported totals. **History** (`/history`): snapshots and SIPs by year.
+  SIPs (checks and calendar), Before you sell, and Withdrawals (SWP and STP plans). **Tax** (`/tax`), in three tabs: Estimate (below), Salary slips and Gains. **Budget** (`/budget`): the budget and earlier imported totals. **History** (`/history`), in two tabs: SIPs by year, and Money in and out.
 - Each is a module in `src/lib/modules.ts`: the install can switch it off (`MIRADHANA_MODULES`) and each person can hide it from their menu.
 - Each card says what it counts: Overview's totals are funds + stocks; Plan, Rebalancing and Financial
   independence count mutual funds only (a **Mutual funds** label, and Plan says how much in stocks isn't counted);
@@ -599,7 +599,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 ### ✅ Audit log: sign-ins, Kite, invites, exports and deletions
 
-- Settings → Activity. Owners see everyone's (or only their own); others see their own. Migration `0005`.
+- Settings → Account → Activity. Owners see everyone's (or only their own); others see their own. Migration `0005`.
 - Details are small labels only, never tokens; deleted accounts appear as "deleted account".
 
 ### ✅ Error reporting: browser and server errors for owners
