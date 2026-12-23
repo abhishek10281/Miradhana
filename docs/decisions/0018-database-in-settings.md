@@ -41,4 +41,5 @@ only outside database was Supabase through its API.
 - Losing the master key means pasting the connection and signing in to brokers again.
 - Data isn't copied when the database changes.
 - Only Postgres works so far. The owner wants any SQL database (23 Dec 2026);
-  the others need their own dialect of the tables and queries, planned separately.
+  the others need their own dialect of the tables and queries, planned in
+  [specs/any-sql-database.md](../specs/any-sql-database.md).
