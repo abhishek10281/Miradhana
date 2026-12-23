@@ -523,7 +523,9 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 ### ✅ Zero-config demo: `npm install && npm run dev`
 
 - With no environment variables: a built-in Postgres (PGlite) in the server process with every migration applied,
-  demo data loaded, and one local user with no sign-in. `MIRADHANA_DATA_DIR` keeps it on disk.
+  demo data loaded, and one local user with no sign-in. `MIRADHANA_DATA_DIR` keeps it on disk. The first real
+  save (a broker, an upload or an import) clears the demo's stocks and funds, and so does switching `demo` off
+  (since 23 Dec 2026, [specs/demo-makes-way.md](specs/demo-makes-way.md)).
 - Supabase and Google sign-in switch on with their variables; Supabase without sign-in answers 503 unless
   `MIRADHANA_ALLOW_OPEN=true`.
 

@@ -41,6 +41,8 @@ export interface PortfolioPayload {
   funds: Holding[];
   stocks: StockHolding[];
   sips: Record<string, SipInfo>;
+  /** true while the portfolio is the demo's made-up one and the first real connection or upload will replace it (never on the public demo) */
+  madeUp?: boolean;
   /** brokers read live just now, in Settings order (empty or absent for saved data) */
   liveBrokers?: BrokerId[];
 }

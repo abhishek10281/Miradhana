@@ -1,11 +1,13 @@
 """
 CAS import check: a password-protected, made-up CAS is read on Settings in
-the browser, the preview shows the right funds (adding the new one, marking
-the one already held at Zerodha, dropping the redeemed one), every page sends
-a strict Content-Security-Policy, and nothing that leaves the page carries the
-PAN, name, e-mail, phone, password or the PDF. On the public demo Save is off;
-elsewhere (the built-in in-memory database) Save adds only the new fund under
-a CAS pill, and the server refuses an upload carrying a PAN.
+the browser, the preview shows the right funds (adding the new one, dropping
+the redeemed one; the one the demo holds at Zerodha is marked as already there
+on the public demo, and added elsewhere, since saving drops the demo's made-up
+funds), every page sends a strict Content-Security-Policy, and nothing that
+leaves the page carries the PAN, name, e-mail, phone, password or the PDF. On
+the public demo Save is off; elsewhere it is on (saving is checked last, in
+demo_makes_way.py, because it replaces the demo data), and the server refuses
+an upload carrying a PAN.
 """
 
 from fake_cas import FAKE_EMAIL, FAKE_NAME, FAKE_PAN, FAKE_PHONE, PASSWORD, fake_cas_pdf  # type: ignore[import-not-found]
@@ -108,14 +110,17 @@ async def check(run: FeatureRun) -> None:
                 if expected not in row_text:
                     run.problem(f"MEADOW LIQUID FUND's row doesn't show {expected!r}: {row_text!r}")
         banyan = preview.locator("tbody tr", has_text="BANYAN ELSS")
+        # The demo holds BANYAN at Zerodha. On the public demo that stays, so it is already counted;
+        # elsewhere saving drops the made-up funds first, so the statement's BANYAN is added too.
+        expected_banyan, expected_added = ("Already at Zerodha", 61200) if demo else ("Adds", 61200 + 1300)
         if not await banyan.count():
             run.problem("the preview leaves out BANYAN ELSS TAX SAVER FUND")
-        elif "Already at Zerodha" not in await banyan.inner_text():
-            run.problem("BANYAN ELSS, held at Zerodha in the demo, isn't marked 'Already at Zerodha'")
+        elif expected_banyan not in await banyan.inner_text():
+            run.problem(f"BANYAN ELSS isn't marked {expected_banyan!r}: {await banyan.inner_text()!r}")
         if "SHORT TERM" in text:
             run.problem("the redeemed fund (0 units) shows in the preview")
-        if rupees(61200) not in await preview.locator(".cas-totals").inner_text():
-            run.problem(f"the preview's totals don't say {rupees(61200)} is added")
+        if rupees(expected_added) not in await preview.locator(".cas-totals").inner_text():
+            run.problem(f"the preview's totals don't say {rupees(expected_added)} is added")
         for label, secret in SECRETS.items():
             if secret in text:
                 run.problem(f"the preview shows the {label}")
@@ -127,26 +132,13 @@ async def check(run: FeatureRun) -> None:
         elif demo:
             if not await save.is_disabled():
                 run.problem("'Save funds' is enabled on the public demo")
-        else:
-            await save.click()
-            try:
-                await run.page.locator(".broker-upload .notice.ok").wait_for(timeout=15000)
-            except Exception:  # noqa: BLE001
-                run.problem("no confirmation after 'Save funds'")
-                await run.shot("save-failed")
+        elif await save.is_disabled():
+            run.problem("'Save funds' is disabled on an install that can save")
     finally:
         run.page.remove_listener("request", watch)
     for leak in leaks:
         run.problem(f"sent off the page: {leak}")
 
-    if not demo:
-        portfolio = await run.api("/api/portfolio")
-        funds = {fund.get("id"): fund for fund in (portfolio or {}).get("funds", [])}
-        added = [part for part in (funds.get("INF000DEMO09") or {}).get("brokers") or [] if part.get("broker") == "cas"]
-        if not added or abs(added[0].get("units", 0) - 25.5) > 0.001:
-            run.problem(f"after saving, /api/portfolio has no CAS part of 25.5 units for MEADOW LIQUID FUND (got {added})")
-        if any(part.get("broker") == "cas" for part in (funds.get("INF000DEMO03") or {}).get("brokers") or []):
-            run.problem("after saving, BANYAN ELSS (already at Zerodha) also got a CAS part: counted twice")
     refused = await run.page.request.post(
         f"{run.base_url}/api/brokers/upload",
         data={"broker": "cas", "funds": [{"isin": "INF000DEMO09", "name": f"FUND OF {FAKE_PAN}", "folio": "1", "units": 1, "invested": 1, "current": 1}]},

@@ -37,6 +37,12 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 23 Dec 2026, **The demo makes way for real data.** The owner asked to drop
+  the demo's stocks and funds so the broker connectors are what he sees. The
+  first real save, outside the public demo, deletes exactly what the seed wrote
+  for stocks and funds (snapshots, SIPs, orders, SWP/STP, trades); so does
+  starting with `demo` off. Budget and settings stay
+  ([specs/demo-makes-way.md](docs/specs/demo-makes-way.md)).
 - 23 Dec 2026, **gold and blue**, picked by the owner over electric blue and black
   and white. Gold is for actions only; key figures are plain text. Replaces violet
   and cyan ([DESIGN.md](DESIGN.md)).
