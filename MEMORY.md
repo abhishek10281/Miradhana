@@ -18,6 +18,8 @@ file under 100 lines and delete what stops being true.
   `scripts/agents/ship.sh` ([decision 0012](docs/decisions/0012-feature-loop-and-merging.md)).
 - 22 Dec 2026: this file remembers the key decisions; add a row under "Key
   decisions" in the pull request that makes one.
+- 23 Dec 2026: every pull request that changes the screen shows screenshots, desktop
+  and phone, attached to the pull request itself (demo data only).
 - 18 Dec 2026: no screenshots or images in the repository.
 
 ## Direction
