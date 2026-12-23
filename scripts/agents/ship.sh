@@ -4,7 +4,9 @@
 #   1. `npm run verify` passed on exactly the code the pull request carries (verify.sh leaves a stamp).
 #   2. The pull request is open, not a draft, targets main and has no merge conflict.
 #   3. CI ran (all four jobs) and every check and status is green.
-#   4. Squash-merges it, which deploys main to production.
+#   4. When it changes the screen (components, pages, styles), its description shows screenshots attached on
+#      GitHub, or says "No UI changes".
+#   5. Squash-merges it, which deploys main to production.
 #
 # Without --wait it checks once and exits 3 while CI is still running, so an agent can come back later;
 # --wait polls every 30 seconds for up to 30 minutes. Exit 1 means something needs fixing: go back to the loop.
@@ -23,6 +25,14 @@ IFS=$'\t' read -r state draft base head_sha title < <(api "repos/$repo/pulls/$nu
 [ "$state" = "open" ] || { echo "SHIP: pull request #$number is $state."; exit 1; }
 [ "$draft" = "false" ] || { echo "SHIP: #$number is a draft; mark it ready first."; exit 1; }
 [ "$base" = "main" ] || { echo "SHIP: #$number targets $base. Point it at main (CI only runs there) once its base has merged."; exit 1; }
+
+# The owner's rule: whoever opens the pull request sees what changed on screen.
+screen_files=$(api "repos/$repo/pulls/$number/files?per_page=100" --jq '.[].filename | select(test("^src/(components/.*|app/.*)\\.(tsx|css)$"))')
+description=$(api "repos/$repo/pulls/$number" --jq '.body // ""' | sed 's/<!--.*-->//')
+if [ -n "$screen_files" ] && ! grep -qE 'github\.com/user-attachments/|^No UI changes' <<<"$description"; then
+  echo "SHIP: #$number changes the screen but shows no screenshots. Attach desktop and phone ones in its description on GitHub, or write \"No UI changes\"."
+  exit 1
+fi
 
 stamp_folder="$(git rev-parse --git-common-dir)/verify-passed"
 head_tree=$(git rev-parse "$head_sha^{tree}" 2>/dev/null || true)

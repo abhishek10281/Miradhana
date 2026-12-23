@@ -70,8 +70,11 @@ check runs in verify and CI.
 ## 7. Commit, push, open the pull request
 
 Conventional Commits with a detailed body, as the owner, no AI attribution.
-Fill in the template: screenshots kept private (never in the repo), database
-changes, API changes, how it was checked.
+Fill in the template: screenshots of every changed screen, desktop and phone,
+attached to the pull request (demo data only, never committed; saying they were
+"shared privately" isn't enough; `ship.sh` checks), database changes, API changes, how it was
+checked. GitHub takes image attachments only on its web page, from a signed-in
+browser; an agent without one hands that step to a session on the owner's computer.
 
 ## 8. Review
 
