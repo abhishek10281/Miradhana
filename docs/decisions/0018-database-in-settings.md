@@ -29,6 +29,9 @@ only outside database was Supabase through its API.
   provider. The stored form names its master key, so one can be added later.
 - Saving to Vercel's environment through its API: the app would hold a token
   that can change the whole deployment, worse to lose than the string.
+- MongoDB or other databases beside Postgres: the owner considered MongoDB and
+  kept to SQL. The tables, constraints and queries are written for Postgres,
+  and a second database would double the work and testing of every feature.
 - Encrypting with the master key directly, as before: a value could be moved
   between rows unnoticed, and nothing told which key sealed it.
 
