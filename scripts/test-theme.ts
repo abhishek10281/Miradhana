@@ -74,8 +74,8 @@ for (const [theme, tokens] of Object.entries({ light, dark: { ...light, ...dark 
   }
 }
 
-/** Files that may hold colour values of their own: the app icon, the browser bar and Google's logo. */
-const OWN_COLORS = ["src/app/apple-icon.tsx", "src/app/manifest.ts", "src/app/layout.tsx", "src/components/Theme.tsx", "src/app/signin/page.tsx"];
+/** Files that may hold colour values of their own: the app icon, the browser bar, Google's logo and the brokers' logos. */
+const OWN_COLORS = ["src/app/apple-icon.tsx", "src/app/manifest.ts", "src/app/layout.tsx", "src/components/Theme.tsx", "src/app/signin/page.tsx", "src/components/brokers/BrokerLogo.tsx"];
 const sourceFiles = (folder: string): string[] =>
   readdirSync(folder).flatMap((entry) => {
     const file = join(folder, entry);

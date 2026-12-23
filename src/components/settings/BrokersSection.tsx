@@ -17,6 +17,7 @@ import {
 import { inr } from "@/lib/format";
 import { useMe } from "@/lib/me";
 import { usePortfolioStore } from "@/lib/portfolio";
+import { BrokerLogo } from "@/components/brokers/BrokerLogo";
 import { useToast } from "@/components/Toast";
 import { BrokerUpload } from "./BrokerUpload";
 import { CasUpload } from "./CasUpload";
@@ -503,8 +504,9 @@ export function BrokersSection() {
           return (
             <li key={row.broker} className={`broker-${row.broker}`}>
               <div className="broker-row-head">
+                <BrokerLogo broker={row.broker} />
                 <div>
-                  <b className="broker-chip">{label}</b>
+                  <b className="broker-name">{label}</b>
                   <span className="small mute">{readsLine(row)}</span>
                 </div>
                 {!row.connected && connectButton(row)}
@@ -544,8 +546,9 @@ export function BrokersSection() {
         {manual.length > 0 && (
           <li className="broker-manual">
             <div className="broker-row-head">
+              <BrokerLogo broker="manual" />
               <div>
-                <b className="broker-chip">Your holdings</b>
+                <b className="broker-name">Your holdings</b>
                 <span className="small mute">
                   Typed in or imported as CSV below
                 </span>
