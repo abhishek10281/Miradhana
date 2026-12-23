@@ -28,9 +28,9 @@ See [api.md](api.md).
 
 ### ✅ Finance as separate modules: Overview, Plan, Insights, Budget, Tax, History
 
-- **Overview** (`/`) opens first: the four portfolio cards (put in, worth today, gain, monthly SIPs),
-  net worth, every mutual fund (sortable, SIP and purpose editable, split by purpose, a detail row with NAV history)
-  and stocks in one line.
+- **Overview** (`/`) opens first, in three tabs. **Summary**: money put in, worth today, gain, monthly SIPs, then
+  today, alerts, the month's budget and the weekly review. **Net worth**: assets and loans. **Holdings**: by broker,
+  every mutual fund (sortable, SIP and purpose editable, split by purpose, a detail row with NAV history) and stocks in one line.
 - **Plan** (`/plan`): the SIP planner below. **Insights** (`/insights`): returns, rebalancing, FI year, SIP checks, SIP calendar,
   before you sell, SWP and STP plans. **Tax** (`/tax`): this year's income tax estimate (below). **Budget** (`/budget`): the budget and earlier imported totals. **History** (`/history`): snapshots and SIPs by year.
 - Each is a module in `src/lib/modules.ts`: the install can switch it off (`MIRADHANA_MODULES`) and each person can hide it from their menu.
@@ -240,7 +240,7 @@ Budget, plus a "This month" card on Overview
 
 ### ✅ Alerts: a fund down, drift past the band, a missed SIP, an overdue bill
 
-An **Alerts** card at the top of Overview and a count on the Overview link in the
+An **Alerts** card on Overview → Summary and a count on the Overview link in the
 menu (side menu and phone tab bar). Worked out in the browser from data Miradhana
 already loads (the portfolio, `/api/finance/history`, `/api/budget`); logic in
 `src/lib/alerts.ts`, tested in `scripts/test-alerts.ts`.
@@ -329,6 +329,9 @@ Planned in detail in [roadmap.md](roadmap.md); decisions
 
 ## Stocks
 
+Three tabs: **Holdings** (key figures, today's movers, every holding), **Mix** (concentration, sectors, gain by
+holding) and **Trades and tax** (everything from your tradebook).
+
 API: `GET /api/stocks/insights`, `/api/stocks/trades`, `POST /api/stocks/trades/import`, `GET /api/stocks/tax?fy=`.
 
 ### ✅ Concentration: how much of your stocks sits in each holding
@@ -416,11 +419,11 @@ A **Today** card on Overview, under the money put in (logic in `src/lib/overview
 - **One suggested action**, the first that applies: log in to Kite (session
   ended), a missed SIP, an overdue bill or one due today, money to keep in the
   bank for today's SIPs;
-  otherwise "Nothing needs you today".
+  otherwise "Nothing needs you today". Left out when an alert on the same tab already says it.
 
 ### ✅ Weekly review: Monday to Sunday, earlier weeks selectable
 
-At the bottom of Overview, opening on last week (this week so far and the six
+Folded at the bottom of Overview → Summary, opening on last week (this week so far and the six
 weeks before are in the picker):
 
 - **Money put in** (and taken out) that week, from the money-in log.

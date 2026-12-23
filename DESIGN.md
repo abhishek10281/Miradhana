@@ -103,6 +103,7 @@ A rising sun over the horizon: a half disc on a horizon line, with a shorter sec
 |---|---|
 | Ask box (`AskBar`) | On top of every page, Ctrl or ⌘ K. Jumps to a page, an answer already in the app, a fund or a stock. Not shown on the Ask page, which has its own box. |
 | Ask page (`.chat`) | The one full-screen page: it fills the window beside the menu (above the tab bar on phones) and only the conversation scrolls. Topics and ready-made questions first, then question bubbles on the right and plain answers on the left in a 760px column, with the box and its round gold button fixed below. |
+| Page tabs | `PageTabs`: plain words under the page heading with a gold line under the open one. One subject per tab, the main answer in the first; the open tab is in the address. Chips filter, tabs change what you look at. |
 | Question chips | Under the ask box on Overview: five common questions, each a link to its answer. |
 | Hero | Overview only, first on the page: money put in, three facts for today (worth, gain, SIPs), trend lines and a pointer to Plan. Projections never sit on Overview. |
 | Key figures (`.figs`, `Stat`) | 2–4 related numbers in one hairline-divided strip; each may carry a `trend`. 2-up on phones. |

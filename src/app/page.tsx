@@ -16,11 +16,12 @@ import { ByBrokerCard } from "@/components/overview/ByBrokerCard";
 import { NetWorth } from "@/components/finance/NetWorth";
 import { Holdings } from "@/components/finance/Holdings";
 import { BudgetCard } from "@/components/finance/budget/BudgetCard";
+import { PageTabs } from "@/components/PageTabs";
 import { PageSkeleton } from "@/components/ui";
 
 const greeting = (hour: number) => (hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
 
-/** Overview: where the money stands (projections live in Plan), what needs a look today, net worth, the split by broker, every fund, stocks, the budget and the weekly review. */
+/** Overview in three tabs: Summary (where the money stands, what needs a look today, the budget and the week), Net worth, and Holdings (by broker, every fund, stocks). Projections live in Plan. */
 export default function Overview() {
   const ok = useHydrated();
   const portfolio = usePortfolio();
@@ -31,6 +32,15 @@ export default function Overview() {
   const [hour, setHour] = useState(12);
   useEffect(() => setHour(new Date().getHours()), []);
   if (!ok) return <PageSkeleton />;
+
+  const today = (
+    <>
+      <MorningCard />
+      <AlertsCard />
+      {budgetOn && <BudgetCard />}
+      <WeeklyReview />
+    </>
+  );
 
   return (
     <>
@@ -46,26 +56,39 @@ export default function Overview() {
       </header>
 
       {portfolio.empty ? (
-        <EmptyPortfolio />
-      ) : (
-        <PortfolioHero planHref={planHref} />
-      )}
-
-      <MorningCard />
-      <AlertsCard />
-
-      {!portfolio.empty && (
         <>
-          <NetWorth />
-          <ByBrokerCard />
-          <Holdings />
-          <StocksSummary stocksHref={stocksHref} />
+          <EmptyPortfolio />
+          {today}
         </>
+      ) : (
+        <PageTabs
+          label="Overview"
+          tabs={[
+            {
+              key: "summary",
+              label: "Summary",
+              content: (
+                <>
+                  <PortfolioHero planHref={planHref} />
+                  {today}
+                </>
+              ),
+            },
+            { key: "net-worth", label: "Net worth", content: <NetWorth /> },
+            {
+              key: "holdings",
+              label: "Holdings",
+              content: (
+                <>
+                  <ByBrokerCard />
+                  <Holdings />
+                  <StocksSummary stocksHref={stocksHref} />
+                </>
+              ),
+            },
+          ]}
+        />
       )}
-
-      {budgetOn && <BudgetCard />}
-
-      <WeeklyReview />
     </>
   );
 }

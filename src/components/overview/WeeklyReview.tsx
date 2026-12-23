@@ -13,7 +13,7 @@ const WEEKS_OFFERED = 8;
 /**
  * Overview's weekly review, Monday to Sunday: money put in, SIP changes,
  * budget spent and fixed bills paid.
- * Opens on last week; this week so far and earlier weeks can be picked.
+ * Folded until asked for. Opens on last week; this week so far and earlier weeks can be picked.
  */
 export function WeeklyReview() {
   const weeks = useMemo(() => reviewWeeks(todayISO(), WEEKS_OFFERED), []);
@@ -31,9 +31,16 @@ export function WeeklyReview() {
   const loading = history === undefined;
 
   return (
-    <section className="section" aria-labelledby="review-h">
-      <div className="section-head">
+    <details className="section review">
+      <summary>
         <h2 id="review-h">Weekly review</h2>
+        <span className="small mute">money in, SIP changes and spending, week by week</span>
+      </summary>
+      <div className="section-head">
+        <p className="small mute">
+          {fmtDate(`${week.start}T00:00:00`, false)} – {fmtDate(`${week.end}T00:00:00`, false)}
+          {week.current ? " · so far" : ""}
+        </p>
         <label className="review-pick small">
           <span className="mute">Week</span>
           <select value={week.start} onChange={(event) => setWeekStart(event.target.value)}>
@@ -45,10 +52,6 @@ export function WeeklyReview() {
           </select>
         </label>
       </div>
-      <p className="small mute" style={{ margin: "0 0 12px" }}>
-        {fmtDate(`${week.start}T00:00:00`, false)} – {fmtDate(`${week.end}T00:00:00`, false)}
-        {week.current ? " · so far" : ""}
-      </p>
       <div className="figs">
         <Stat
           label="Money put in"
@@ -69,6 +72,6 @@ export function WeeklyReview() {
       <p className="small" style={{ marginTop: 10 }}>
         <Link href="/history">Money history</Link> · <Link href="/budget">Budget</Link>
       </p>
-    </section>
+    </details>
   );
 }
