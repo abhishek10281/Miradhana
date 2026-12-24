@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { decrypt, encrypt, encryptionSource, storedSecretState } from "@/lib/crypto";
 import { readSavedDatabase, savedDatabaseVersion, writeSavedDatabase } from "@/lib/databaseFile";
-import { forgetDatabase } from "@/lib/postgresDb";
+import { forgetDatabase } from "@/lib/ownDatabase";
 import { DATABASE_CONTEXT, SECRET_COLUMNS, secretContext } from "@/lib/secretColumns";
 import type { SecretState } from "@/lib/sealedSecrets";
 

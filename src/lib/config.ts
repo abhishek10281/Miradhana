@@ -28,23 +28,23 @@ export const ownerEmails = (process.env.MIRADHANA_OWNER_EMAILS ?? "")
 /** True when Google sign-in has everything it needs: a session secret, a Google client and at least one owner. */
 const googleSignInConfigured = () => Boolean(process.env.AUTH_SECRET && process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET && ownerEmails.length);
 
-/** Where data is kept: a Supabase (or PostgREST) database, your own Postgres by connection string, the built-in database in a folder, or the built-in database in memory. */
-export type StorageMode = "supabase" | "postgres" | "local" | "memory";
+/** Where data is kept: a Supabase (or PostgREST) database, your own SQL database by connection string, the built-in database in a folder, or the built-in database in memory. */
+export type StorageMode = "supabase" | "own" | "local" | "memory";
 
 /** SUPABASE_URL, or NEXT_PUBLIC_SUPABASE_URL as set by Vercel's Supabase integration. */
 export const supabaseUrl = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 /** The database the environment names, if any. It always wins over one saved in Settings, which then can't be changed there. */
-export function environmentDatabase(): "supabase" | "postgres" | null {
+export function environmentDatabase(): "supabase" | "own" | null {
   if (supabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY) return "supabase";
-  return process.env.MIRADHANA_DATABASE_URL?.trim() ? "postgres" : null;
+  return process.env.MIRADHANA_DATABASE_URL?.trim() ? "own" : null;
 }
 
 /** The storage this install uses; see {@link StorageMode}. */
 export function storageMode(): StorageMode {
   const named = environmentDatabase();
   if (named) return named;
-  if (savedDatabaseVersion()) return "postgres";
+  if (savedDatabaseVersion()) return "own";
   return process.env.MIRADHANA_DATA_DIR ? "local" : "memory";
 }
 
@@ -61,7 +61,7 @@ export type AccessMode = "google" | "open" | "locked";
  */
 export function accessMode(): AccessMode {
   if (googleSignInConfigured()) return "google";
-  if (["supabase", "postgres"].includes(storageMode()) && !openOnPurpose()) return "locked";
+  if (["supabase", "own"].includes(storageMode()) && !openOnPurpose()) return "locked";
   return "open";
 }
 

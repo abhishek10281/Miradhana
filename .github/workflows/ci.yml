@@ -72,6 +72,23 @@ jobs:
         run: npx tsx scripts/agents/database-settings-check.ts 3290
         env:
           CHECK_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      - name: The same on MySQL and MariaDB, over TLS
+        run: |
+          mkdir /tmp/certificates
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout /tmp/certificates/key.pem -out /tmp/certificates/certificate.pem
+          chmod -R a+rX /tmp/certificates
+          tls="--ssl-cert=/certificates/certificate.pem --ssl-key=/certificates/key.pem"
+          docker run -d --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=mysql -v /tmp/certificates:/certificates:ro mysql:8.4 $tls
+          docker run -d --name mariadb -p 3307:3306 -e MARIADB_ROOT_PASSWORD=mariadb -v /tmp/certificates:/certificates:ro mariadb:11.4 $tls
+          for server in mysql mariadb; do
+            for attempt in $(seq 1 60); do
+              docker exec "$server" "$server" -h 127.0.0.1 -uroot -p"$server" -e "select 1" > /dev/null 2>&1 && break
+              sleep 2
+            done
+          done
+          export CHECK_DATABASE_CA="$(cat /tmp/certificates/certificate.pem)"
+          CHECK_DATABASE_URL=mysql://root:mysql@localhost:3306/ npx tsx scripts/agents/database-settings-check.ts 3291
+          CHECK_DATABASE_URL=mariadb://root:mariadb@localhost:3307/ npx tsx scripts/agents/database-settings-check.ts 3292
 
   smoke:
     name: Demo-mode smoke test

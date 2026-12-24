@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
   // The built-in database, Settings → Database, the setup check and account export/deletion read the
   // migration files at runtime; ship them (and PGlite's files) with every route on Vercel.
   outputFileTracingIncludes: {
-    "/**": ["./supabase/migrations/*.sql", "./supabase/plain-postgres-roles.sql", "./node_modules/@electric-sql/pglite/dist/**"],
+    "/**": ["./supabase/migrations/*.sql", "./supabase/plain-postgres-roles.sql", "./database/**/*.sql", "./node_modules/@electric-sql/pglite/dist/**"],
   },
   async headers() {
     return [

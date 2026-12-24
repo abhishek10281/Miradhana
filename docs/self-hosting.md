@@ -133,9 +133,10 @@ names Supabase has (`anon`, `authenticated`, `service_role`) from
 `supabase/plain-postgres-roles.sql` first. The Next.js app still needs a Supabase
 URL; plain Postgres is for testing the migrations.
 
-**Any Postgres, by connection string**
+**Postgres, MySQL or MariaDB, by connection string**
 
-Neon, RDS, Supabase's pooler or your own server. Two ways, both checked and
+Neon, RDS, Supabase's pooler or your own server; MySQL 8 or MariaDB 10.6 and
+newer. The address starts with `postgresql://`, `mysql://` or `mariadb://`. Two ways, both checked and
 encrypted in transit:
 
 - **On a server that keeps files** (your machine, a VPS, Docker with a volume):
@@ -146,6 +147,12 @@ encrypted in transit:
   apart from that folder.
 - **On Vercel and other hosts without a disk**: set `MIRADHANA_DATABASE_URL` as a
   secret environment variable, run `npm run db:migrate` against it, and redeploy.
+
+For MySQL and MariaDB, create an empty database first, name it in the address,
+and use a user with all rights on that database. The connection is encrypted and
+the server's certificate checked, so connect by the host name on the certificate,
+not an IP address, and paste the CA certificate if it isn't a public one.
+`?ssl-mode=DISABLED` works only for a server on your own private network.
 
 Use the user that owns the tables. A server on a private network can be saved in
 Settings only with `MIRADHANA_ALLOW_OPEN=true`; otherwise name it in
@@ -167,6 +174,9 @@ DATABASE_URL='postgresql://postgres:<password>@<host>:5432/postgres' npm run db:
 - Applies every file in `supabase/migrations/` in order, each in its own
   transaction, and records it in `schema_migrations`. Run it again after
   every update: files already applied are skipped.
+- MySQL and MariaDB: the same command with a `mysql://` or `mariadb://` address
+  applies `database/mysql/` instead (CA certificate in `MIRADHANA_DATABASE_CA`).
+  A file that fails there can be half applied; fix the cause and run it again.
 - `npm run db:migrate -- --dry-run` shows what would run.
 - Set up by hand in the SQL editor before? Record what's there without running
   it again: `npm run db:migrate -- --mark-applied=0004` (up to that number), or
@@ -241,7 +251,7 @@ All optional. Sign-in needs its four together.
 | `MIRADHANA_DATA_DIR` | Folder for the built-in database. Unset: in memory. Ignored with Supabase. |
 | `SUPABASE_URL` | Supabase project URL. `NEXT_PUBLIC_SUPABASE_URL` (set by Vercel's Supabase integration) also works. Replaces the built-in database. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key. Server only. |
-| `MIRADHANA_DATABASE_URL` | your own Postgres by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
+| `MIRADHANA_DATABASE_URL` | your own Postgres, MySQL or MariaDB by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
 | `MIRADHANA_DATABASE_CA` | the CA certificate (PEM) for that server, when it doesn't use a public one (Supabase) |
 | `MIRADHANA_SECRETS_DIR` | folder for the encrypted connection saved in Settings. Default: `.miradhana-secrets` |
 | `MIRADHANA_ENCRYPTION_KEY_PREVIOUS` | earlier encryption keys, comma-separated, while you change the key |
@@ -256,7 +266,7 @@ All optional. Sign-in needs its four together.
 | `MIRADHANA_ASK_ENGINE` | `local` lets people type their own questions in Ask, answered by a model in Ollama. Default: `builtin`, suggested questions only |
 | `MIRADHANA_ASK_MODEL` | the Ollama model, e.g. `qwen3:14b`. Default: `qwen3:8b` |
 | `MIRADHANA_OLLAMA_URL` | where Ollama listens: this machine or a private network only. Default: `http://127.0.0.1:11434` |
-| `DATABASE_URL` | Postgres connection string, used only by `npm run db:migrate`. The app doesn't read it. |
+| `DATABASE_URL` | Postgres, MySQL or MariaDB connection string, used only by `npm run db:migrate`. The app doesn't read it. |
 
 `/setup` checks each of these (present or missing, never the value) and says
 how to fix what's wrong.

@@ -25,7 +25,7 @@ export async function isAllowed(email?: string | null): Promise<boolean> {
   const normalized = email.toLowerCase();
   if (accessMode() === "locked") return false;
   if (isOwner(normalized)) return true;
-  if (accessMode() === "open" || !["supabase", "postgres"].includes(storageMode())) return false;
+  if (accessMode() === "open" || !["supabase", "own"].includes(storageMode())) return false;
   const hit = cache.get(normalized);
   if (hit && Date.now() - hit.at < TTL) return hit.ok;
   const client = db();

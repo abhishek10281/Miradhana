@@ -7,7 +7,7 @@ import { DatabaseForm } from "./DatabaseForm";
 
 const STORAGE_LABEL: Record<DatabaseView["storage"], string> = {
   supabase: "Supabase",
-  postgres: "Your own Postgres",
+  own: "Your own database",
   local: "Built-in database, saved in a folder on the server",
   memory: "Built-in database, in memory until the server restarts",
 };
@@ -42,7 +42,7 @@ function LockNote({ lock }: { lock: DatabaseLock }) {
 
 /**
  * Settings → Database: the database in use and whether it answers, a form to
- * connect your own Postgres by connection string, and Disconnect. The password
+ * connect your own by connection string, and Disconnect. The password
  * is never sent back, so changing anything means pasting the string again.
  */
 export function DatabaseSection() {
@@ -126,7 +126,7 @@ export function DatabaseSection() {
           <div>
             <dt>Last check</dt>
             <dd>
-              Postgres {report.version}, answered in {report.milliseconds} ms
+              {report.version}, answered in {report.milliseconds} ms
             </dd>
           </div>
         )}
