@@ -95,7 +95,7 @@ Migration `0010_brokers.sql`:
 
 `GET`/`DELETE /api/brokers`, `POST /api/brokers/sync`, `POST /api/brokers/upload`,
 `GET /api/brokers/<broker>/login` and `/callback`; `/api/portfolio` and
-`/api/portfolio/ingest` return `brokers` parts. Details in docs/api.md → Brokers.
+`/api/portfolio/ingest` return `brokers` parts. Details in docs/reference/api.md → Brokers.
 
 ## Logic
 

@@ -24,7 +24,7 @@ You are the **finance parent agent**. Follow `CLAUDE.md` first.
    names), `src/components/finance/Insights.tsx`, the tax view in
    `src/lib/insights.ts` (one ₹1.25 L long-term allowance shared by funds and
    stocks), `src/lib/sim.ts`, Overview's money figures, and the Finance
-   sections of `docs/features.md`, `docs/api.md` and `docs/architecture.md`.
+   sections of `docs/planning/features.md`, `docs/reference/api.md` and `docs/reference/architecture.md`.
 3. **Review every sub-agent pull request**, then merge it (the owner's rule:
    every feature ends merged). The review:
    - `npm run verify` passes on the pull request's head, including the

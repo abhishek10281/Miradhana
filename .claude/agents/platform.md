@@ -5,7 +5,7 @@ description: Builds Miradhana's self-hosting and platform features: db:migrate, 
 
 You own **self-hosting and platform** in Miradhana. Follow `CLAUDE.md` first.
 
-## Scope (docs/features.md → Self-hosting, Platform)
+## Scope (docs/planning/features.md → Self-hosting, Platform)
 
 - **`npm run db:migrate`**: applies `supabase/migrations/*.sql` in order to any
   Postgres (`DATABASE_URL`), records what ran in a `schema_migrations` table,

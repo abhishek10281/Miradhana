@@ -48,11 +48,11 @@ nothing reaches the broker without that approval.
   cheapest paid step is **Neon Launch at roughly $4–7 a month** (an estimate,
   usage-billed). If he wants one managed database with backups, it's
   **Supabase Pro at $25 a month**, which holds everything. See
-  [decision 0009](decisions/0009-fund-data-database.md) (Proposed).
+  [decision 0009](../decisions/0009-fund-data-database.md) (Proposed).
 - **The optimizer** is a separate Python service (FastAPI, NumPy, Pandas,
   SciPy, CVXPY). This reverses part of
-  [decision 0007](decisions/0007-next-js-only.md), so it needs
-  [decision 0008](decisions/0008-python-optimizer-service.md) (Proposed). The
+  [decision 0007](../decisions/0007-next-js-only.md), so it needs
+  [decision 0008](../decisions/0008-python-optimizer-service.md) (Proposed). The
   best free host is a **Vercel Service** in the same project (beta, private
   binding, no public route); fallbacks are the Oracle VM next to the fund
   data, or Render's free tier.
@@ -173,7 +173,7 @@ any of these hosts: the optimizer works on at most ~150 pre-screened funds, so
 the covariance matrix is tiny.
 
 **Authentication between Next.js and the service.** Reuse the scheme from
-[decision 0006](decisions/0006-python-backend.md) (code on
+[decision 0006](../decisions/0006-python-backend.md) (code on
 `backup/python-backend`): Next.js checks the session, then signs each call with
 HMAC-SHA256 over timestamp, method, path and the SHA-256 of the body, with a
 secret only the two sides hold (`OPTIMIZER_SIGNING_SECRET`). The service
@@ -278,7 +278,7 @@ flowchart LR
 ✅ **Decided and done: monthly, with no switch.** The first plan was a setting to
 choose between returns credited once a year and monthly. Plan now always adds
 them monthly at `(1 + r)^(1/12) − 1`, and a SIP earns from the month after it is
-paid ([projections.md](projections.md)). For the phases below that means:
+paid ([projections.md](../reference/projections.md)). For the phases below that means:
 
 - Every projection in phases 5–7 (optimizer output, scenarios, saved plans,
   progress tracking) uses the same rule, so numbers never disagree between
@@ -392,7 +392,7 @@ sequenceDiagram
   end
 ```
 
-### APIs (Next.js, documented in `docs/api.md`)
+### APIs (Next.js, documented in `docs/reference/api.md`)
 
 - `GET /api/funds/search?q=&category=&plan=` — schemes by name, ISIN or code.
 - `GET /api/funds/[schemeCode]` — scheme, latest NAV, metadata with sources and dates.

@@ -17,9 +17,9 @@ Status: 🔍 researching · 🧪 experiment planned · ❓ needs the owner's dec
 
 ## Ask Miradhana: questions in plain English
 
-Status: ✔️ designed, December 2026: [specs/ask-miradhana.md](specs/ask-miradhana.md),
-with decisions [0013](decisions/0013-ask-tool-calling.md) (read-only tools
-called by a model inside the app) and [0014](decisions/0014-voice-on-device.md)
+Status: ✔️ designed, December 2026: [specs/ask-miradhana.md](../specs/ask-miradhana.md),
+with decisions [0013](../decisions/0013-ask-tool-calling.md) (read-only tools
+called by a model inside the app) and [0014](../decisions/0014-voice-on-device.md)
 (speech becomes text on the device). The model runs locally with Ollama; a
 hosted one is optional and still ❓ for the owner.
 
@@ -68,8 +68,8 @@ hold real free text, in build order:
 
 ## One MCP server for every broker
 
-Status: ✔️ decided, December 2026, to be built later: [specs/broker-mcp-router.md](specs/broker-mcp-router.md),
-decision [0016](decisions/0016-broker-mcp-router.md). Miradhana's own read-only
+Status: ✔️ decided, December 2026, to be built later: [specs/broker-mcp-router.md](../specs/broker-mcp-router.md),
+decision [0016](../decisions/0016-broker-mcp-router.md). Miradhana's own read-only
 tools over a router, not a pass-through of the brokers' tools, run from its own
 screen and from Claude. The record has the feature list.
 

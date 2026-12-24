@@ -26,7 +26,7 @@ feature check in `scripts/agents/features/` written first, then
 
 ## Architecture docs
 
-Keep [docs/architecture.md](docs/architecture.md) current: update it in the same
+Keep [docs/reference/architecture.md](docs/reference/architecture.md) current: update it in the same
 pull request whenever (CI fails a pull request that touches `src/app/api/`,
 `supabase/migrations/`, the middleware or the menu without it) a change adds or rewires a service, data store, sign-in
 route, API route group or the release flow (diagrams are Mermaid). When a change
@@ -51,10 +51,10 @@ The pull request template has three sections to fill in:
   (paste or drop them into the description or a comment). Screenshots are never
   committed, to any branch.
 - **Database changes**: each migration and the tables, columns and indexes it
-  adds. [docs/database.md](docs/database.md) is generated from the migrations
+  adds. [docs/database/schema.md](docs/database/schema.md) is generated from the migrations
   with `npm run docs:schema`; CI fails when it is out of date.
 - **API changes**: each route added, changed or removed, recorded in
-  [docs/api.md](docs/api.md) and its Change log; CI fails a pull request that
+  [docs/reference/api.md](docs/reference/api.md) and its Change log; CI fails a pull request that
   changes `src/app/api/` without it.
 
 ## Code standards (React + TypeScript)

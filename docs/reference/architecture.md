@@ -3,7 +3,7 @@
 Living document. Update it in the same pull request as any change to how Miradhana
 is wired: a new service, data store, sign-in route, API route group, or a change
 to the release flow. Record the reasoning behind bigger choices as an
-[architecture decision](decisions/README.md).
+[architecture decision](../decisions/README.md).
 
 Diagrams are [Mermaid](https://mermaid.js.org); GitHub renders them inline.
 
@@ -66,7 +66,7 @@ flowchart LR
 ```
 
 - One Next.js app serves the pages and the API; there is no separate
-  backend ([decision 0007](decisions/0007-next-js-only.md)).
+  backend ([decision 0007](../decisions/0007-next-js-only.md)).
 - Every outside piece is optional. With no environment variables the app runs
   on the built-in database with demo data and no sign-in ([section 4c](#4c-modules-data-sources-and-the-built-in-database)).
 - The browser never talks to the database, a broker, Ollama or mfapi.in directly. Every call goes through
@@ -85,7 +85,7 @@ flowchart LR
 | `google` | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `MIRADHANA_OWNER_EMAILS` all set | owners and invited members only |
 | `locked` | sign-in half set up (`src/lib/signIn.ts`), or Supabase or your own database set with no sign-in | nobody: every request answers 503 naming the settings still needed, so an install is never opened by mistake |
 
-**The demo on the same address** ([decision 0017](decisions/0017-demo-route.md)).
+**The demo on the same address** ([decision 0017](../decisions/0017-demo-route.md)).
 In `google` mode with the `demo` source on, `/demo` sets a cookie and opens the
 app as the made-up `demo@example.com`. `src/middleware.ts` alone decides who is a
 demo visitor (no session, and the cookie), marks their requests with a header it
@@ -313,7 +313,7 @@ cosmetic, the install's choice is enforced.
 
 **Data sources.** `src/lib/dataSources.ts` lists `demo`, `manual`, `kite`,
 `kite-mcp`, `groww-mcp` and `indmoney-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
-`demo,manual,kite-mcp,groww-mcp,indmoney-mcp`, [decision 0015](decisions/0015-sign-in-brokers-on-by-default.md)).
+`demo,manual,kite-mcp,groww-mcp,indmoney-mcp`, [decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)).
 
 ```mermaid
 sequenceDiagram
@@ -357,11 +357,11 @@ They have their own table files in `database/<kind>/`, applied by
 `src/lib/tableMigrations.ts`, and no `ingest_snapshot` function or history
 trigger: `src/lib/snapshotWrites.ts` and the translator do those steps in one
 transaction
-([decision 0019](decisions/0019-own-sql-per-database.md)). `db()` picks per request, so a change in
+([decision 0019](../decisions/0019-own-sql-per-database.md)). `db()` picks per request, so a change in
 Settings applies without a restart. The environment always wins. The saved
 connection is one encrypted file outside the database (`src/lib/databaseFile.ts`);
 an install whose file can't be opened reports that and never falls back to
-another database ([decision 0018](decisions/0018-database-in-settings.md)).
+another database ([decision 0018](../decisions/0018-database-in-settings.md)).
 
 ```mermaid
 flowchart LR
@@ -698,7 +698,7 @@ made-up funds, fund orders, the SWP and STP, and stock trades. Budget and
 settings stay. `GET /api/portfolio` says `madeUp: true` while the demo is what
 it shows, so the CAS preview doesn't count made-up funds as already held, and
 Settings lists the demo's made-up connections only then. Design record:
-[demo-makes-way](specs/demo-makes-way.md).
+[demo-makes-way](../specs/demo-makes-way.md).
 
 Everything about brokers lives on its own page, **Settings → Brokers**
 (`/settings/brokers`): one list with a row per broker from `connectorCatalog`,
@@ -746,12 +746,12 @@ broker Miradhana connects (`BrokerRead.linked`), or not said
 are dropped when that broker is read or has saved holdings, unsure rows when a
 direct broker holds the same fund or stock. What it drops comes back as
 `leftOut`, and the sync writes it on the connection (`leftOutNote`). Design
-record: [brokers](specs/brokers.md#indmoney-23-dec-2026).
+record: [brokers](../specs/brokers.md#indmoney-23-dec-2026).
 
 ## 4l. Ask: questions answered from your own data
 
-Decision [0013](decisions/0013-ask-tool-calling.md), design record
-[ask-miradhana](specs/ask-miradhana.md).
+Decision [0013](../decisions/0013-ask-tool-calling.md), design record
+[ask-miradhana](../specs/ask-miradhana.md).
 
 ```mermaid
 sequenceDiagram
@@ -923,7 +923,7 @@ flowchart LR
 ```
 
 Lint also enforces readable names (no single-letter or abbreviated
-identifiers); see [CONTRIBUTING.md](../CONTRIBUTING.md#code-standards-react--typescript).
+identifiers); see [CONTRIBUTING.md](../../CONTRIBUTING.md#code-standards-react--typescript).
 
 CI jobs (`.github/workflows/ci.yml`), on every pull request:
 
@@ -938,9 +938,9 @@ CI also fails a pull request that changes API routes, migrations, the
 middleware, modules or data sources without updating this document.
 
 The loop each agent runs, the agents and who reviews what:
-[.claude/skills/feature-loop/SKILL.md](../.claude/skills/feature-loop/SKILL.md),
-[CLAUDE.md](../CLAUDE.md#module-subagents) and
-[decision 0012](decisions/0012-feature-loop-and-merging.md).
+[.claude/skills/feature-loop/SKILL.md](../../.claude/skills/feature-loop/SKILL.md),
+[CLAUDE.md](../../CLAUDE.md#module-subagents) and
+[decision 0012](../decisions/0012-feature-loop-and-merging.md).
 
 | Harness piece | What it does |
 | --- | --- |
@@ -950,7 +950,7 @@ The loop each agent runs, the agents and who reviews what:
 | `scripts/agents/loop.sh` | verify, then Claude Code fixes what failed, repeated (5 rounds at most) |
 | `scripts/agents/ship.sh` | merges a pull request only when the verify stamp matches its code, CI is green, and a change to the screen has screenshots attached in its description |
 
-Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
+Details and branch names: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## 9. Code map
 

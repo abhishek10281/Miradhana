@@ -35,7 +35,7 @@ request that changes a feature.
 
 | Feature | What it does | Pull request | Left to do |
 | --- | --- | --- | --- |
-| Google sign-in on the live site 🔑 | Sign-in and the demo at `/demo` are done; the live site still runs without them. | [#24](https://github.com/abhishek10281/Miradhana/pull/24), merged | The owner sets up the database and fills in the keys ([steps](self-hosting.md#3-hosted-for-several-people)) |
+| Google sign-in on the live site 🔑 | Sign-in and the demo at `/demo` are done; the live site still runs without them. | [#24](https://github.com/abhishek10281/Miradhana/pull/24), merged | The owner sets up the database and fills in the keys ([steps](../self-hosting.md#3-hosted-for-several-people)) |
 | Landing page | A public first page that says what Miradhana is: a planner, not SEBI-registered advice. | None yet | Build |
 | Settings → Database clean-up | A clearer form, from a design review. | None yet | Build |
 
@@ -79,7 +79,7 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 
 | Feature | What it would do | Waits on |
 | --- | --- | --- |
-| One MCP server for your brokers | Ask about every connected broker, file and saved holding from Miradhana's own screen or from Claude, through the same read-only tools. Feature list and slices: [specs/broker-mcp-router.md](specs/broker-mcp-router.md). | The owner's go-ahead |
+| One MCP server for your brokers | Ask about every connected broker, file and saved holding from Miradhana's own screen or from Claude, through the same read-only tools. Feature list and slices: [specs/broker-mcp-router.md](../specs/broker-mcp-router.md). | The owner's go-ahead |
 | Angel One live | Connect through SmartAPI instead of uploading the holdings file. | An API key 🔑 |
 | Groww mutual funds | Funds beside the stocks already read. | Groww adding them to its MCP server |
 | Summary and demat CAS | Read the other two kinds of CAS statement. | Nothing |
@@ -88,7 +88,7 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 
 | Feature | What it would do | Waits on |
 | --- | --- | --- |
-| Ask, next steps | Goal questions ("what SIP gets me to ₹1 Cr by 2035?"), tax, rebalancing, speaking a question, and typing one from the ask box on any page. Design: [specs/ask-miradhana.md](specs/ask-miradhana.md). | Nothing; a hosted model waits for the owner |
+| Ask, next steps | Goal questions ("what SIP gets me to ₹1 Cr by 2035?"), tax, rebalancing, speaking a question, and typing one from the ask box on any page. Design: [specs/ask-miradhana.md](../specs/ask-miradhana.md). | Nothing; a hosted model waits for the owner |
 | Alerts on the phone (web push) | The same alerts as a phone notification once a day. Steps: [Phone notifications](#phone-notifications-planned). | VAPID keys 🔑 |
 | Daily Kite reminder | Phone notification after 6 AM to log in to Kite. | Alerts on the phone |
 | Works offline | The home-screen app opens with the last snapshot when offline; app badge when Kite needs a login. | Nothing |
@@ -97,8 +97,8 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 
 | Feature | What it would do | Waits on |
 | --- | --- | --- |
-| Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026. Design notes: [specs/sign-in.md](specs/sign-in.md#open-questions). | Google sign-in on the live site |
-| Copy data between databases | Move what you have into a newly connected database. Design notes: [specs/any-sql-database.md](specs/any-sql-database.md#open-questions). | Nothing |
+| Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026. Design notes: [specs/sign-in.md](../specs/sign-in.md#open-questions). | Google sign-in on the live site |
+| Copy data between databases | Move what you have into a newly connected database. Design notes: [specs/any-sql-database.md](../specs/any-sql-database.md#open-questions). | Nothing |
 | Deploy button | One-click Vercel deploy that asks for each variable. | Nothing |
 | Docker image for the app | Run Miradhana with a data volume with one `docker run`. | Nothing |
 | Branch protection | GitHub itself refuses direct pushes to `main`. Free now that the repository is public. | The owner switching it on 🔑 |
@@ -106,7 +106,7 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 ### Planned: fund data, optimizer and Kite Order Assistant
 
 Planned in detail in [roadmap.md](roadmap.md). Decisions
-[0008](decisions/0008-python-optimizer-service.md) and [0009](decisions/0009-fund-data-database.md)
+[0008](../decisions/0008-python-optimizer-service.md) and [0009](../decisions/0009-fund-data-database.md)
 are proposed and wait for the owner.
 
 | Feature | What it would do | Waits on |
@@ -130,9 +130,9 @@ are proposed and wait for the owner.
    | Feature name | What a person could do with it, in a sentence or two. | Nothing, or what has to happen first |
    ```
 
-3. **Before building:** copy [specs/TEMPLATE.md](specs/TEMPLATE.md) to `docs/specs/<feature>.md`, list it in
-   [README.md](README.md#feature-design-records), and link it from the row. Several phases? Put them in [roadmap.md](roadmap.md).
-   A choice between real alternatives gets a record in [decisions/](decisions/README.md).
+3. **Before building:** copy [specs/TEMPLATE.md](../specs/TEMPLATE.md) to `docs/specs/<feature>.md`, list it in
+   [README.md](../README.md#feature-design-records), and link it from the row. Several phases? Put them in [roadmap.md](roadmap.md).
+   A choice between real alternatives gets a record in [decisions/](../decisions/README.md).
 4. **Building:** move the row to [In progress](#in-progress) with its pull request and what is left.
 5. **In the pull request that finishes it:** delete the row, describe the feature under its area below with a ✅ heading, add it to
    [At a glance](#at-a-glance), and set its design record to "Shipped (PR #…)". If part of it is left, that part stays a planned row.
@@ -147,7 +147,7 @@ One heading per finished feature, then how it works.
 
 APIs (read from the database, signed-in user only): `GET /api/finance/insights`,
 `/networth`, `/spending`, `/scenarios`, `/returns`, `/history`, `/sip-history`, and `/api/budget/*`.
-See [api.md](api.md).
+See [api.md](../reference/api.md).
 
 ### ✅ Finance as separate modules: Overview, Plan, Insights, Budget, Tax, History
 
@@ -163,7 +163,7 @@ See [api.md](api.md).
 
 ### ✅ Plan: snapshot, SIP simulator, road ahead, saved plans
 
-How every number is worked out: [projections.md](projections.md).
+How every number is worked out: [projections.md](../reference/projections.md).
 
 - **Portfolio snapshot** (actual): money put in, market value, unrealised gain and today's monthly SIP, with where
   each SIP comes from (Kite SIPs or typed in by you; never guessed from holdings).
@@ -287,7 +287,7 @@ How every number is worked out: [projections.md](projections.md).
   after what's left of the ₹1.25 L long-term exemption (12.5% long-term, 20% short-term).
 - Recording: redemptions and switches from Zerodha Coin's order history, read in the browser by a Claude
   session and sent to `POST /api/finance/coin-ingest` with the Kite sync token (steps in
-  [api.md](api.md) and `.claude/agents/finance-kite-sync.md`), or typed in, or pasted as a table. Each
+  [api.md](../reference/api.md) and `.claude/agents/finance-kite-sync.md`), or typed in, or pasted as a table. Each
   order is saved once; recording again adds nothing. They're tied to their plan and also listed in History.
 - Needs migration `0009_mf_swp_stp.sql`; until then the section says so and the rest of the page works.
 
@@ -483,23 +483,23 @@ The shared tax view (funds and stocks against one ₹1.25 L allowance) is owned 
 On top of every page (Ctrl or ⌘ K), with common questions as chips on
 Overview. It jumps to what Miradhana already shows; free-form questions go
 to [Ask](#-ask-questions-about-your-own-money-answered-from-your-own-data). What you type stays in the browser. Design record:
-[specs/redesign.md](specs/redesign.md).
+[specs/redesign.md](../specs/redesign.md).
 
 ### ✅ Two themes: white by day, pitch black by night
 
 Gold and blue accents, rounded cards, and small trend lines of worth and
 gain on Overview and Stocks. Green and red are used for profit and loss alone,
-and a test keeps it that way. See [DESIGN.md](../DESIGN.md).
+and a test keeps it that way. See [DESIGN.md](../../DESIGN.md).
 
 ### ✅ Simpler screens: money first, long pages split into tabs
 
 Overview opens with the money put in; warnings are one plain list; Overview, Stocks, Budget, Insights, History and Tax are
-split into tabs kept in the address. Design record: [specs/simpler-screens.md](specs/simpler-screens.md).
+split into tabs kept in the address. Design record: [specs/simpler-screens.md](../specs/simpler-screens.md).
 
 ### ✅ Logo: sun, star and horizon, "The future over the ground"
 
 The owner's logo in the side menu, on the sign-in page, and as the browser-tab and home-screen icon.
-Shapes and colours: [DESIGN.md](../DESIGN.md#logo).
+Shapes and colours: [DESIGN.md](../../DESIGN.md#logo).
 
 ### ✅ Morning card: today's numbers and one thing to do
 
@@ -548,7 +548,7 @@ from Insights, over 20 years.
   leaves out any sentence with a number that isn't one of them.
 - **Figures used** fold out under each answer with their date and page. Chats aren't
   saved. It never recommends buying or selling.
-- Design: [specs/ask-miradhana.md](specs/ask-miradhana.md).
+- Design: [specs/ask-miradhana.md](../specs/ask-miradhana.md).
 
 ### ✅ Account menu: name, settings, theme and sign-out in one flyout
 
@@ -569,10 +569,10 @@ from Insights, over 20 years.
 ### ✅ Google sign-in with invites: only people you invite get in
 
 - One click on Google's own page (single sign-on); Miradhana holds no passwords. Owners invite by email; everyone else
-  is turned away. Off until its four settings are filled in ([self-hosting.md](self-hosting.md#set-up-google-sign-in)).
+  is turned away. Off until its four settings are filled in ([self-hosting.md](../self-hosting.md#set-up-google-sign-in)).
 - A signed-in person starts with their own empty portfolio, never the demo's made-up one.
 - Half set up, the app serves nothing and names the settings it still needs (since 23 Dec 2026).
-  Design: [specs/sign-in.md](specs/sign-in.md).
+  Design: [specs/sign-in.md](../specs/sign-in.md).
 
 ### ✅ Demo at `/demo`: made-up numbers on the same address as your own
 
@@ -590,18 +590,18 @@ from Insights, over 20 years.
 - Accounts linked inside INDmoney are counted once: a broker you connect directly wins.
 - Read-only. Every tool call is checked against a list of read tools, so Miradhana can never place an order.
 - Groww, INDmoney and Zerodha haven't been tried with real accounts yet.
-- Design record: [specs/brokers.md](specs/brokers.md).
+- Design record: [specs/brokers.md](../specs/brokers.md).
 
 ### ✅ Settings → Brokers: one list, a Connect for every broker
 
 - One row per broker. Connect signs you in, opens the upload, or says what the install is missing.
-- Design record: [specs/brokers-settings.md](specs/brokers-settings.md).
+- Design record: [specs/brokers-settings.md](../specs/brokers-settings.md).
 
 ### ✅ CAS statement import: funds bought anywhere else
 
 - A detailed CAMS or KFintech statement is read in the browser. Only fund rows leave the device, never the PAN.
 - Funds a connected broker already holds are left out; the rest are added under a CAS pill.
-- Design record: [specs/cas-import.md](specs/cas-import.md).
+- Design record: [specs/cas-import.md](../specs/cas-import.md).
 
 ### ✅ Kite quick connect: link Zerodha without API keys
 
@@ -647,7 +647,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - With no environment variables: a built-in Postgres (PGlite) in the server process with every migration applied,
   demo data loaded, and one local user with no sign-in. `MIRADHANA_DATA_DIR` keeps it on disk. The first real
   save (a broker, an upload or an import) clears the demo's stocks and funds, and so does switching `demo` off
-  (since 23 Dec 2026, [specs/demo-makes-way.md](specs/demo-makes-way.md)).
+  (since 23 Dec 2026, [specs/demo-makes-way.md](../specs/demo-makes-way.md)).
 - Supabase and Google sign-in switch on with their variables; Supabase without sign-in, or a half set up sign-in, answers 503 unless
   `MIRADHANA_ALLOW_OPEN=true`.
 
@@ -659,7 +659,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 - Pages and APIs are one Next.js app on Vercel; no separate backend to host.
 - The FastAPI version of three finance APIs (with Swagger docs) is kept on the `backup/python-backend`
-  branch; see [decision 0007](decisions/0007-next-js-only.md).
+  branch; see [decision 0007](../decisions/0007-next-js-only.md).
 
 ### ✅ Supabase stand-in: `npm run db:fake`
 
@@ -679,8 +679,8 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - Owners paste a connection string; Miradhana tests it, asks before creating its tables, and switches without a restart.
 - The string is encrypted before it's saved and never shown again. Only an install with sign-in, or one marked private, can change it.
 - Broker keys and tokens use the same encryption: a key of its own for each secret, sealed by the server's master key. **Encrypt again** finishes a key change.
-- MySQL 8 and MariaDB 10.6 or newer give the same figures as Postgres, and so does a SQLite file on the server (`sqlite:miradhana.db`). SQL Server was skipped: [specs/any-sql-database.md](specs/any-sql-database.md).
-- Hosts without a disk (Vercel) use `MIRADHANA_DATABASE_URL`. Design record: [specs/secure-settings.md](specs/secure-settings.md).
+- MySQL 8 and MariaDB 10.6 or newer give the same figures as Postgres, and so does a SQLite file on the server (`sqlite:miradhana.db`). SQL Server was skipped: [specs/any-sql-database.md](../specs/any-sql-database.md).
+- Hosts without a disk (Vercel) use `MIRADHANA_DATABASE_URL`. Design record: [specs/secure-settings.md](../specs/secure-settings.md).
 
 ### ✅ Setup check: `/setup` shows what's missing and how to fix it
 
@@ -692,7 +692,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 ### ✅ Self-host guide: fork to first owner in one page
 
-- [self-hosting.md](self-hosting.md): your own machine with the built-in database, or Vercel with Supabase and Google
+- [self-hosting.md](../self-hosting.md): your own machine with the built-in database, or Vercel with Supabase and Google
   sign-in, with every environment variable explained.
 
 ### ✅ Nothing personal in the code
