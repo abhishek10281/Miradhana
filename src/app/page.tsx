@@ -6,7 +6,7 @@ import { usePortfolio } from "@/lib/portfolio";
 import { firstName, useMe } from "@/lib/me";
 import { parseISO, todayISO } from "@/lib/format";
 import { useModuleHref, useModuleOn } from "@/lib/useModules";
-import { DataStatus, EmptyPortfolio } from "@/components/DataStatus";
+import { DataStatus, EmptyPortfolio, PortfolioFailed } from "@/components/DataStatus";
 import { AlertsCard } from "@/components/alerts/AlertsCard";
 import { MorningCard } from "@/components/overview/MorningCard";
 import { WeeklyReview } from "@/components/overview/WeeklyReview";
@@ -55,7 +55,9 @@ export default function Overview() {
         </div>
       </header>
 
-      {portfolio.empty ? (
+      {portfolio.failed ? (
+        <PortfolioFailed />
+      ) : portfolio.empty ? (
         <>
           <EmptyPortfolio />
           {today}

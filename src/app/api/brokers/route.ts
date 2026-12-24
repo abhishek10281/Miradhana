@@ -8,6 +8,7 @@ import { connectionViews, saveConsolidated } from "@/lib/brokerSync";
 import { deleteSession } from "@/lib/kite";
 import { getKite, removeKite } from "@/lib/kiteStore";
 import { removeMcp } from "@/lib/kiteMcpStore";
+import { orUnreadable } from "@/lib/unreadablePortfolio";
 import { recordAudit } from "@/lib/auditDb";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +32,13 @@ async function brokersAnswer({ email, demo }: { email: string; demo?: boolean })
  * manual entry), each with its status, account, last sync and holdings in the
  * current portfolio; every connector (`connectors`) with whether this install
  * switches it on and whether it's connected; `demo` on a demo-only install,
- * where made-up connections are listed instead.
+ * where made-up connections are listed instead. 503 when the saved portfolio
+ * can't be read.
  */
 export async function GET() {
   const user = await requireUser();
   if (user.error) return user.error;
-  return NextResponse.json(await brokersAnswer(user));
+  return orUnreadable(async () => NextResponse.json(await brokersAnswer(user)));
 }
 
 /**

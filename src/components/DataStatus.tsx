@@ -25,6 +25,17 @@ export function DataStatus() {
     const data = portfolioState.data;
     toast({ message: data?.source === "live" ? `Updated from ${brokerNames(data.liveBrokers ?? []) || "your brokers"} at ${time(data.asOf!)}` : data?.kite === "expired" ? "Kite session ended. Log in with Kite for fresh numbers." : data?.kite === "unavailable" ? "Refreshed from your saved data." : "Refreshed. Connect Kite for live numbers." });
   };
+  if (portfolio.failed) {
+    return (
+      <p className="data-status small warn" role="status">
+        <i aria-hidden />
+        <span>Your portfolio isn&apos;t loaded.</span>
+        <button type="button" className="btn refetch" onClick={() => load()} disabled={refreshing}>
+          {refreshing ? "Trying…" : "Try again"}
+        </button>
+      </p>
+    );
+  }
   if (!portfolio.ready) return <p className="data-status mute small">Loading your portfolio…</p>;
 
   const canSignIn = Boolean(me?.setup.database && me.setup.encryption);
@@ -79,10 +90,22 @@ export function DataStatus() {
   );
 }
 
+/** Shown in place of money panels when the portfolio couldn't be loaded, so nobody takes a failure for having no money. Try again is in the status line above. */
+export function PortfolioFailed() {
+  const error = usePortfolioStore((state) => state.error);
+  return (
+    <section className="panel empty-portfolio" aria-labelledby="failed-pf-h">
+      <h2 id="failed-pf-h">Your portfolio couldn&apos;t be loaded</h2>
+      <p className="mute">{error ?? "Miradhana couldn't be reached. Try again in a moment."}</p>
+    </section>
+  );
+}
+
 /** Shown in place of money panels until the person has any holdings: where holdings can come from on this install. */
 export function EmptyPortfolio() {
   const portfolio = usePortfolio();
   const me = useMe((state) => state.me);
+  if (portfolio.failed) return <PortfolioFailed />;
   if (!portfolio.ready) return <div className="panel"><p className="mute">Loading your portfolio…</p></div>;
   const sources = me?.dataSources ?? [];
   const kite = sources.includes("kite") || sources.includes("kite-mcp");

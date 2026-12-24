@@ -163,9 +163,11 @@ export function TaxYear() {
           <h2 id="unrealised-h">Unrealised gains</h2>
           <span className="small mute">not sold yet</span>
         </div>
-        <p className="small">
-          Unrealised equity gains: <b className={unrealisedEquity >= 0 ? "gain" : "loss"}>{signedInr(unrealisedEquity)}</b> across equity funds and stocks. Selling units held over 12 months uses the tax-free long-term room first; the lots behind each stock are on Stocks, and each fund&apos;s lots in Insights → Before you sell.
-        </p>
+        {!portfolio.failed && (
+          <p className="small">
+            Unrealised equity gains: <b className={unrealisedEquity >= 0 ? "gain" : "loss"}>{signedInr(unrealisedEquity)}</b> across equity funds and stocks. Selling units held over 12 months uses the tax-free long-term room first; the lots behind each stock are on Stocks, and each fund&apos;s lots in Insights → Before you sell.
+          </p>
+        )}
         {elssFunds.length > 0 && (
           <p className="small mute" style={{ marginBottom: 0 }}>
             ELSS funds ({elssFunds.map((fund) => fund.name).join(", ")}): each instalment is locked for 3 years from its purchase date.
