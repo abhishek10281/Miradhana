@@ -154,7 +154,17 @@ the server's certificate checked, so connect by the host name on the certificate
 not an IP address, and paste the CA certificate if it isn't a public one.
 `?ssl-mode=DISABLED` works only for a server on your own private network.
 
-Use the user that owns the tables. A server on a private network can be saved in
+**A SQLite file**
+
+`sqlite:miradhana.db`, in Settings or `MIRADHANA_DATABASE_URL`, keeps everything in
+one file in `MIRADHANA_SQLITE_DIR` (default `.miradhana-sqlite` in the app's
+folder). It needs Node.js 22.13 or newer and a server that keeps files, so not
+Vercel; in Docker, mount a volume there. Only a file name is accepted, never a
+path. The file isn't encrypted apart from the broker secrets in it, so protect
+the disk. To back it up, copy it while Miradhana is stopped. Run one copy of
+Miradhana per file.
+
+For any server: use the user that owns the tables. A server on a private network can be saved in
 Settings only with `MIRADHANA_ALLOW_OPEN=true`; otherwise name it in
 `MIRADHANA_DATABASE_URL`. Existing data isn't copied between databases.
 
@@ -174,6 +184,7 @@ DATABASE_URL='postgresql://postgres:<password>@<host>:5432/postgres' npm run db:
 - Applies every file in `supabase/migrations/` in order, each in its own
   transaction, and records it in `schema_migrations`. Run it again after
   every update: files already applied are skipped.
+- SQLite: `DATABASE_URL=sqlite:miradhana.db` applies `database/sqlite/` the same way.
 - MySQL and MariaDB: the same command with a `mysql://` or `mariadb://` address
   applies `database/mysql/` instead (CA certificate in `MIRADHANA_DATABASE_CA`).
   A file that fails there can be half applied; fix the cause and run it again.
@@ -261,7 +272,8 @@ All optional. Sign-in needs its four together.
 | `MIRADHANA_DATA_DIR` | Folder for the built-in database. Unset: in memory. Ignored with Supabase. |
 | `SUPABASE_URL` | Supabase project URL. `NEXT_PUBLIC_SUPABASE_URL` (set by Vercel's Supabase integration) also works. Replaces the built-in database. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key. Server only. |
-| `MIRADHANA_DATABASE_URL` | your own Postgres, MySQL or MariaDB by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
+| `MIRADHANA_DATABASE_URL` | your own Postgres, MySQL, MariaDB or SQLite file by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
+| `MIRADHANA_SQLITE_DIR` | the folder SQLite files are kept in. Default `.miradhana-sqlite` in the app's folder |
 | `MIRADHANA_DATABASE_CA` | the CA certificate (PEM) for that server, when it doesn't use a public one (Supabase) |
 | `MIRADHANA_SECRETS_DIR` | folder for the encrypted connection saved in Settings. Default: `.miradhana-secrets` |
 | `MIRADHANA_ENCRYPTION_KEY_PREVIOUS` | earlier encryption keys, comma-separated, while you change the key |
@@ -276,7 +288,7 @@ All optional. Sign-in needs its four together.
 | `MIRADHANA_ASK_ENGINE` | `local` lets people type their own questions in Ask, answered by a model in Ollama. Default: `builtin`, suggested questions only |
 | `MIRADHANA_ASK_MODEL` | the Ollama model, e.g. `qwen3:14b`. Default: `qwen3:8b` |
 | `MIRADHANA_OLLAMA_URL` | where Ollama listens: this machine or a private network only. Default: `http://127.0.0.1:11434` |
-| `DATABASE_URL` | Postgres, MySQL or MariaDB connection string, used only by `npm run db:migrate`. The app doesn't read it. |
+| `DATABASE_URL` | Postgres, MySQL, MariaDB or SQLite connection string, used only by `npm run db:migrate`. The app doesn't read it. |
 
 `/setup` checks each of these (present or missing, never the value) and says
 how to fix what's wrong.

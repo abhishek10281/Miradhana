@@ -65,7 +65,7 @@ Every pull request fills in the template's three records:
   answering for that user only; documented in `docs/api.md`.
 - Database: a new numbered file in `supabase/migrations/` (re-runnable,
   `if not exists`, RLS on with no policies). Must also run on plain Postgres. A change to
-  tables also needs a file with the same number in `database/mysql/` (decision 0019; `npm test -- mysql-tables` compares them).
+  tables also needs a file with the same number in `database/mysql/` and `database/sqlite/` (decision 0019; `npm test -- database-tables` compares them).
   Then `npm run docs:schema` to regenerate `docs/database.md`.
 - Settings that sync across devices: the zustand store plus `SYNC_KEYS`.
 - A new module or data source: `src/lib/modules.ts` / `src/lib/dataSources.ts`

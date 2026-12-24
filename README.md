@@ -63,7 +63,7 @@ Miradhana only reads from brokers; it never places orders. Groww's and Kite's MC
 | --- | --- | --- |
 | Keep data on disk | `MIRADHANA_DATA_DIR=.miradhana-data` | Built-in database in memory, reset on restart |
 | Hosted Postgres (Supabase) | `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) + `SUPABASE_SERVICE_ROLE_KEY`, then `DATABASE_URL=... npm run db:migrate` | Built-in database |
-| Postgres, MySQL 8 or MariaDB 10.6+ | Settings → Database (owners), or `MIRADHANA_DATABASE_URL` on hosts that keep no files | Built-in database |
+| Postgres, MySQL 8, MariaDB 10.6+ or a SQLite file | Settings → Database (owners), or `MIRADHANA_DATABASE_URL` on hosts that keep no files | Built-in database |
 | Google sign-in and invites | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `MIRADHANA_OWNER_EMAILS` (all four) | One local user, no sign-in |
 | Typed questions in Ask | [Ollama](https://ollama.com), `ollama pull qwen3:8b`, `MIRADHANA_ASK_ENGINE=local` | Suggested questions only |
 | Encryption key for broker secrets | `MIRADHANA_ENCRYPTION_KEY` (`openssl rand -base64 32`) | Derived from `AUTH_SECRET`; with neither, no broker can be connected |
@@ -78,7 +78,8 @@ Safety rule: with Supabase or your own database and no Google sign-in, or with o
 | `MIRADHANA_DATA_SOURCES` | comma-separated source keys (`demo`, `manual`, `kite`, `kite-mcp`, `groww-mcp`, `indmoney-mcp`), `all` or `none`. Default: `demo,manual,kite-mcp,groww-mcp,indmoney-mcp` |
 | `MIRADHANA_DATA_DIR` | folder for the built-in database. Default: in memory |
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | use Supabase Postgres instead of the built-in database. Server-only |
-| `MIRADHANA_DATABASE_URL` | your own Postgres, MySQL or MariaDB by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
+| `MIRADHANA_DATABASE_URL` | your own Postgres, MySQL, MariaDB or SQLite file by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
+| `MIRADHANA_SQLITE_DIR` | the folder SQLite files are kept in, for `sqlite:miradhana.db`. Default `.miradhana-sqlite` in the app's folder; needs Node.js 22.13+ |
 | `MIRADHANA_DATABASE_CA` | the CA certificate (PEM) for that server, when it doesn't use a public one (Supabase) |
 | `MIRADHANA_SECRETS_DIR` | folder for the encrypted connection saved in Settings. Default: `.miradhana-secrets` |
 | `MIRADHANA_ENCRYPTION_KEY_PREVIOUS` | earlier encryption keys, comma-separated, while you change the key |

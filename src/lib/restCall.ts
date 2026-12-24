@@ -2,7 +2,7 @@
  * The small part of the PostgREST API that supabase-js uses in Miradhana, taken
  * apart into one plain call, and the answers it expects. How a call becomes SQL
  * depends on the database: src/lib/postgrest.ts (Postgres) and
- * src/lib/mysqlRest.ts (MySQL and MariaDB). Not a general PostgREST.
+ * src/lib/tableRest.ts (MySQL, MariaDB and SQLite). Not a general PostgREST.
  */
 
 type RowValues = Record<string, unknown>;
