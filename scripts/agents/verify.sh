@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The one gate every agent loops on until it passes (see CLAUDE.md "Harness and loop").
-# Runs the same checks as CI (lint, unused code and styles, unit tests, docs, build), then in demo mode (no sign-in,
+# Runs the same checks as CI (lint, unused code and styles, unit tests, docs, `npm run dev`, build), then in demo mode (no sign-in,
 # the built-in database with demo data) a browser smoke test of every page and the feature checks
 # (scripts/agents/features/: each feature used the way a person uses it, finance numbers checked against the API).
 # Prints a short summary of what failed. When everything passes it leaves a stamp named after the git tree
@@ -29,8 +29,8 @@ step knip npm run knip
 step unused-css npm run unused:css
 step unit-tests npm test
 if git rev-parse --verify --quiet origin/main > /dev/null; then step docs npm run docs:check -- --changed origin/main; else step docs npm run docs:check; fi
+step dev-server scripts/agents/dev-server-check.sh "$((app_port + 2))"
 step build npm run build
-
 
 if [ ${#failures[@]} -eq 0 ]; then
   # Demo mode: no environment at all, like a fresh clone.
