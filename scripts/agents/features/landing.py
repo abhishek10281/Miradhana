@@ -34,7 +34,7 @@ async def check(run: FeatureRun) -> None:
     async def expect_mood(rate: int, wanted: str) -> None:
         await page.get_by_role("button", name=f"{rate}%", exact=True).click()
         await page.wait_for_timeout(900)
-        mood = await page.locator(".land-sun").get_attribute("data-mood")
+        mood = await page.locator(".land-panel .land-sun").get_attribute("data-mood")
         if mood != wanted:
             run.problem(f"at {rate}% the sun is {mood}, not {wanted}")
         await run.shot(f"sun-{wanted}")
