@@ -350,7 +350,7 @@ supabase-js a custom `fetch` that never leaves the process: `src/lib/postgrest.t
 answers the PostgREST subset the app uses (select with filters, order, limit,
 insert, upsert, update, delete, rpc) by turning it into SQL on PGlite
 (`src/lib/embeddedDb.ts`, a server-only singleton). On first use it applies
-every migration (they are re-runnable) and, when the `demo` source is on and
+the migrations it has no record of and, when the `demo` source is on and
 the local user has no snapshots, loads `demoSeedSql()` from `src/lib/demoSeed.ts`
 (dates relative to today). With the `demo` source off it runs
 `dropDemoHoldings()` instead, so a database kept on disk loses the demo's
@@ -382,6 +382,26 @@ flowchart LR
   test --> seal["encrypt with a new data key"]
   master["master key<br/>(environment)"] --> seal
   seal --> file["database.sealed<br/>(MIRADHANA_SECRETS_DIR)"]
+```
+
+**Each invited person's own database** ([decision 0020](../decisions/0020-personal-databases.md)).
+In `google` mode invited people connect their own Postgres, MySQL or MariaDB; owners use the install's.
+The middleware sets `x-miradhana-person` from the session and strips it from
+whatever a browser sends. `db()` sends queries for the service's own tables
+(`src/lib/personTables.ts`) to the install's database and everything else to the
+person's (`src/lib/personDatabase.ts`), or refuses. Work without a session, such as a sync
+token, names its person with `asPerson` (`src/lib/requestPerson.ts`).
+`MIRADHANA_SHARED_DATABASE=true` turns this off.
+
+```mermaid
+flowchart LR
+  request["signed-in request"] --> mark["middleware.ts<br/>email from the session"]
+  mark --> choose{"db(): whose table?"}
+  choose -- "invites, connections,<br/>activity, errors" --> install[("install's database")]
+  choose -- "an owner's data" --> install
+  choose -- "an invited person's data" --> lookup["their connection string,<br/>decrypted"]
+  lookup --> theirs[("their own database")]
+  lookup -- "none, or no answer" --> refused["refused, with the reason"]
 ```
 
 **Manual import.** `POST /api/portfolio/import` takes a holdings CSV
@@ -829,6 +849,7 @@ the browser beyond the current session; they always come from `/api/portfolio`.
 ```mermaid
 erDiagram
   members { text email PK  text invited_by  timestamptz invited_at }
+  person_databases { text user_id PK  text connection_enc  timestamptz connected_at }
   kite_connections { text user_id PK  text api_key  text api_secret_enc  text access_token_enc  timestamptz token_expires_at  text kite_user_id }
   kite_mcp_clients { text redirect_uri PK  text client_id }
   kite_mcp_connections { text user_id PK  text access_token_enc  timestamptz token_expires_at  text kite_user_id }
@@ -941,7 +962,7 @@ CI jobs (`.github/workflows/ci.yml`), on every pull request:
 
 | Job | Runs |
 | --- | --- |
-| Type-check and build | `npm run lint`, `npm run knip`, `npm run unused:css`, `npm test`, `npm run docs:schema -- --check`, `npm run docs:check`, `npm run build` |
+| Type-check and build | `npm run lint`, `npm run knip`, `npm run unused:css`, `npm test`, `npm run docs:schema -- --check`, `npm run docs:check`, `npm run build`, `npm run traces:check` (server functions carry only what they need) |
 | Database migrations | `npm run db:migrate` twice against a fresh Postgres 16 (second run must apply nothing) |
 | Demo-mode smoke test | build, start with no environment, then `scripts/agents/smoke.py` (Python Playwright) opens every page and `scripts/agents/feature_checks.py` runs every feature check, at desktop and phone width; `scripts/agents/sign_in_check.py` then runs the build with Google sign-in on; screenshots are uploaded |
 | Commit messages | Conventional Commits, no AI co-author lines, this document kept current, and feature docs kept current (`docs-check.ts --changed`) |
@@ -976,6 +997,7 @@ Details and branch names: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 | `src/lib/db.ts` | server-only database client: Supabase (10 s timeout) or the built-in database |
 | `src/lib/crypto.ts`, `src/lib/sealedSecrets.ts`, `src/lib/secretColumns.ts`, `src/lib/secretsStore.ts` | envelope encryption, the keys from the environment, every encrypted column, encrypting again after a key change |
 | `src/lib/ownDatabase.ts`, `src/lib/postgresDb.ts`, `src/lib/mysqlDb.ts`, `src/lib/restCall.ts`, `src/lib/postgrest.ts`, `src/lib/sqliteDb.ts`, `src/lib/tableRest.ts`, `src/lib/tableMigrations.ts`, `src/lib/snapshotWrites.ts`, `src/lib/databaseUrl.ts`, `src/lib/databaseFile.ts`, `src/lib/databaseSettings.ts`, `src/lib/settingsRequest.ts`, `src/lib/migrationRunner.ts` | your own database: the engine for each kind and its pool, reading a database call and turning it into SQL, saving a snapshot without a database function, connection strings and address checks, the encrypted file, what Settings → Database does, its request guards, applying migrations |
+| `src/lib/personDatabase.ts`, `src/lib/personTables.ts`, `src/lib/requestPerson.ts`, `src/lib/personPages.ts`, `src/lib/invitation.ts`, `src/app/api/me/database/` | invited people's own databases: the connection for each person, which tables stay with the install, who a request is for, the pages that open without one, the ready-written invitation |
 | `src/lib/kite.ts`, `src/lib/kiteStore.ts` | Kite Connect client, mappers, stored app credentials |
 | `src/lib/kiteMcp.ts`, `src/lib/kiteMcpStore.ts` | Kite MCP OAuth + MCP client, stored quick-connect tokens |
 | `src/app/api/portfolio` | live fetch, snapshots, fallback to saved data |

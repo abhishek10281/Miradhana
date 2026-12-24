@@ -31,6 +31,7 @@ and every query is filtered to the signed-in person (`requireUser()`). See `docs
 - [`mf_orders`](#mf_orders)
 - [`mf_plan_transactions`](#mf_plan_transactions)
 - [`mf_plans`](#mf_plans)
+- [`person_databases`](#person_databases)
 - [`schema_migrations`](#schema_migrations)
 - [`sip_events`](#sip_events)
 - [`sips`](#sips)
@@ -442,6 +443,16 @@ Created in `0009_mf_swp_stp.sql`.
 
 Constraints: `primary key (user_id, id)`.
 
+### person_databases
+
+Created in `0012_person_databases.sql`.
+
+| Column | Type | Details | Note | Added in |
+| --- | --- | --- | --- | --- |
+| `user_id` | text | primary key |  | 0012_person_databases |
+| `connection_enc` | text | not null |  | 0012_person_databases |
+| `connected_at` | timestamptz | not null default now() |  | 0012_person_databases |
+
 ### schema_migrations
 
 Created in `0005_platform.sql`.
@@ -645,3 +656,9 @@ Brokers: one consolidated portfolio from several brokers (Zerodha, Groww, Angel 
 Settings: the audit log also records changes to where data is kept and how it is encrypted. Never holds the connection itself, only the host's name.
 
 - No new tables, columns or indexes (data, policies or settings only)
+
+### 0012_person_databases.sql
+
+Each invited person's own database: where it is, for installs where people bring their own (Google sign-in, unless MIRADHANA_SHARED_DATABASE=true).
+
+- New table `person_databases` (3 columns)

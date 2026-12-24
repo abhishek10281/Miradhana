@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { KiteSignInResult } from "@/components/KiteConnect";
 import { kiteLoginHref, useMe } from "@/lib/me";
 import { brokerNames } from "@/lib/brokers";
+import { PERSON_DATABASE_PATH } from "@/lib/personPages";
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
@@ -90,13 +91,19 @@ export function DataStatus() {
   );
 }
 
-/** Shown in place of money panels when the portfolio couldn't be loaded, so nobody takes a failure for having no money. Try again is in the status line above. */
+/** Shown in place of money panels when the portfolio couldn't be loaded, so nobody takes a failure for having no money. Try again is in the status line above; a person with their own database also gets a way to check it. */
 export function PortfolioFailed() {
   const error = usePortfolioStore((state) => state.error);
+  const ownDatabase = useMe((state) => state.me?.ownDatabase);
   return (
     <section className="panel empty-portfolio" aria-labelledby="failed-pf-h">
       <h2 id="failed-pf-h">Your portfolio couldn&apos;t be loaded</h2>
       <p className="mute">{error ?? "Miradhana couldn't be reached. Try again in a moment."}</p>
+      {ownDatabase && (
+        <Link href={PERSON_DATABASE_PATH} className="btn primary">
+          Check your database
+        </Link>
+      )}
     </section>
   );
 }

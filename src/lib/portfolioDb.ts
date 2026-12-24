@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { UNREACHABLE } from "@/lib/databaseUrl";
 import type { PortfolioPayload, SipInfo, StockHolding } from "@/lib/portfolioData";
 import type { Category, Holding } from "@/lib/types";
 import { asBrokerId, brokerForSource, brokerParts, demoOnly, mergeFunds, mergeStocks, snapshotRows, type BrokerId } from "@/lib/brokers";
@@ -9,14 +10,14 @@ import { comparableSips, snapshotChanges, type ComparableHolding, type SavedPort
 
 /** The database didn't give the saved portfolio. Never the same as having none: nothing may be shown or saved as if it were empty. */
 export class PortfolioUnreadable extends Error {
-  constructor(cause: string) {
-    super("Your saved portfolio couldn't be read, so nothing is shown. Try again in a moment.", { cause });
+  constructor(cause: string, reason = "Your saved portfolio couldn't be read, so nothing is shown. Try again in a moment.") {
+    super(reason, { cause });
   }
 }
 
-/** The data of a database answer. Throws {@link PortfolioUnreadable} when the read failed, because a failed read also comes back with no rows. */
-function readData<Data>(answer: { data: Data; error: { message: string } | null }): Data {
-  if (answer.error) throw new PortfolioUnreadable(answer.error.message);
+/** The data of a database answer. Throws {@link PortfolioUnreadable} when the read failed, because a failed read also comes back with no rows. A database that can't be reached comes with a sentence written for its owner, which is passed on. */
+function readData<Data>(answer: { data: Data; error: { message: string; code?: string } | null }): Data {
+  if (answer.error) throw new PortfolioUnreadable(answer.error.message, answer.error.code === UNREACHABLE ? answer.error.message : undefined);
   return answer.data;
 }
 

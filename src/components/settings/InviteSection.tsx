@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { invitationLinks } from "@/lib/invitation";
 import { useMe } from "@/lib/me";
 
 interface Member {
@@ -13,7 +14,8 @@ interface Member {
 /** Settings → Account → People: who may sign in, for owners of an install with Google sign-in. Renders nothing otherwise. */
 export function InviteSection() {
   const me = useMe((state) => state.me);
-  const [data, setData] = useState<{ configured: boolean; owners: string[]; members: Member[] } | null>(null);
+  const [data, setData] = useState<{ configured: boolean; owners: string[]; members: Member[]; ownDatabases?: boolean } | null>(null);
+  const [invited, setInvited] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,15 +37,21 @@ export function InviteSection() {
     const body = await response.json().catch(() => ({}));
     setBusy(false);
     if (!response.ok) return setErr(body.error ?? "Couldn't invite.");
+    setInvited(body.invited);
     setEmail("");
     refresh();
   };
   const remove = async (memberEmail: string) => {
     setBusy(true);
-    await fetch(`/api/members?email=${encodeURIComponent(memberEmail)}`, { method: "DELETE" });
+    setErr(null);
+    const response = await fetch(`/api/members?email=${encodeURIComponent(memberEmail)}`, { method: "DELETE" }).catch(() => null);
     setBusy(false);
+    if (!response?.ok) return setErr("Couldn't remove them. Try again.");
+    if (memberEmail === invited) setInvited(null);
     refresh();
   };
+
+  const linksFor = (memberEmail: string) => invitationLinks({ email: memberEmail, site: window.location.origin, ownDatabase: Boolean(data?.ownDatabases) });
 
   return (
     <section className="panel settings-block" aria-labelledby="inv-h">
@@ -66,8 +74,23 @@ export function InviteSection() {
           </form>
           {err && <p className="field-error">{err}</p>}
           <p className="small mute" style={{ margin: "4px 0 12px" }}>
-            Send them the link yourself. Each person sees only their own money, plans and budget, and plugs in their own data.
+            Each person sees only their own money, plans and budget{data?.ownDatabases ? ", kept in a database they connect themselves" : ""}.
           </p>
+          {invited && (
+            <div className="notice ok stack" role="status">
+              <span>
+                {invited} can sign in now. The invitation is written and ready for you to send.
+              </span>
+              <span className="row">
+                <a className="btn sm primary" href={linksFor(invited).gmail} target="_blank" rel="noreferrer">
+                  Open in Gmail
+                </a>
+                <a className="btn sm" href={linksFor(invited).mail}>
+                  Other mail app
+                </a>
+              </span>
+            </div>
+          )}
           <ul className="people">
             {(data?.owners ?? []).map((owner) => (
               <li key={owner}>
@@ -81,9 +104,14 @@ export function InviteSection() {
                   {member.email}
                   <span className="small mute"> · invited {new Date(member.invited_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
                 </span>
-                <button className="btn ghost" type="button" disabled={busy} onClick={() => remove(member.email)}>
-                  Remove
-                </button>
+                <span className="row">
+                  <a className="btn ghost" href={linksFor(member.email).gmail} target="_blank" rel="noreferrer" aria-label={`Email an invitation to ${member.email}`}>
+                    Email
+                  </a>
+                  <button className="btn ghost" type="button" disabled={busy} onClick={() => remove(member.email)}>
+                    Remove
+                  </button>
+                </span>
               </li>
             ))}
           </ul>

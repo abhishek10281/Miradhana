@@ -3,6 +3,7 @@ import { SYNC_TOKEN_TABLE, syncTokenUser } from "@/lib/kiteSyncAuth";
 import { saveTransactions } from "@/lib/mfPlansDb";
 import { MAX_TRANSACTION_BYTES, missingPlanTables, parseTransactions } from "@/lib/mfWithdrawals";
 import { markTokenUsed } from "@/lib/personalTokens";
+import { asPerson } from "@/lib/requestPerson";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,11 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest) {
   const access = await syncTokenUser(request);
   if (access.response) return access.response;
+  return asPerson(access.email, () => save(request, access.email));
+}
+
+/** Reads the body and saves it for the token's owner. */
+async function save(request: NextRequest, email: string) {
   const text = await request.text().catch(() => "");
   if (Buffer.byteLength(text) > MAX_TRANSACTION_BYTES) return NextResponse.json({ error: "Body too large." }, { status: 413 });
   let body: unknown = null;
@@ -30,8 +36,8 @@ export async function POST(request: NextRequest) {
   const parsed = parseTransactions(body, "coin");
   if (parsed.error !== undefined) return NextResponse.json({ error: parsed.error }, { status: 400 });
   try {
-    const result = await saveTransactions(access.email, parsed.transactions);
-    if (result.written) await markTokenUsed(SYNC_TOKEN_TABLE, access.email);
+    const result = await saveTransactions(email, parsed.transactions);
+    if (result.written) await markTokenUsed(SYNC_TOKEN_TABLE, email);
     return NextResponse.json({ ...result, skipped: parsed.skipped });
   } catch (error) {
     const message = error instanceof Error ? error.message : "failed";

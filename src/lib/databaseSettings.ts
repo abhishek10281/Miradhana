@@ -66,8 +66,8 @@ export const testDatabase = (settings: DatabaseSettings, from: DatabaseOrigin = 
   });
 
 /** Creates or updates Miradhana's tables. */
-export const createTables = (settings: DatabaseSettings): Promise<void> =>
-  withDatabase(settings, "settings", 60, async (database) => {
+const createTables = (settings: DatabaseSettings, from: DatabaseOrigin): Promise<void> =>
+  withDatabase(settings, from, 60, async (database) => {
     try {
       await database.createTables(readMigrations(settings.kind));
     } catch (error) {
@@ -76,6 +76,20 @@ export const createTables = (settings: DatabaseSettings): Promise<void> =>
       throw new DatabaseProblem(`${error.file} couldn't be applied, so nothing after it ran. ${refused ? "That user isn't allowed to create tables." : "Run npm run db:migrate to see why."}`);
     }
   });
+
+/** Checks a database and gets it ready to be saved: it must answer, hold no one else's tables, and have Miradhana's (made here with `makeTables`). Returns the refusal to send, or null when it is ready. */
+export async function connectDatabase(settings: DatabaseSettings, makeTables: boolean, from: DatabaseOrigin): Promise<{ status: number; body: { error: string; needsTables?: boolean; report?: DatabaseReport } } | null> {
+  try {
+    const report = await testDatabase(settings, from);
+    if (report.strangers.length) return { status: 409, body: { error: "That database already has tables with Miradhana's names that Miradhana didn't make. Use an empty database.", report } };
+    if (!report.pending.length) return null;
+    if (!makeTables) return { status: 409, body: { error: "Miradhana's tables aren't all there yet.", needsTables: true, report } };
+    await createTables(settings, from);
+    return null;
+  } catch (error) {
+    return { status: 422, body: { error: error instanceof DatabaseProblem ? error.message : "Couldn't connect to the database." } };
+  }
+}
 
 /** Encrypts the connection, saves it and switches to it. The next request uses the new database. */
 export function saveDatabase(settings: DatabaseSettings) {

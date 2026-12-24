@@ -17,6 +17,10 @@ export interface Me {
   access: "google" | "open" | "demo";
   /** supabase, your own Postgres by connection string, or the built-in database kept in a folder (local) or in memory */
   storage: "supabase" | "own" | "local" | "memory";
+  /** this person keeps their data in a database of their own (invited people, unless the install shares one) */
+  ownDatabase: boolean;
+  /** they haven't connected it yet, so nothing can be shown or saved */
+  needsDatabase: boolean;
   setup: { database: boolean; encryption: boolean };
   kite: {
     hasKeys: boolean;

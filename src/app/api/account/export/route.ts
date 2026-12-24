@@ -21,9 +21,14 @@ export async function GET(request: NextRequest) {
   if (!dbConfigured()) return NextResponse.json({ error: "database not configured" }, { status: 503 });
   const headers = { "content-disposition": `attachment; filename="${exportFileName(format, new Date())}"`, "cache-control": "no-store" };
   let body: string;
-  if (format === "json") body = JSON.stringify(await exportAccount(user.email), null, 2);
-  else if (format === "holdings") body = toCsv(await latestHoldings(user.email), HOLDING_COLUMNS);
-  else body = toCsv(await moneyHistory(user.email), HISTORY_COLUMNS);
+  try {
+    if (format === "json") body = JSON.stringify(await exportAccount(user.email), null, 2);
+    else if (format === "holdings") body = toCsv(await latestHoldings(user.email), HOLDING_COLUMNS);
+    else body = toCsv(await moneyHistory(user.email), HISTORY_COLUMNS);
+  } catch (error) {
+    // Half an export would look like all there is.
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Couldn't read your data." }, { status: 503 });
+  }
   await recordAudit(user.email, "data_exported", { detail: { format } });
   return new NextResponse(body, { headers: { ...headers, "content-type": format === "json" ? "application/json; charset=utf-8" : "text/csv; charset=utf-8" } });
 }

@@ -20,7 +20,7 @@ password. Single sign-on with Google does that; the owner chose it on
    On a desktop Google opens in a pop-up; on a phone, or when the browser blocks
    the pop-up, it opens in the same tab.
 3. Google confirms the account. The pop-up closes and the page they asked for opens.
-4. They see their own portfolio, empty at first, and connect a broker in
+4. An invited person first [connects their own database](personal-databases.md). Then they see their own portfolio, empty at first, and connect a broker in
    Settings → Brokers.
 5. Account menu → Sign out ends the session.
 
@@ -99,7 +99,8 @@ Kite sync token, and the demo's reads below.
 - Only a verified Google email that is an owner or invited gets a session, and
   every API route checks that again.
 - The locked message names settings, never their values.
-- With the built-in database only owners can sign in; invites need Supabase.
+- Invites work with every database, the built-in one included. On a server that keeps no
+  files they need a hosted one. Invited people [bring their own database](personal-databases.md).
 
 ## Checks
 

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * only their own.
  */
 export async function GET(request: NextRequest) {
-  const user = await requireUser();
+  const user = await requireUser({ database: "optional" });
   if (user.error) return user.error;
   const everyone = user.owner && request.nextUrl.searchParams.get("mine") !== "1";
   const result = await listAudit(user.email, everyone, auditLimit(request.nextUrl.searchParams.get("limit")));

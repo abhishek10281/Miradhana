@@ -23,6 +23,9 @@ export const DEMO_COOKIE = "miradhana-demo";
 /** The request header middleware marks a demo visitor's requests with. Dropped from any request that arrives with it. */
 export const DEMO_HEADER = "x-miradhana-demo";
 
+/** Request header middleware sets to the signed-in person's email, so queries go to their own database. It drops the header from everything a browser sends. */
+export const PERSON_HEADER = "x-miradhana-person";
+
 /** Modules switched on for this install (`MIRADHANA_MODULES`, default all). */
 export const enabledModules = (): ModuleKey[] => parseModuleList(process.env.MIRADHANA_MODULES);
 
@@ -70,6 +73,13 @@ export function accessMode(): AccessMode {
   if (openOnPurpose()) return "open";
   return state === "incomplete" || ["supabase", "own"].includes(storageMode()) ? "locked" : "open";
 }
+
+/**
+ * Whether each invited person keeps their data in a database of their own
+ * (src/lib/personDatabase.ts). MIRADHANA_SHARED_DATABASE=true keeps everyone's
+ * in the install's instead, for a family that shares one.
+ */
+export const personalDatabases = () => accessMode() === "google" && process.env.MIRADHANA_SHARED_DATABASE !== "true";
 
 /** What a locked install answers: which variables sign-in still needs (names only, never values) and the way out. */
 export function lockedMessage(): string {

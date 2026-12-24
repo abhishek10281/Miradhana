@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * is stored. Always answers 202 so reporting never causes another error.
  */
 export async function POST(request: NextRequest) {
-  const user = await requireUser();
+  const user = await requireUser({ database: "optional" });
   if (user.error) return user.error;
   const text = await request.text().catch(() => "");
   if (text.length > 8000) return NextResponse.json({ accepted: false }, { status: 202 });

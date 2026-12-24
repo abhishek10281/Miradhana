@@ -20,7 +20,8 @@ files, use the [architecture document](architecture.md) and the
 | Works with nothing set up | Every outside service is optional; with no settings it runs on made-up data in a built-in database |
 | Never touches a person's money | Brokers are read-only, enforced by one check every broker tool call passes through |
 | Never opens by accident | A half-finished setup locks the app instead of serving it without sign-in |
-| One person never sees another's data | The server works out who is asking and filters every query by that person |
+| One person never sees another's data | The server works out who is asking and filters every query by that person; invited people's data is in databases of their own |
+| Miradhana holds as little as it can | Invited people keep their money data in a database they own; the install keeps the encrypted way to it |
 | A leaked database is not a leaked broker account | Tokens and keys are encrypted with a key kept outside the database |
 | A broker being down never looks like a sale | Holdings that couldn't be read keep their last saved values |
 
@@ -63,6 +64,8 @@ flowchart LR
 - The database has row level security on with no policies, so its public key
   reads nothing. The server uses its own key, so **the filter by person in each
   query is the real guard**. Every new query needs one.
+- An invited person's database is outside Miradhana. Its answers are data, its
+  address is checked before connecting, and the connection is encrypted over the internet.
 - Whoever can read the server's environment can read everything. That machine
   is the thing to protect.
 
@@ -73,7 +76,7 @@ flowchart LR
 | Who | How they prove it | What they can do |
 | --- | --- | --- |
 | Owner | Google sign-in, e-mail in `MIRADHANA_OWNER_EMAILS` | Everything, including people, setup and the database |
-| Invited member | Google sign-in, e-mail in the `members` table | Their own data only |
+| Invited member | Google sign-in, e-mail in the `members` table | Their own data only, once they connect their own database |
 | Demo visitor | A cookie set by `/demo` | Look at made-up data; nothing is saved |
 | Sync script | A personal Kite sync token in the `Authorization` header | Send holdings or withdrawal records for the token's owner, on two routes |
 | Local user | Nothing, on an install with no sign-in | Everything, as the one local person |
@@ -133,8 +136,9 @@ sequenceDiagram
 | The demo has a separate database in memory | One place, `src/lib/db.ts`, decides this for every query, so a route can't send a demo visitor to real data |
 | Sync tokens are stored as a hash | The database can't be used to recover them. Wrong tokens are limited to ten per address in 15 minutes |
 
-Settings → Database is stricter: owners only, requests from Miradhana's own
-pages only, and ten tries in ten minutes.
+Connecting a database is stricter: the install's is for owners only, each
+invited person can change only their own, and both take requests from Miradhana's own
+pages only, ten tries in ten minutes.
 
 More: [architecture, section 2](architecture.md#2-sign-in-and-access),
 [sign-in record](../specs/sign-in.md), decisions [0010](../decisions/0010-plug-and-play.md)
@@ -246,13 +250,19 @@ flowchart TD
 
 ## 6. Data storage
 
-One database holds everything, and the rest of the code can't tell which kind
-it is. `src/lib/db.ts` picks it for each request, in this order:
+The rest of the code can't tell which database it is using. `src/lib/db.ts` picks
+it for each query, in this order:
 
 1. a demo visitor: the demo's own database, always in memory;
-2. Supabase, when its settings are there;
-3. your own Postgres, MySQL, MariaDB or SQLite: the address in the environment first, then the one saved in Settings;
-4. the built-in Postgres, in a folder or in memory.
+2. an invited person's money data and settings: the database they connected
+   ([decision 0020](../decisions/0020-personal-databases.md)). With none connected the query is refused;
+3. Supabase, when its settings are there;
+4. your own Postgres, MySQL, MariaDB or SQLite: the address in the environment first, then the one saved in Settings;
+5. the built-in Postgres, in a folder or in memory.
+
+From 3 on it is the install's database. It holds the owners' data and what runs the
+service: invites, activity, errors and invited people's encrypted connections. With
+`MIRADHANA_SHARED_DATABASE=true` it holds everyone's data and step 2 doesn't apply.
 
 A saved address that can't be opened is an error. Miradhana never falls back to
 another database, because an empty portfolio would look like lost data.
@@ -289,7 +299,8 @@ flowchart LR
 - Losing the master key loses the saved sign-ins, not the portfolio.
 
 The saved database address can't live in the database it points to, so it is
-one encrypted file on the server. More: [secure settings record](../specs/secure-settings.md).
+one encrypted file on the server. An invited person's address is a secret in the
+install's database, bound to that person. More: [secure settings record](../specs/secure-settings.md).
 
 ## 8. Statements and Ask
 
@@ -311,7 +322,7 @@ from those look-ups, and a sentence with any other number is dropped. More:
 | A broker is slow or down | Last saved holdings, and the problem on its connection | The next sync |
 | A broker sign-in ended | "Sign in again"; holdings stay | Signing in again |
 | A broker changed its answer | The connection says it can't be read; holdings stay | A code change |
-| The database is down, or a read of it fails | "Your portfolio couldn't be loaded" and Try again, never an empty portfolio or another database's data. A sync saves nothing | When it is back |
+| The database is down, the install's or an invited person's own, or a read of it fails | "Your portfolio couldn't be loaded" and Try again (with the reason, and a link to their settings, for a person's own), never an empty portfolio or another database's data. A sync saves nothing | When it is back |
 | The invite can't be checked | People checked before stay in; others are refused | When the database is back |
 | Fund price history (mfapi.in) is down | Pages without those figures | The next visit |
 | The local model is down | Ready-made questions still work | When it is back |
@@ -329,6 +340,7 @@ addresses, long numbers or tokens, and owners see them in the setup check.
 | Database | Any, including built-in on disk and SQLite | One reached over the network; files are not kept |
 | Database address | Settings or environment | Environment only |
 | Local model for Ask | Yes | No |
+| Size limits | None | Vercel's free plan takes 12 functions a deployment. Routes share 6 as long as `npm run traces:check` passes |
 | Several copies at once | One, for the built-in database and SQLite | Yes, sharing nothing but the database |
 
 The server keeps no state that matters. Copies hold only short-lived notes in
@@ -349,6 +361,7 @@ anyone. The most important comes first. A fix starts as a row in
 | Disconnecting Groww, INDmoney or quick connect deletes the token here only | The token stays valid at the broker until it ends | Ask the broker to cancel it, where it offers that |
 | A session can't be ended from the server | A stolen cookie works until it ends, the person's access is removed, or `AUTH_SECRET` changes | A session list in the database |
 | Counters for failed tries are per copy of the server | Several copies allow more tries in total | Keep the counters in the database |
+| A database on someone's own computer can't be reached from a hosted install | An invited person needs a cloud database, or has to run Miradhana themselves | A helper program on that computer, planned next |
 | Nothing syncs while the app is closed | History has gaps on days nobody opens it, unless the sync script runs | A scheduled sync, only for brokers whose sign-in lasts |
 
 ## 12. Changing the design
@@ -361,6 +374,7 @@ anyone. The most important comes first. A fix starts as a row in
 source in `src/lib/dataSources.ts`, its read tools to the read-only list, and
 its row in [section 4](#4-broker-connections).
 
-**Adding a personal table?** Give it a `user_id`, filter every query by it, list
+**Adding a table?** Say in `src/lib/personTables.ts` if it belongs to the service; anything
+else is a person's. **A personal one?** Give it a `user_id`, filter every query by it, list
 any secret column in `src/lib/secretColumns.ts`, and follow
 [Change a table](../database/README.md#change-a-table).

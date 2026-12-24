@@ -3,7 +3,7 @@
 # Runs the same checks as CI (lint, unused code and styles, unit tests, docs, `npm run dev`, build), then in demo mode (no sign-in,
 # the built-in database with demo data) a browser smoke test of every page and the feature checks
 # (scripts/agents/features/: each feature used the way a person uses it, finance numbers checked against the API),
-# and last the sign-in check, which runs the same build with Google sign-in on.
+# and last the sign-in check, which runs the same build with Google sign-in on, and the people check when CHECK_DATABASE_URL names a real server.
 # Prints a short summary of what failed. When everything passes it leaves a stamp named after the git tree
 # that passed (.git/verify-passed/<tree>, shared by every worktree) that scripts/agents/ship.sh requires before
 # merging. Stamps are per tree, so verifying one branch never cancels another's.
@@ -32,6 +32,7 @@ step unit-tests npm test
 if git rev-parse --verify --quiet origin/main > /dev/null; then step docs npm run docs:check -- --changed origin/main; else step docs npm run docs:check; fi
 step dev-server scripts/agents/dev-server-check.sh "$((app_port + 2))"
 step build npm run build
+step traces npm run traces:check
 
 if [ ${#failures[@]} -eq 0 ]; then
   # Demo mode: no environment at all, like a fresh clone.
@@ -48,6 +49,8 @@ if [ ${#failures[@]} -eq 0 ]; then
   wait "$app_pid" 2>/dev/null
   # The same build with Google sign-in switched on, on the port just freed (the check starts its own servers).
   step sign-in python3 scripts/agents/sign_in_check.py "$app_port" "$log_folder/sign-in"
+  # Invited people and their own databases, on the same real server (a SQLite file can't be one).
+  case "${CHECK_DATABASE_URL:-}" in "" | sqlite:*) ;; *) step people python3 scripts/agents/people_check.py "$app_port" "$log_folder/people" ;; esac
 fi
 
 stamp_folder="$(git rev-parse --git-common-dir)/verify-passed"

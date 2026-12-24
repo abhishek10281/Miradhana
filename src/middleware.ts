@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
-import { DEMO_COOKIE, DEMO_HEADER, accessMode, enabledDataSources, enabledModules, lockedMessage, ownerEmails } from "@/lib/config";
+import { DEMO_COOKIE, DEMO_HEADER, PERSON_HEADER, accessMode, enabledDataSources, enabledModules, lockedMessage, ownerEmails } from "@/lib/config";
 import { isOwnerOnlyPath } from "@/lib/ownerOnly";
 import { LANDING_PATH, isOutsideApp } from "@/lib/landing";
 import { homeHref, moduleForPath } from "@/lib/modules";
@@ -34,10 +34,12 @@ function pluginGate(request: NextRequest): NextResponse | null {
 
 const { auth } = NextAuth(authConfig);
 
-/** Lets a request through, marked as a demo visitor's or not. Whatever the browser sent under that name is dropped. */
-function proceed(request: NextRequest, demo = false): NextResponse {
+/** Lets a request through, marked as a demo visitor's or with the signed-in person's email. Whatever the browser sent under those names is dropped. */
+function proceed(request: NextRequest, { demo = false, email }: { demo?: boolean; email?: string } = {}): NextResponse {
   const headers = new Headers(request.headers);
   headers.delete(DEMO_HEADER);
+  headers.delete(PERSON_HEADER);
+  if (email) headers.set(PERSON_HEADER, email);
   if (demo) headers.set(DEMO_HEADER, "1");
   return NextResponse.next({ request: { headers } });
 }
@@ -62,7 +64,7 @@ function demoGate(request: NextRequest): NextResponse {
   const reads = request.method === "GET" || request.method === "HEAD";
   if (!reads && pathname !== "/api/ask") return NextResponse.json({ error: "Saving is off on the demo. Sign in to use your own data." }, { status: 403 });
   if (isOwnerOnlyPath(pathname) || dataSourceForPath(pathname)) return notFound(request);
-  return pluginGate(request) ?? proceed(request, true);
+  return pluginGate(request) ?? proceed(request, { demo: true });
 }
 
 /** With Google sign-in: a session is needed everywhere but the public routes and the demo (`/demo`, while the `demo` data source is on). A session always wins over the demo. Owners and invites are re-checked in every API route (`requireUser`). */
@@ -85,7 +87,7 @@ const googleGate = auth((request) => {
     return NextResponse.redirect(new URL("/", request.nextUrl.origin));
   }
   if (pathname === "/demo" && !demoOn) return notFound(request);
-  return pluginGate(request) ?? proceed(request);
+  return pluginGate(request) ?? proceed(request, { email });
 });
 
 /**

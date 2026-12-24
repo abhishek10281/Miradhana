@@ -85,7 +85,8 @@ Safety rule: with Supabase or your own database and no Google sign-in, or with o
 | `MIRADHANA_ENCRYPTION_KEY_PREVIOUS` | earlier encryption keys, comma-separated, while you change the key |
 | `AUTH_SECRET` | session secret: `openssl rand -base64 33` |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | a Google OAuth client (Web application), redirect URI `https://<your-domain>/api/auth/callback/google` |
-| `MIRADHANA_OWNER_EMAILS` | owner accounts, comma-separated; owners invite others in Settings → Account → People (invites need Supabase) |
+| `MIRADHANA_OWNER_EMAILS` | owner accounts, comma-separated; owners invite others in Settings → Account → People |
+| `MIRADHANA_SHARED_DATABASE` | `true` keeps invited people's data in the install's database. Default: each invited person connects a database of their own |
 | `MIRADHANA_ENCRYPTION_KEY` | 32 random bytes, base64, for broker secrets and the saved database connection |
 | `MIRADHANA_ALLOW_OPEN` | `true` to allow Supabase without sign-in (private networks only) |
 | `KITE_MCP_URL` | a self-hosted Kite MCP server instead of `https://mcp.kite.trade` |
@@ -149,6 +150,7 @@ A Vercel deployment with no database also works as a public demo: set `MIRADHANA
 | `0009_mf_swp_stp.sql` | SWP and STP plans and the redemptions and switches recorded from Coin or by hand |
 | `0010_brokers.sql` | which broker each holding sits at, broker connections with encrypted tokens |
 | `0011_settings_audit.sql` | activity log entries for database and encryption changes |
+| `0012_person_databases.sql` | each invited person's encrypted connection to their own database |
 
 Every table has row-level security on with no policies, so only the server's service role key can read or write, always for the signed-in user. Full schema: [docs/database/schema.md](docs/database/schema.md).
 

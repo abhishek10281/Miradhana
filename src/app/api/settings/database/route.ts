@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireOwner } from "@/lib/apiAuth";
 import { recordAudit } from "@/lib/auditDb";
-import { createTables, databaseLock, databaseView, saveDatabase, stopUsingDatabase, testDatabase } from "@/lib/databaseSettings";
-import { DatabaseProblem } from "@/lib/databaseUrl";
+import { connectDatabase, databaseLock, databaseView, saveDatabase, stopUsingDatabase } from "@/lib/databaseSettings";
 import { currentDatabase } from "@/lib/ownDatabase";
 import { ownerChange, readConnection } from "@/lib/settingsRequest";
 
@@ -26,16 +25,8 @@ export async function PUT(request: NextRequest) {
   const asked = await readConnection(request);
   if (asked.refused) return asked.refused;
   const { settings, email } = asked;
-  try {
-    const report = await testDatabase(settings);
-    if (report.strangers.length) return NextResponse.json({ error: "That database already has tables with Miradhana's names that Miradhana didn't make. Use an empty database.", report }, { status: 409 });
-    if (report.pending.length) {
-      if (!asked.createTables) return NextResponse.json({ error: "Miradhana's tables aren't all there yet.", needsTables: true, report }, { status: 409 });
-      await createTables(settings);
-    }
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof DatabaseProblem ? error.message : "Couldn't connect to the database." }, { status: 422 });
-  }
+  const refused = await connectDatabase(settings, asked.createTables, "settings");
+  if (refused) return NextResponse.json(refused.body, { status: refused.status });
   try {
     saveDatabase(settings);
   } catch {

@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "@/lib/db";
+import { answered, db } from "@/lib/db";
 import { DEFAULT_SIM } from "@/lib/simDefaults";
 import { lastSnapshot } from "@/lib/portfolioDb";
 import { trackedHoldings } from "@/lib/returnsDb";
@@ -44,8 +44,8 @@ type State = {
 };
 
 async function loadState(userId: string): Promise<State> {
-  const { data } = await db()!.from("app_state").select("key, value").eq("user_id", userId);
-  const values = Object.fromEntries((data ?? []).map((row) => [row.key, row.value])) as Partial<State>;
+  const saved = answered(await db()!.from("app_state").select("key, value").eq("user_id", userId));
+  const values = Object.fromEntries((saved ?? []).map((row) => [row.key, row.value])) as Partial<State>;
   return {
     sim: { ...DEFAULT_SIM, ...(values.sim ?? {}), returns: { ...DEFAULT_SIM.returns, ...(values.sim?.returns ?? {}) } },
     sipOverrides: values.sipOverrides ?? {},

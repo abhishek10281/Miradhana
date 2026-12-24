@@ -9,6 +9,7 @@ import { ToastProvider } from "@/components/Toast";
 import { StateSync } from "@/components/StateSync";
 import { PortfolioLoader } from "@/components/PortfolioLoader";
 import { ThemeBarSync, themeBootScript } from "@/components/Theme";
+import { DatabaseGate } from "@/components/settings/DatabaseGate";
 import { ErrorReporter } from "@/components/platform/ErrorReporter";
 
 export const metadata: Metadata = {
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main className="main" id="main" tabIndex={-1}>
               <DemoBar />
               <AskBar />
-              {children}
+              <DatabaseGate>{children}</DatabaseGate>
             </main>
           </div>
         </ToastProvider>

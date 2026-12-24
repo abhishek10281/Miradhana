@@ -258,8 +258,10 @@ default); for a private install with no demo, set for example
    owners) and redeploy.
 2. Sign in. Open the account menu (your name, bottom of the side menu) →
    **Setup check**. Every line is green, "Optional" or shows its fix.
-3. Settings → Account → People: invite others by Google email. Each person sees only
-   their own data, connects their own Kite and can hide modules from their menu.
+3. Settings → Account → People: invite others by Google email, then send the ready-written
+   invitation from your own mail app. Each person first connects an empty MySQL,
+   MariaDB or Postgres database of their own that accepts connections from the
+   internet, sees only their own data, connects their own Kite and can hide modules from their menu.
 
 ## Every environment variable
 
@@ -280,6 +282,7 @@ All optional. Sign-in needs its four together.
 | `AUTH_SECRET` | Signs session cookies. `openssl rand -base64 33`. Changing it signs everyone out (and, without `MIRADHANA_ENCRYPTION_KEY`, makes saved Kite secrets unreadable). |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google OAuth client. |
 | `MIRADHANA_OWNER_EMAILS` | Comma-separated owner Google emails. Owners invite people, see everyone's activity and open `/setup`. |
+| `MIRADHANA_SHARED_DATABASE` | `true` keeps invited people's data in this install's database, for a family that shares one. Unset: each invited person connects their own. |
 | `MIRADHANA_ENCRYPTION_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`): encrypts Kite secrets and tokens. Unset, a key is derived from `AUTH_SECRET`; with neither, Kite can't be connected. |
 | `MIRADHANA_ALLOW_OPEN` | `true` lets Supabase run without sign-in (one shared local user). Private networks only. |
 | `KITE_MCP_URL` | Your own Kite MCP server for quick connect, instead of `https://mcp.kite.trade`. |
