@@ -557,7 +557,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - Owners paste a connection string; Miradhana tests it, asks before creating its tables, and switches without a restart.
 - The string is encrypted before it's saved and never shown again. Only an install with sign-in, or one marked private, can change it.
 - Broker keys and tokens use the same encryption: a key of its own for each secret, sealed by the server's master key. **Encrypt again** finishes a key change.
-- MySQL 8 and MariaDB 10.6 or newer give the same figures as Postgres, and so does a SQLite file on the server (`sqlite:miradhana.db`). SQL Server is left: [specs/any-sql-database.md](specs/any-sql-database.md).
+- MySQL 8 and MariaDB 10.6 or newer give the same figures as Postgres, and so does a SQLite file on the server (`sqlite:miradhana.db`). SQL Server was skipped: [specs/any-sql-database.md](specs/any-sql-database.md).
 - Hosts without a disk (Vercel) use `MIRADHANA_DATABASE_URL`. Design record: [specs/secure-settings.md](specs/secure-settings.md).
 
 ### ✅ Setup check: `/setup` shows what's missing and how to fix it

@@ -1,6 +1,6 @@
 # Any SQL database
 
-- Status: Postgres, MySQL, MariaDB and SQLite shipped; SQL Server planned
+- Status: Postgres, MySQL, MariaDB and SQLite shipped; SQL Server skipped
 - Owner agent: platform
 - Last updated: 2026-12-24
 
@@ -13,8 +13,8 @@ SQLite work today; a SQL Server address is refused.
 ## User flow
 
 As in [secure-settings.md](secure-settings.md). The start of the connection
-string says which database it is: `postgresql://`, `mysql://`, `mariadb://`,
-`sqlserver://` or `sqlite:` with a file name. Testing, creating tables,
+string says which database it is: `postgresql://`, `mysql://`, `mariadb://`
+or `sqlite:` with a file name. Testing, creating tables,
 encrypting and disconnecting work the same for each.
 
 ## Screens
@@ -63,7 +63,10 @@ Order, one pull request each, every one usable alone:
 
 1. MySQL and MariaDB, with the snapshot steps in TypeScript (done).
 2. SQLite as a file, for a server with a disk (done).
-3. SQL Server.
+
+SQL Server was next. The owner skipped it on 24 Dec 2026: testing it needs a real
+server under Microsoft's licence, and few people would host this app on one. The
+table above keeps what it would need.
 
 Alternative considered: rewriting the data layer on an ORM. It would touch about
 110 calls in 20 files and still need separate table definitions per database.
