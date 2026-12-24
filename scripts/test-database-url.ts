@@ -21,7 +21,10 @@ const supabase = settings(" postgresql://postgres.abc:p%40ss%2Fword@AWS-0.pooler
 ok(supabase?.host === "aws-0.pooler.supabase.com" && supabase.password === "p@ss/word" && supabase.user === "postgres.abc" && supabase.encrypted, "a Supabase pooler string, with a percent-encoded password");
 ok(settings("postgres://a:b@host")?.port === 5432 && settings("postgres://a:b@host")?.database === "postgres" && settings("postgres://a:b@host:80/x")?.port === 80, "port and database defaults");
 ok(settings("postgresql://a:b@[::1]:6432/x")?.host === "::1" && settings("postgresql://a:b@localhost/x?sslmode=disable")?.encrypted === false, "IPv6 hosts and sslmode=disable");
-for (const text of ["", "mysql://a:b@host/x", "postgresql://host/x", "postgresql://a@host/x", "postgresql://a:[YOUR-PASSWORD]@host/x", "postgresql://a:b@host/x?host=/tmp", "postgresql://a:b@host/x?options=-c%20role=x", "postgresql://a:b#c@host/x", "postgresql://a:b@one,two/x"]) ok(problem(text) !== "", `refused: ${text || "(empty)"}`);
+const mysqlSettings = settings("mysql://a:b@db.example.com/miradhana");
+ok(mysqlSettings?.kind === "mysql" && mysqlSettings.port === 3306 && mysqlSettings.encrypted && settings("mariadb://a:b@host:3307/x")?.kind === "mysql" && supabase?.kind === "postgres", "MySQL and MariaDB strings, with their usual port");
+ok(settings("mysql://a:b@host/x?ssl-mode=DISABLED")?.encrypted === false && settings("mysql://a:b@host/x?ssl-mode=REQUIRED")?.encrypted === true && settings("mysql://a:b@10.0.0.1/x?ssl=false")?.encrypted === false, "MySQL's own words for encryption");
+for (const text of ["", "mongodb://a:b@host/x", "mysql://a:b@host", "mysql://a:b@8.8.8.8/x", "postgresql://host/x", "postgresql://a@host/x", "postgresql://a:[YOUR-PASSWORD]@host/x", "postgresql://a:b@host/x?host=/tmp", "postgresql://a:b@host/x?options=-c%20role=x", "postgresql://a:b#c@host/x", "postgresql://a:b@one,two/x"]) ok(problem(text) !== "", `refused: ${text || "(empty)"}`);
 ok(!problem("postgresql://a:hunter2@host/x?bad=hunter2").includes("hunter2"), "problems never repeat the password");
 ok(problem("postgresql://a:b@host/x", "not a certificate") !== "" && Boolean(settings("postgresql://a:b@host/x", "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n")?.certificate), "the certificate must look like one");
 ok(!JSON.stringify(summarizeDatabase(supabase!)).includes("p@ss"), "the summary leaves the password out");
@@ -37,6 +40,7 @@ ok(destinationProblem([], { allowPrivate: true, encrypted: true }) !== null, "no
 const secretError = Object.assign(new Error('password authentication failed for user "owner" at 10.0.0.1'), { code: "28P01" });
 ok(connectionProblem(secretError).includes("refused") && !connectionProblem(secretError).includes("owner"), "a wrong password is explained without the server's words");
 ok(connectionProblem({ code: "SELF_SIGNED_CERT_IN_CHAIN" }).includes("certificate") && connectionProblem(null).startsWith("Couldn't connect"), "certificate problems and unknown errors");
+ok(connectionProblem({ code: "ER_ACCESS_DENIED_ERROR" }).includes("refused") && connectionProblem({ code: "HANDSHAKE_SSL_ERROR" }).includes("CA certificate") && connectionProblem({ code: "ER_BAD_DB_ERROR" }).includes("no database"), "MySQL's errors in the same words");
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

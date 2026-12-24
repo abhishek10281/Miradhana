@@ -61,7 +61,7 @@ connection is the file `database.sealed` in `MIRADHANA_SECRETS_DIR` (folder 0700
 - `src/lib/secretColumns.ts`: every encrypted column; a test compares it with the migrations.
 - `src/lib/databaseUrl.ts`: reads the string, refuses unknown options, sorts
   addresses into public, private and forbidden, and words connection problems.
-- `src/lib/postgresDb.ts`: one pool of five, reopened when the saved connection changes.
+- `src/lib/ownDatabase.ts` and an engine per kind ([any-sql-database.md](any-sql-database.md)): one pool of five, reopened when the saved connection changes.
 - A database holding tables with Miradhana's names but no record of its
   migrations is refused, so nobody else's tables are touched.
 

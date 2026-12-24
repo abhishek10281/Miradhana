@@ -1,0 +1,122 @@
+import "server-only";
+import { lookup } from "node:dns/promises";
+import { decrypt } from "@/lib/crypto";
+import { environmentDatabase, openOnPurpose } from "@/lib/config";
+import { readSavedDatabase, savedDatabaseVersion } from "@/lib/databaseFile";
+import { DatabaseProblem, connectionProblem, destinationProblem, parseDatabaseUrl, type DatabaseSettings } from "@/lib/databaseUrl";
+import type { MigrationFile } from "@/lib/migrations";
+import { DATABASE_CONTEXT } from "@/lib/secretColumns";
+
+/**
+ * Your own database, reached by connection string: MIRADHANA_DATABASE_URL, or
+ * the one saved in Settings → Database. supabase-js talks to it through
+ * `ownFetch`, so the rest of the app can't tell it from the others. Each kind
+ * of database is opened by its own module, loaded only when it is used.
+ */
+
+/** One open database, whatever its kind. */
+export interface OwnDatabase {
+  /** answers a request from supabase-js */
+  answer: (request: Request) => Promise<Response>;
+  /** the product and its version, e.g. "Postgres 16.4" */
+  version: () => Promise<string>;
+  /** the migrations it still needs, and tables of the same names that Miradhana has no record of making */
+  status: (files: MigrationFile[]) => Promise<{ pending: MigrationFile[]; strangers: string[] }>;
+  /** creates or updates Miradhana's tables */
+  createTables: (files: MigrationFile[]) => Promise<void>;
+  /** closes it once the queries that are running finish */
+  close: () => Promise<void>;
+}
+
+/** Where a connection came from. */
+export type DatabaseOrigin = "environment" | "settings";
+
+/**
+ * Opens a database. The host name is looked up once here and every address it
+ * has is checked; the connection then goes to those addresses and no others,
+ * so a name that later points somewhere else changes nothing. Private
+ * addresses are fine when the environment names the host, or the install says
+ * it is on a private network.
+ */
+export async function openOwnDatabase(settings: DatabaseSettings, from: DatabaseOrigin, options: { connections: number; queryTimeout: number }): Promise<OwnDatabase> {
+  let addresses: string[];
+  try {
+    addresses = (await lookup(settings.host, { all: true })).map((found) => found.address);
+  } catch (error) {
+    throw new DatabaseProblem(connectionProblem(error));
+  }
+  const problem = destinationProblem(addresses, { allowPrivate: from === "environment" || openOnPurpose(), encrypted: settings.encrypted });
+  if (problem) throw new DatabaseProblem(problem);
+  if (settings.kind === "postgres") return (await import("@/lib/postgresDb")).openPostgres(settings, addresses, options);
+  const [{ applyMysqlMigrations, mysqlMigrationStatus, openMysql }, { handleMysqlRest, readMysqlSchema }] = await Promise.all([import("@/lib/mysqlDb"), import("@/lib/mysqlRest")]);
+  const database = openMysql(settings, addresses, options);
+  let schema: Awaited<ReturnType<typeof readMysqlSchema>> | undefined;
+  return {
+    answer: async (request) => handleMysqlRest(database, (schema ??= await readMysqlSchema(database)), request),
+    version: database.version,
+    status: (files) => mysqlMigrationStatus(database, files),
+    createTables: async (files) => void (await applyMysqlMigrations(database, files)),
+    close: database.close,
+  };
+}
+
+/** The connection this install uses, or null when it has none. Throws a DatabaseProblem when it can't be read. */
+export function currentDatabase(): { settings: DatabaseSettings; from: DatabaseOrigin; version: string } | null {
+  const named = environmentDatabase();
+  if (named === "supabase") return null;
+  if (named === "own") {
+    const parsed = parseDatabaseUrl(process.env.MIRADHANA_DATABASE_URL!, process.env.MIRADHANA_DATABASE_CA?.replace(/\\n/g, "\n"));
+    if ("problem" in parsed) throw new DatabaseProblem(`MIRADHANA_DATABASE_URL: ${parsed.problem}`);
+    return { settings: parsed.settings, from: "environment", version: "environment" };
+  }
+  const version = savedDatabaseVersion();
+  if (!version) return null;
+  try {
+    // Connections saved before other databases were supported don't name their kind.
+    return { settings: { kind: "postgres", ...(JSON.parse(decrypt(readSavedDatabase(), DATABASE_CONTEXT)) as Omit<DatabaseSettings, "kind">) }, from: "settings", version };
+  } catch {
+    throw new DatabaseProblem("The saved connection can't be opened with this server's encryption key. Put the old key back, or disconnect and connect again.");
+  }
+}
+
+interface Connected {
+  version: string;
+  database: Promise<OwnDatabase>;
+}
+
+// One connection pool per server process, shared by every route bundle (Next.js may load this module more than once).
+const GLOBAL_KEY = Symbol.for("miradhana.ownDatabase");
+const holder = globalThis as typeof globalThis & { [GLOBAL_KEY]?: Connected };
+
+/** The database in use now. A change in Settings closes the old one. */
+function connected(): Promise<OwnDatabase> {
+  const current = currentDatabase();
+  if (!current) throw new DatabaseProblem("No database is connected.");
+  const existing = holder[GLOBAL_KEY];
+  if (existing?.version === current.version) return existing.database;
+  forgetDatabase();
+  const opened: Connected = { version: current.version, database: openOwnDatabase(current.settings, current.from, { connections: 5, queryTimeout: 10 }) };
+  holder[GLOBAL_KEY] = opened;
+  // A failed start isn't kept, so the next request tries again.
+  opened.database.catch(() => {
+    if (holder[GLOBAL_KEY] === opened) delete holder[GLOBAL_KEY];
+  });
+  return opened.database;
+}
+
+/** Closes the connections, letting queries that are running finish. */
+export function forgetDatabase() {
+  const existing = holder[GLOBAL_KEY];
+  delete holder[GLOBAL_KEY];
+  existing?.database.then((database) => database.close()).catch(() => undefined);
+}
+
+/** A `fetch` for supabase-js that answers its requests from your own database. */
+export async function ownFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await (await connected()).answer(new Request(input, init));
+  } catch (error) {
+    const message = error instanceof DatabaseProblem ? error.message : connectionProblem(error);
+    return new Response(JSON.stringify({ message, code: "unreachable" }), { status: 503, headers: { "content-type": "application/json" } });
+  }
+}

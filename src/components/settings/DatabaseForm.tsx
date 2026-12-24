@@ -10,7 +10,7 @@ interface ConnectAnswer {
 }
 
 /**
- * The form that connects a Postgres: the connection string (hidden like a
+ * The form that connects a SQL database: the connection string (hidden like a
  * password), an optional CA certificate, then Test and Connect. When the
  * database has no Miradhana tables yet, it asks before creating them. What was
  * typed lives only in this form and goes when it closes.
@@ -71,7 +71,7 @@ export function DatabaseForm({ onConnected, onCancel }: { onConnected: () => voi
             setUrl(event.target.value);
             changed();
           }}
-          placeholder="postgresql://user:password@host:5432/postgres"
+          placeholder="postgresql:// or mysql://user:password@host/database"
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
@@ -85,7 +85,7 @@ export function DatabaseForm({ onConnected, onCancel }: { onConnected: () => voi
         Show it
       </label>
       <p id="database-url-help" className="small mute">
-        For Supabase: Connect → Session pooler. It&apos;s encrypted before it&apos;s saved and never shown again. Your current data isn&apos;t copied over.
+        Postgres, MySQL or MariaDB. For Supabase: Connect → Session pooler. It&apos;s encrypted before it&apos;s saved and never shown again. Your current data isn&apos;t copied over.
       </p>
       <details open={certificateOpen} onToggle={(event) => setCertificateOpen(event.currentTarget.open)}>
         <summary className="small">Add a server certificate (Supabase needs one)</summary>
@@ -112,7 +112,7 @@ export function DatabaseForm({ onConnected, onCancel }: { onConnected: () => voi
       )}
       {report && !error && !asking && (
         <p className="notice ok" role="status">
-          It works: Postgres {report.version}. {report.strangers.length ? "It already has other tables with Miradhana's names, so use an empty database." : report.pending.length ? "Miradhana's tables aren't there yet; Connect will ask before making them." : "Miradhana's tables are ready."}
+          It works: {report.version}. {report.strangers.length ? "It already has other tables with Miradhana's names, so use an empty database." : report.pending.length ? "Miradhana's tables aren't there yet; Connect will ask before making them." : "Miradhana's tables are ready."}
         </p>
       )}
       {asking && report ? (

@@ -1,13 +1,14 @@
 # Any SQL database
 
-- Status: Planned, nothing built yet
+- Status: MySQL and MariaDB shipped with Postgres; SQL Server and SQLite planned
 - Owner agent: platform
-- Last updated: 2026-12-23
+- Last updated: 2026-12-24
 
 ## Problem
 
 The owner wants to connect any SQL database in Settings → Database, not only
-Postgres, and no MongoDB. Today only Postgres works: a MySQL address is refused.
+Postgres, and no MongoDB. Postgres, MySQL 8 and MariaDB 10.6 or newer work
+today; a SQL Server or SQLite address is refused.
 
 ## User flow
 
@@ -40,17 +41,18 @@ What has to change, from reading the migrations:
 
 ## API
 
-No new routes. `storage` in `GET /api/me` and `GET /api/settings/database` gains
-the kind of database.
+No new routes. `storage` is `own` for any database by connection string, and
+`connection.kind` in `GET /api/settings/database` says which (MariaDB counts as `mysql`).
 
 ## Logic
 
-- Nearly every query already goes through one translator, `src/lib/postgrest.ts`.
-  It gets a small dialect for quoting, parameters, paging, "insert or update" and
-  returning the saved rows. MySQL can't return them from the same statement, so
-  it reads them back inside the same transaction.
+- Every query is one REST call, read by `src/lib/restCall.ts`. Each database
+  turns it into its own SQL: `src/lib/postgrest.ts` and `src/lib/mysqlRest.ts`.
+  Too little was the same to share one writer with a dialect. MySQL can't return
+  saved rows from the same statement, so it reads and locks them in the same transaction.
+- `src/lib/ownDatabase.ts` opens the engine for the connected kind.
 - Saving a broker snapshot is a Postgres function (`ingest_snapshot`). The other
-  databases get the same steps in TypeScript, in one transaction, so a sync is
+  databases get the same steps in TypeScript (`src/lib/snapshotWrites.ts`), in one transaction, so a sync is
   still saved whole or not at all. Supabase keeps the function.
 - MySQL [commits by itself around table changes](https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html),
   so a failed setup can stop half way. Every step must be safe to run again.
@@ -58,10 +60,9 @@ the kind of database.
 
 Order, one pull request each, every one usable alone:
 
-1. The dialect layer and the snapshot steps in TypeScript, proven on Postgres first.
-2. MySQL and MariaDB.
-3. SQL Server.
-4. SQLite as a file, for a server with a disk.
+1. MySQL and MariaDB, with the snapshot steps in TypeScript (done).
+2. SQL Server.
+3. SQLite as a file, for a server with a disk.
 
 Alternative considered: rewriting the data layer on an ORM. It would touch about
 110 calls in 20 files and still need separate table definitions per database.
@@ -76,10 +77,13 @@ folder the server names, never a path typed freely.
 
 ## Checks
 
-- The same payloads go through the Postgres function and the TypeScript steps
+- `scripts/test-mysql-tables.ts`: the same tables, columns, required columns and
+  primary keys as the Postgres migrations.
+- `scripts/test-snapshot-writes.ts`: the same payloads go through the Postgres function and the TypeScript steps
   and must leave identical rows.
 - `database-settings-check.ts` runs against each kind in CI, with a real server.
-- The finance checks run on each kind, so every figure matches the demo's.
+  It copies the demo data in and compares every API answer, before and after
+  changes, with the built-in database's (`scripts/agents/database-parity.ts`).
 
 ## Open questions
 

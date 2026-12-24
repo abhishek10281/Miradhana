@@ -12,7 +12,7 @@ export function DataSourceSettings() {
       <div className="panel-head">
         <h2 id="sources-h">Data sources</h2>
         <span className="small mute">
-          {me ? `Storage: ${me.storage === "supabase" || me.storage === "postgres" ? "your database" : me.storage === "local" ? "built-in database, saved to a folder" : "built-in database, in memory"}` : ""}
+          {me ? `Storage: ${me.storage === "supabase" || me.storage === "own" ? "your database" : me.storage === "local" ? "built-in database, saved to a folder" : "built-in database, in memory"}` : ""}
         </span>
       </div>
       <ul className="plug-list">

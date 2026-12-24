@@ -16,7 +16,7 @@ export interface Me {
   /** google: Google sign-in; open: one local user, no sign-in */
   access: "google" | "open";
   /** supabase, your own Postgres by connection string, or the built-in database kept in a folder (local) or in memory */
-  storage: "supabase" | "postgres" | "local" | "memory";
+  storage: "supabase" | "own" | "local" | "memory";
   setup: { database: boolean; encryption: boolean };
   kite: {
     hasKeys: boolean;
