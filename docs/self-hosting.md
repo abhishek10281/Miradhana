@@ -277,7 +277,7 @@ All optional. Sign-in needs its four together.
 | `MIRADHANA_MODULES` | Comma-separated module keys on for this install: `overview`, `plan`, `insights`, `budget`, `tax`, `stocks`, `history`, `ask`. Default: all. |
 | `MIRADHANA_DATA_SOURCES` | Comma-separated data sources: `demo`, `manual`, `kite`, `kite-mcp`, `groww-mcp`, `indmoney-mcp`; or `all` / `none`. Default: `demo,manual,kite-mcp,groww-mcp,indmoney-mcp`. |
 | `MIRADHANA_DATA_DIR` | Folder for the built-in database. Unset: in memory. Ignored with Supabase. |
-| `SUPABASE_URL` | Supabase project URL. `NEXT_PUBLIC_SUPABASE_URL` (set by Vercel's Supabase integration) also works. Replaces the built-in database. |
+| `SUPABASE_URL` | Supabase project URL, `https://<project>.supabase.co` (a `/rest/v1` at the end is left out). `NEXT_PUBLIC_SUPABASE_URL` (set by Vercel's Supabase integration) also works. Replaces the built-in database. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key. Server only. |
 | `MIRADHANA_DATABASE_URL` | your own Postgres, MySQL, MariaDB or SQLite file by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
 | `MIRADHANA_SQLITE_DIR` | the folder SQLite files are kept in. Default `.miradhana-sqlite` in the app's folder |
