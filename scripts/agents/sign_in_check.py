@@ -20,6 +20,8 @@ the one place that proves a private install is private:
 
 Google's own page is never opened: its address is read and the request stopped,
 and sessions are made with the app's own session format and the test secret.
+The app looks up Google's addresses before it sends anyone there; google-addresses.mjs
+answers that lookup, so the check needs no internet.
 
 Usage: python3 scripts/agents/sign_in_check.py <app port> <output folder>
 """
@@ -42,6 +44,7 @@ WIDTHS = {"desktop": 1440, "phone": 390}
 OWNER = "owner@example.com"
 STRANGER = "stranger@example.com"
 CLIENT_ID = "sign-in-check.apps.googleusercontent.com"
+GOOGLE_ADDRESSES = pathlib.Path(__file__).resolve().with_name("google-addresses.mjs").as_uri()
 PRIVATE_ROUTES = ["/api/me", "/api/portfolio", "/api/budget", "/api/brokers", "/api/account/export", "/api/setup", "/api/settings/database"]
 MAKE_SESSION = """
 import { encode } from "next-auth/jwt";
@@ -54,6 +57,7 @@ def start_app(port: str, settings: dict[str, str]) -> subprocess.Popen:
     """Start the built app with only these sign-in settings, in its own process group, and wait until it answers."""
     cleared = ("AUTH_", "SUPABASE_", "NEXT_PUBLIC_SUPABASE_", "MIRADHANA_")
     environment = {name: value for name, value in os.environ.items() if not name.startswith(cleared)}
+    environment["NODE_OPTIONS"] = f"{environment.get('NODE_OPTIONS', '')} --import={GOOGLE_ADDRESSES}".strip()
     app = subprocess.Popen(["npx", "next", "start", "-p", port], env={**environment, **settings}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     for _ in range(60):
         try:

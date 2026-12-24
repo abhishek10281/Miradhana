@@ -988,7 +988,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/lib/stockInsights.ts` | stock concentration warnings and movers |
 | `scripts/test-*.ts` | unit tests (`npm test`, run in CI) |
 | `scripts/dev/fake-supabase.ts` | the built-in database with demo data behind a Supabase-compatible API (`npm run db:fake`) |
-| `scripts/agents/smoke.py`, `sign_in_check.py`, `verify.sh` | demo-mode smoke test of every page; the same build with Google sign-in on; the full local gate |
+| `scripts/agents/smoke.py`, `sign_in_check.py`, `verify.sh` | demo-mode smoke test of every page; the same build with Google sign-in on (Google's addresses are answered by `google-addresses.mjs`, so it needs no internet); the full local gate |
 | `src/components/KiteConnect.tsx` | the Kite widget on Settings → Brokers, and how a sign-in went (shown by `DataStatus.tsx`, the one line per page about where the numbers come from) |
 | `src/components/StateSync.tsx`, `PortfolioLoader.tsx` | browser ↔ server sync |
 | `supabase/migrations/` | database schema and `ingest_snapshot` |
