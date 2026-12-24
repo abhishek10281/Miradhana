@@ -38,8 +38,12 @@ export const ownerEmails = parseOwnerEmails(process.env.MIRADHANA_OWNER_EMAILS);
 /** Where data is kept: a Supabase (or PostgREST) database, your own SQL database by connection string, the built-in database in a folder, or the built-in database in memory. */
 export type StorageMode = "supabase" | "own" | "local" | "memory";
 
-/** SUPABASE_URL, or NEXT_PUBLIC_SUPABASE_URL as set by Vercel's Supabase integration. */
-export const supabaseUrl = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+/**
+ * SUPABASE_URL, or NEXT_PUBLIC_SUPABASE_URL as set by Vercel's Supabase integration.
+ * Supabase's Data API page shows the address with `/rest/v1` at the end; the client
+ * adds that itself, so it is left out here. With both, every request answers 404.
+ */
+export const supabaseUrl = () => (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)?.trim().replace(/\/*(\/rest\/v1)?\/*$/, "");
 
 /** The database the environment names, if any. It always wins over one saved in Settings, which then can't be changed there. */
 export function environmentDatabase(): "supabase" | "own" | null {

@@ -1,5 +1,5 @@
 /** Tests for whether Google sign-in is off, half set up or ready (src/lib/signIn.ts) and the access mode that follows (src/lib/config.ts). */
-import { accessMode, lockedMessage } from "../src/lib/config";
+import { accessMode, lockedMessage, supabaseUrl } from "../src/lib/config";
 import { landingAddress, opensPage, parseOwnerEmails, safeReturnPath, signInProblem, signInSetup, withoutSessionRenewal } from "../src/lib/signIn";
 
 let failed = 0;
@@ -29,6 +29,13 @@ const modeWith = (environment: Record<string, string>) => {
   return accessMode();
 };
 const supabase = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-key" };
+for (const written of ["https://x.supabase.co", "https://x.supabase.co/", " https://x.supabase.co/rest/v1\n", "https://x.supabase.co/rest/v1/"]) {
+  modeWith({ SUPABASE_URL: written });
+  ok(supabaseUrl() === "https://x.supabase.co", `supabaseUrl: ${JSON.stringify(written)} is the project's address`);
+}
+modeWith({ NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321" });
+ok(supabaseUrl() === "http://127.0.0.1:54321", "supabaseUrl: a local address and the other name work too");
+ok(modeWith({}) === "open" && supabaseUrl() === undefined, "supabaseUrl: not set stays not set");
 ok(modeWith({}) === "open", "accessMode: no settings at all stays open (the demo)");
 ok(modeWith({ AUTH_SECRET: "session-secret" }) === "open", "accessMode: AUTH_SECRET alone stays open");
 ok(modeWith(complete) === "google" && modeWith({ ...complete, ...supabase }) === "google", "accessMode: complete sign-in is used with either database");
