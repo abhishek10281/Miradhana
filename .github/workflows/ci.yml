@@ -64,6 +64,14 @@ jobs:
         run: npm run db:migrate
       - name: Run again (must apply nothing)
         run: npm run db:migrate | tee /tmp/second-run.txt && grep -q "Up to date" /tmp/second-run.txt
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Settings → Database connects, encrypts, changes key and disconnects
+        run: npx tsx scripts/agents/database-settings-check.ts 3290
+        env:
+          CHECK_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
 
   smoke:
     name: Demo-mode smoke test

@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   const { verifier, challenge } = pkce();
   const response = NextResponse.redirect(await authorizeUrl({ clientId, redirectUri, challenge, state }));
   response.cookies.set("kmcp_state", state, COOKIE);
-  response.cookies.set("kmcp_verifier", encrypt(verifier), COOKIE);
+  response.cookies.set("kmcp_verifier", encrypt(verifier, "cookie:kmcp_verifier"), COOKIE);
   response.cookies.set("kmcp_next", next, COOKIE);
   return response;
 }

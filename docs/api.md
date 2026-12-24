@@ -19,7 +19,7 @@ Logic lives in `src/lib/insights.ts` (pure, unit-tested) and
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/api/me` | email, name, owner flag, `modules` (on for this install), `dataSources` (on for this install), `access` (`google` or `open`), `storage` (`supabase`, `local` or `memory`), server setup (`database`, `encryption`), Kite app and quick-connect status |
+| GET | `/api/me` | email, name, owner flag, `modules` (on for this install), `dataSources` (on for this install), `access` (`google` or `open`), `storage` (`supabase`, `postgres`, `local` or `memory`), server setup (`database`, `encryption`), Kite app and quick-connect status |
 | GET / POST / DELETE | `/api/members` | owner only, Google sign-in with Supabase: list, invite (`{email}`), remove (`?email=`) |
 | GET / PUT | `/api/state` | saved settings by key (simulator dials, saved plans, target split, hidden modules, FIRE inputs, assets, spending totals, alert rules and dismissed alerts…); PUT `{key: value}` |
 
@@ -28,6 +28,11 @@ Logic lives in `src/lib/insights.ts` (pure, unit-tested) and
 | Method | Path | Does |
 | --- | --- | --- |
 | GET | `/api/setup` | **owners only** (also blocked in middleware, `403` otherwise): `{ summary: {ok, missing, warn, info}, sections: [{ id, title, checks: [{ id, label, status, detail, fix? }] }], ledgerFound }` for environment variables (present or missing, never values), database, each migration, Google sign-in (redirect URI to register) and Kite |
+| GET | `/api/settings/database` | **owners only** (like every route here under `/api/settings`): `{ storage, from: "environment" \| "settings" \| null, connection: { host, port, database, user, encrypted } \| null, lock: "environment" \| "open" \| "no-key" \| "no-disk" \| null, problem, report: { version, milliseconds, pending, strangers } \| null }`. Never the password |
+| POST | `/api/settings/database/test` | body `{ url, certificate? }`: signs in and answers `{ report }`; saves nothing. `400` unreadable string, `409` locked here, `422` couldn't connect, `429` after 10 tries in 10 minutes, `403` from another site |
+| PUT | `/api/settings/database` | body `{ url, certificate?, createTables? }`: tests, then encrypts and saves the connection and switches to it; answers as GET. `409` with `needsTables` until `createTables` is true. Other errors as for the test. Logged as `database_connected` |
+| DELETE | `/api/settings/database` | forgets the saved connection and returns to the built-in database; the database keeps its data. Logged as `database_disconnected` |
+| GET / POST | `/api/settings/encryption` | `{ source: "key" \| "auth-secret" \| null, counts: { current, outdated, unreadable } }`; POST encrypts outdated secrets again with the current key and adds `encrypted`. Logged as `secrets_encrypted_again` |
 | GET | `/api/account/export?format=json` | download of everything stored for you: `{ format, version, exportedAt, email, tables: { <table>: rows } }`. Every table with a `user_id` column (found from the migrations), `members`, `holding_snapshots` of your snapshots and your own `audit_log`; Kite API keys and `*_enc` columns left out. `format=holdings`: latest snapshot's holdings as CSV; `format=history`: money in/out log as CSV. `400` for any other format. Logged as `data_exported` |
 | DELETE | `/api/account` | body `{ confirm: "<your email>" }`: deletes your rows from every table, your audit entries and invite, anonymises entries naming you, and clears the session cookie. `400` wrong confirmation, `403` for the last owner, `502` if a table couldn't be cleared. Returns `{ deleted, removed: { <table>: rows }, stillOwner }` |
 | GET | `/api/audit?limit=100` | recent activity, newest first: `{ configured, everyone, entries: [{ id, at, actor, action, target, detail }] }`. Owners get everyone's (`?mine=1` for their own); others only their own. Actions: `sign_in`, `kite_connected`, `kite_disconnected` (target `app` or `mcp`), `member_invited`, `member_removed`, `data_exported`, `account_deleted` |
@@ -135,6 +140,7 @@ this file). Earlier routes are described in the sections above.
 
 | Date | Pull request | Change |
 | --- | --- | --- |
+| 2026-12-23 | — | Added `GET`, `PUT` and `DELETE /api/settings/database`, `POST /api/settings/database/test`, `GET` and `POST /api/settings/encryption`, all owners only. `storage` in `GET /api/me` can be `postgres`. |
 | 2026-12-23 | — | The first real save (a broker sync, `POST /api/brokers/upload`, `POST /api/portfolio/ingest`, a CSV import or a disconnect) drops the demo's made-up stocks and funds, outside the public demo. `GET /api/portfolio` adds `madeUp: true` while the portfolio is the demo's. |
 | 2026-12-23 | — | Brokers: `indmoney` joins Groww on `GET /api/brokers/<broker>/login` and `/callback` (INDmoney MCP, its own data source `indmoney-mcp`, on by default), on `POST /api/brokers/sync` and `DELETE /api/brokers?id=indmoney`. `GET /api/brokers` lists its connector. |
 | 2026-12-23 | — | `GET /api/ask`: each of `suggestions` also has its `topic` and whether it is `popular` (shown first). There are 24 now. |

@@ -42,7 +42,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ bro
   const cookie = { httpOnly: true, secure: true, sameSite: "lax" as const, path: `/api/brokers/${target.broker}`, maxAge: 600 };
   const response = NextResponse.redirect(signInUrl);
   response.cookies.set("bmcp_state", state, cookie);
-  response.cookies.set("bmcp_verifier", encrypt(verifier), cookie);
+  response.cookies.set("bmcp_verifier", encrypt(verifier, "cookie:bmcp_verifier"), cookie);
   response.cookies.set("bmcp_next", next, cookie);
   return response;
 }

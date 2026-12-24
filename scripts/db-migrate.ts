@@ -13,11 +13,10 @@
  * (anon, authenticated, service_role) are created first from
  * supabase/plain-postgres-roles.sql. The connection string is never printed.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import postgres from "postgres";
 import { readMigrations } from "../src/lib/migrationFiles";
-import { changedSinceApplied, checksumOf, describeDatabaseUrl, filesToMark, needsSupabaseRoles, parseMigrateArgs, pendingMigrations } from "../src/lib/migrations";
+import { appliedMigrations, applyMigration, MigrationFailed, prepareMigrations, withMigrationLock } from "../src/lib/migrationRunner";
+import { changedSinceApplied, describeDatabaseUrl, filesToMark, parseMigrateArgs, pendingMigrations } from "../src/lib/migrations";
 
 const USAGE = `Usage: DATABASE_URL=postgresql://user:password@host:5432/postgres npm run db:migrate [-- options]
 
@@ -29,16 +28,6 @@ Options:
 
 Supabase: use the connection string from Project settings > Database (session
 pooler or direct connection). Plain Postgres works too.`;
-
-const LEDGER_SQL = `create table if not exists schema_migrations (
-  filename text primary key,
-  checksum text,
-  applied_at timestamptz not null default now()
-);
-alter table schema_migrations enable row level security;`;
-
-/** Any one number works: it only has to be the same for every db:migrate run. */
-const LOCK_KEY = 7_102_026;
 
 const fail = (message: string): never => {
   console.error(`db:migrate: ${message}`);
@@ -59,17 +48,9 @@ async function main() {
   // prepare: false works through Supabase's transaction pooler too; one connection keeps the lock and the work together.
   const sql = postgres(databaseUrl, { prepare: false, max: 1, connect_timeout: 15, onnotice: () => {} });
   try {
-    await sql`select pg_advisory_lock(${LOCK_KEY})`;
-
-    const roles = (await sql<{ rolname: string }[]>`select rolname from pg_roles where rolname in ('anon', 'authenticated', 'service_role')`).map((row) => row.rolname);
-    if (needsSupabaseRoles(roles)) {
-      console.log("Plain Postgres: creating the Supabase role names the migrations use (supabase/plain-postgres-roles.sql).");
-      if (!options.dryRun) await sql.unsafe(readFileSync(join(process.cwd(), "supabase", "plain-postgres-roles.sql"), "utf8"));
-    }
-
-    if (!options.dryRun) await sql.unsafe(LEDGER_SQL);
-    const ledgerExists = (await sql`select to_regclass('public.schema_migrations') as name`)[0]?.name !== null;
-    const applied = ledgerExists ? await sql<{ filename: string; checksum: string | null }[]>`select filename, checksum from schema_migrations` : [];
+    await withMigrationLock(sql, async () => {
+    if (!options.dryRun && (await prepareMigrations(sql))) console.log("Plain Postgres: created the Supabase role names the migrations use (supabase/plain-postgres-roles.sql).");
+    const applied = await appliedMigrations(sql);
 
     for (const changed of changedSinceApplied(files, applied)) {
       console.warn(`Warning: ${changed} changed after it was applied. Migrations are not re-run; put changes in a new file.`);
@@ -100,20 +81,18 @@ async function main() {
       }
       process.stdout.write(`Applying ${file.name} ... `);
       try {
-        await sql.begin(async (transaction) => {
-          await transaction.unsafe(file.sql);
-          await transaction`insert into schema_migrations (filename, checksum) values (${file.name}, ${checksumOf(file.sql)})`;
-        });
+        await applyMigration(sql, file);
         console.log("done");
       } catch (error) {
         console.log("failed");
-        const detail = error instanceof Error ? error.message : String(error);
+        const cause = error instanceof MigrationFailed ? error.cause : error;
+        const detail = cause instanceof Error ? cause.message : String(cause);
         return fail(`${file.name} failed and was rolled back: ${detail}\nNothing after it ran. If this database was set up by hand, see --mark-applied.`);
       }
     }
     if (!options.dryRun) console.log(`Applied ${pending.length} migration${pending.length === 1 ? "" : "s"}.`);
+    });
   } finally {
-    await sql`select pg_advisory_unlock(${LOCK_KEY})`.catch(() => undefined);
     await sql.end({ timeout: 5 });
   }
 }

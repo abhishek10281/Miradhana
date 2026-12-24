@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
+import { secretContext } from "@/lib/secretColumns";
 
 /** A stored Kite Connect app (the person's own) and its current session. */
 export interface KiteConn {
@@ -21,13 +22,13 @@ export async function getKite(userId: string): Promise<KiteConn | null> {
   if (!data) return null;
   let token: string | null = null;
   try {
-    token = data.access_token_enc ? decrypt(data.access_token_enc) : null;
+    token = data.access_token_enc ? decrypt(data.access_token_enc, secretContext("kite_connections", "access_token_enc", { user_id: userId })) : null;
   } catch {
     token = null;
   }
   return {
     apiKey: data.api_key,
-    apiSecret: decrypt(data.api_secret_enc),
+    apiSecret: decrypt(data.api_secret_enc, secretContext("kite_connections", "api_secret_enc", { user_id: userId })),
     token,
     kiteUserId: data.kite_user_id,
     kiteUserName: data.kite_user_name,
@@ -44,7 +45,7 @@ export async function saveKeys(userId: string, apiKey: string, apiSecret: string
   const client = db();
   if (!client) throw new Error("database not configured");
   const { error } = await client.from("kite_connections").upsert(
-    { user_id: userId, api_key: apiKey, api_secret_enc: encrypt(apiSecret), access_token_enc: null, token_expires_at: null, updated_at: new Date().toISOString() },
+    { user_id: userId, api_key: apiKey, api_secret_enc: encrypt(apiSecret, secretContext("kite_connections", "api_secret_enc", { user_id: userId })), access_token_enc: null, token_expires_at: null, updated_at: new Date().toISOString() },
     { onConflict: "user_id" },
   );
   if (error) throw new Error(error.message);
@@ -56,7 +57,7 @@ export async function saveSession(userId: string, token: string, expiresAt: Date
   if (!client) throw new Error("database not configured");
   const { error } = await client
     .from("kite_connections")
-    .update({ access_token_enc: encrypt(token), token_expires_at: expiresAt.toISOString(), kite_user_id: kiteUserId, kite_user_name: kiteUserName ?? null, updated_at: new Date().toISOString() })
+    .update({ access_token_enc: encrypt(token, secretContext("kite_connections", "access_token_enc", { user_id: userId })), token_expires_at: expiresAt.toISOString(), kite_user_id: kiteUserId, kite_user_name: kiteUserName ?? null, updated_at: new Date().toISOString() })
     .eq("user_id", userId);
   if (error) throw new Error(error.message);
 }
