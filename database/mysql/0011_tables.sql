@@ -6,7 +6,7 @@
 -- * times are kept in UTC; numbers in decimal, never floating point
 -- * json columns carry the comment 'json', because MariaDB reports them as plain text
 -- * audit_log.action isn't limited to a list here: src/lib/audit.ts decides what may be written
--- * saving a snapshot and logging settings changes happen in src/lib/mysqlRest.ts, not in functions or triggers
+-- * saving a snapshot and logging settings changes happen in src/lib/tableRest.ts, not in functions or triggers
 --
 -- Table changes can't be rolled back on MySQL, so every statement must be safe to run twice.
 -- A later Postgres migration that changes a table needs a file with the same number here.

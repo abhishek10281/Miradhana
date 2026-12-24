@@ -39,7 +39,7 @@ without a record yet is in [features.md](features.md#planned).
 | [specs/brokers-settings.md](specs/brokers-settings.md) | Settings → Brokers: one list, a Connect for every broker | finance-brokers | Shipped |
 | [specs/demo-makes-way.md](specs/demo-makes-way.md) | The demo's made-up stocks and funds go at the first real save | platform | Shipped |
 | [specs/secure-settings.md](specs/secure-settings.md) | Settings → Database: your own database by connection string, envelope encryption, key changes | platform | Shipped |
-| [specs/any-sql-database.md](specs/any-sql-database.md) | MySQL, MariaDB, SQL Server and SQLite beside Postgres | platform | MySQL and MariaDB shipped |
+| [specs/any-sql-database.md](specs/any-sql-database.md) | MySQL, MariaDB and SQLite beside Postgres | platform | Shipped |
 | [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |
 | [specs/simpler-screens.md](specs/simpler-screens.md) | Gold and blue theme, money first, calmer warnings, one box deep, long pages split into tabs | platform | Shipped |
 | [specs/broker-mcp-router.md](specs/broker-mcp-router.md) | One MCP server that routes an assistant to your connected brokers (research) | architect, then finance-brokers and platform | Planned |

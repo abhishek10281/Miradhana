@@ -1,9 +1,10 @@
 /**
- * Answers the requests supabase-js makes (src/lib/restCall.ts) from MySQL or
- * MariaDB, with the same results as src/lib/postgrest.ts gives on Postgres.
+ * Answers the requests supabase-js makes (src/lib/restCall.ts) from a database
+ * other than Postgres, with the same results as src/lib/postgrest.ts gives on Postgres.
  * What Postgres does in one statement or in functions happens here inside one
  * transaction: returning changed rows, saving a snapshot, and keeping the
- * history of synced settings.
+ * history of synced settings. The few words the databases disagree on come from
+ * a dialect: src/lib/mysqlDb.ts and src/lib/sqliteDb.ts each have one.
  */
 import { randomUUID } from "node:crypto";
 import { parseRestCall, plainName, restAnswer, rowsAnswer, type RestCall, type RestFilter } from "./restCall";
@@ -12,61 +13,39 @@ import { snapshotWrites, type SavedHoldingRow, type SavedSipRow, type SnapshotPa
 type RowValues = Record<string, unknown>;
 
 /** Runs one statement; rows for a select, nothing for a change. */
-export interface MysqlRunner {
+export interface TableRunner {
   query: (sql: string, values?: unknown[]) => Promise<RowValues[]>;
 }
 
 /** A database that can also run several statements together, all or nothing. */
-export interface MysqlDatabase extends MysqlRunner {
-  transaction: <Result>(work: (runner: MysqlRunner) => Promise<Result>) => Promise<Result>;
+export interface TableDatabase extends TableRunner {
+  transaction: <Result>(work: (runner: TableRunner) => Promise<Result>) => Promise<Result>;
 }
 
 /** How a column's values travel between JavaScript and the database. */
-type ColumnKind = "json" | "boolean" | "time" | "date" | "number" | "text";
+export type ColumnKind = "json" | "boolean" | "time" | "date" | "number" | "text";
 
 /** Every column's kind and whether it may be empty, by `table.column`. */
-export type MysqlSchema = Map<string, { kind: ColumnKind; nullable: boolean }>;
+export type TableSchema = Map<string, { kind: ColumnKind; nullable: boolean }>;
 
-/** Reads the columns of the connected database. */
-export async function readMysqlSchema(database: MysqlRunner): Promise<MysqlSchema> {
-  const columns = await database.query(
-    "select table_name as table_name, column_name as column_name, data_type as data_type, column_type as column_type, is_nullable as is_nullable, column_comment as column_comment from information_schema.columns where table_schema = database()",
-  );
-  const kindOf = (column: RowValues): ColumnKind => {
-    if (column.column_comment === "json") return "json";
-    if (column.column_type === "tinyint(1)") return "boolean";
-    const type = String(column.data_type);
-    return type === "datetime" ? "time" : type === "date" ? "date" : ["decimal", "int", "bigint"].includes(type) ? "number" : "text";
-  };
-  return new Map(columns.map((column) => [`${column.table_name}.${column.column_name}`, { kind: kindOf(column), nullable: column.is_nullable === "YES" }]));
-}
-
-const quoteName = (name: string) => `\`${plainName(name)}\``;
-
-/** A value as the database takes it. Times are kept in UTC; numbers go as text, so none is rounded on the way. */
-function toDatabase(kind: ColumnKind, value: unknown): string | number | null {
-  if (value === undefined || value === null) return null;
-  switch (kind) {
-    case "json":
-      return JSON.stringify(value);
-    case "boolean":
-      return value === true || value === "true" || value === 1 ? 1 : 0;
-    case "time":
-      return new Date(value as string).toISOString().replace("T", " ").replace("Z", "");
-    case "date":
-      return String(value).slice(0, 10);
-    default:
-      return typeof value === "object" ? JSON.stringify(value) : String(value);
-  }
-}
-
-/** A value from the database as PostgREST would answer it. */
-function fromDatabase(kind: ColumnKind, value: unknown): unknown {
-  if (value === null || value === undefined) return null;
-  if (kind === "json") return typeof value === "string" ? JSON.parse(value) : value;
-  if (kind === "boolean") return Boolean(value);
-  if (kind === "number") return Number(value);
-  return value;
+/** What differs between the databases that share this module. */
+export interface TableDialect {
+  /** reads every column of the connected database */
+  readSchema: (database: TableRunner) => Promise<TableSchema>;
+  /** the names of its tables */
+  tableNames: (database: TableRunner) => Promise<string[]>;
+  /** puts a name in this database's quotes */
+  quote: (name: string) => string;
+  /** ends an insert that replaces the rows already there: the columns that identify a row, and those to replace */
+  replace: (keys: string[], columns: string[]) => string;
+  /** ends a select that keeps other changes to the same rows waiting */
+  lock: string;
+  /** how many values one statement takes */
+  maxValues: number;
+  toDatabase: (kind: ColumnKind, value: unknown) => string | number | null;
+  fromDatabase: (kind: ColumnKind, value: unknown) => unknown;
+  /** the database's error in Postgres's words, or null when the connection failed rather than the query */
+  queryError: (error: unknown) => { message: string; code: string } | null;
 }
 
 const OPERATORS: Record<string, string> = { eq: "=", neq: "<>", lt: "<", lte: "<=", gt: ">", gte: ">=" };
@@ -78,65 +57,69 @@ const canonical = (value: unknown): string =>
 /** The statements one table needs, with its values converted both ways. */
 class TableAccess {
   constructor(
-    private readonly runner: MysqlRunner,
-    private readonly schema: MysqlSchema,
+    private readonly runner: TableRunner,
+    private readonly schema: TableSchema,
+    private readonly dialect: TableDialect,
     private readonly table: string,
   ) {}
+
+  private quote = (name: string) => this.dialect.quote(plainName(name));
 
   private kind = (column: string) => this.schema.get(`${this.table}.${column}`)?.kind ?? "text";
 
   private where(filters: RestFilter[], values: unknown[]): string {
     const parts = filters.map(({ column, operator, value, values: several }) => {
       const kind = this.kind(column);
-      if (operator === "is") return `${quoteName(column)} is ${value === "null" ? "null" : value === "true" ? "true" : "false"}`;
-      if (operator === "in") return `${quoteName(column)} in (${several.map((item) => (values.push(toDatabase(kind, item)), "?")).join(", ")})`;
-      values.push(toDatabase(kind, value));
-      return `${quoteName(column)} ${OPERATORS[operator]} ?`;
+      if (operator === "is") return `${this.quote(column)} is ${value === "null" ? "null" : value === "true" ? "true" : "false"}`;
+      if (operator === "in") return `${this.quote(column)} in (${several.map((item) => (values.push(this.dialect.toDatabase(kind, item)), "?")).join(", ")})`;
+      values.push(this.dialect.toDatabase(kind, value));
+      return `${this.quote(column)} ${OPERATORS[operator]} ?`;
     });
     return parts.length ? ` where ${parts.join(" and ")}` : "";
   }
 
   async select(call: Pick<RestCall, "filters"> & Partial<Pick<RestCall, "columns" | "order" | "limit" | "offset">>, lock = false): Promise<RowValues[]> {
     const values: unknown[] = [];
-    let sql = `select ${call.columns?.map(quoteName).join(", ") || "*"} from ${quoteName(this.table)}${this.where(call.filters, values)}`;
-    // Postgres puts empty values last going up and first going down; MySQL does the opposite.
+    let sql = `select ${call.columns?.map(this.quote).join(", ") || "*"} from ${this.quote(this.table)}${this.where(call.filters, values)}`;
+    // Postgres puts empty values last going up and first going down; the others do the opposite.
     const order = (call.order ?? []).flatMap(({ column, descending }) => {
       const direction = descending ? "desc" : "asc";
       const nullable = this.schema.get(`${this.table}.${column}`)?.nullable;
-      return [...(nullable ? [`${quoteName(column)} is null ${direction}`] : []), `${quoteName(column)} ${direction}`];
+      return [...(nullable ? [`${this.quote(column)} is null ${direction}`] : []), `${this.quote(column)} ${direction}`];
     });
     if (order.length) sql += ` order by ${order.join(", ")}`;
     if (call.limit != null || call.offset != null) sql += ` limit ${call.limit ?? Number.MAX_SAFE_INTEGER} offset ${call.offset ?? 0}`;
-    const rows = await this.runner.query(lock ? `${sql} for update` : sql, values);
-    return rows.map((row) => Object.fromEntries(Object.entries(row).map(([column, value]) => [column, fromDatabase(this.kind(column), value)])));
+    const rows = await this.runner.query(lock ? sql + this.dialect.lock : sql, values);
+    return rows.map((row) => Object.fromEntries(Object.entries(row).map(([column, value]) => [column, this.dialect.fromDatabase(this.kind(column), value)])));
   }
 
   /** Inserts rows; `updateKeys` replaces the ones already there instead of failing. */
   async insert(rows: RowValues[], updateKeys: string[] | null = null) {
     if (!rows.length) return;
     const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
-    const values = rows.flatMap((row) => columns.map((column) => toDatabase(this.kind(column), row[column])));
-    let sql = `insert into ${quoteName(this.table)} (${columns.map(quoteName).join(", ")}) values ${rows.map(() => `(${columns.map(() => "?").join(", ")})`).join(", ")}`;
-    if (updateKeys) {
-      const updates = columns.filter((column) => !updateKeys.includes(column));
-      sql += ` on duplicate key update ${(updates.length ? updates : [columns[0]]).map((column) => `${quoteName(column)} = values(${quoteName(column)})`).join(", ")}`;
+    const updates = updateKeys && columns.filter((column) => !updateKeys.includes(column));
+    const ending = updateKeys && updates ? this.dialect.replace(updateKeys.map(this.quote), (updates.length ? updates : [columns[0]]).map(this.quote)) : "";
+    const atOnce = Math.max(1, Math.floor(this.dialect.maxValues / columns.length));
+    for (let start = 0; start < rows.length; start += atOnce) {
+      const batch = rows.slice(start, start + atOnce);
+      const values = batch.flatMap((row) => columns.map((column) => this.dialect.toDatabase(this.kind(column), row[column])));
+      await this.runner.query(`insert into ${this.quote(this.table)} (${columns.map(this.quote).join(", ")}) values ${batch.map(() => `(${columns.map(() => "?").join(", ")})`).join(", ")}${ending}`, values);
     }
-    await this.runner.query(sql, values);
   }
 
   async update(change: RowValues, filters: RestFilter[]) {
     const columns = Object.keys(change);
-    const values: unknown[] = columns.map((column) => toDatabase(this.kind(column), change[column]));
-    await this.runner.query(`update ${quoteName(this.table)} set ${columns.map((column) => `${quoteName(column)} = ?`).join(", ")}${this.where(filters, values)}`, values);
+    const values: unknown[] = columns.map((column) => this.dialect.toDatabase(this.kind(column), change[column]));
+    await this.runner.query(`update ${this.quote(this.table)} set ${columns.map((column) => `${this.quote(column)} = ?`).join(", ")}${this.where(filters, values)}`, values);
   }
 
   async remove(filters: RestFilter[]) {
     const values: unknown[] = [];
-    await this.runner.query(`delete from ${quoteName(this.table)}${this.where(filters, values)}`, values);
+    await this.runner.query(`delete from ${this.quote(this.table)}${this.where(filters, values)}`, values);
   }
 
   /** What identifies a row by these columns, whichever side its values came from. */
-  keyOf = (row: RowValues, columns: string[]) => JSON.stringify(columns.map((column) => toDatabase(this.kind(column), row[column])));
+  keyOf = (row: RowValues, columns: string[]) => JSON.stringify(columns.map((column) => this.dialect.toDatabase(this.kind(column), row[column])));
 
   /** The saved rows, locked, that share these columns with any of the given ones. */
   async matching(rows: RowValues[], columns: string[]): Promise<Map<string, RowValues>> {
@@ -179,7 +162,7 @@ async function insertRows(call: RestCall, table: (name: string) => TableAccess):
     await target.insert(fresh);
     return fresh;
   }
-  // Postgres keeps this history with a trigger; many hosted MySQL servers don't let you create one.
+  // Postgres keeps this history with a trigger; many hosted MySQL servers don't let you create one, so it happens here for every other database.
   const before = call.name === "app_state" ? await target.matching(call.rows, keys) : null;
   await target.insert(call.rows, keys);
   if (before) {
@@ -189,32 +172,16 @@ async function insertRows(call: RestCall, table: (name: string) => TableAccess):
   return call.rows;
 }
 
-/** MySQL's errors in the words the rest of the app knows from Postgres. */
-function restError(error: unknown): { message: string; code: string } {
-  const { code, message } = error as { code?: string; message?: string };
-  if (code === "ER_NO_SUCH_TABLE") return { message: `relation "${message?.match(/\.(\w+)'/)?.[1] ?? "table"}" does not exist`, code: "42P01" };
-  if (code === "ER_BAD_FIELD_ERROR") return { message: "column does not exist", code: "42703" };
-  if (code === "ER_DUP_ENTRY") return { message: "duplicate key value violates unique constraint", code: "23505" };
-  return { message: String(message ?? error), code: code ?? "embedded" };
-}
-
-/** Whether the database refused the query itself, so its answer is worth passing on, rather than the connection failing. */
-function aboutTheQuery(error: unknown): boolean {
-  const { code, sqlState, fatal } = error as { code?: string; sqlState?: string; fatal?: boolean };
-  if (!code) return true;
-  return Boolean(sqlState) && !fatal && !/ACCESS_DENIED|LOCK_DEADLOCK|LOCK_WAIT_TIMEOUT/.test(code);
-}
-
 /** Answers one request. A query the database refuses is a 400, as from PostgREST; a lost connection is thrown. */
-export async function handleMysqlRest(database: MysqlDatabase, schema: MysqlSchema, request: Request): Promise<Response> {
+export async function handleTableRest(database: TableDatabase, schema: TableSchema, dialect: TableDialect, request: Request): Promise<Response> {
   try {
     const call = await parseRestCall(request);
     if (!call) return restAnswer(404, { message: "not found" });
-    if (call.method === "GET") return rowsAnswer(call, await new TableAccess(database, schema, call.name).select(call));
+    if (call.method === "GET") return rowsAnswer(call, await new TableAccess(database, schema, dialect, call.name).select(call));
     if (call.method === "POST" && !call.rows.length) return restAnswer(201, []);
     if (call.method === "RPC" && call.name !== "ingest_snapshot") return restAnswer(404, { message: "function does not exist", code: "PGRST202" });
     return await database.transaction(async (runner) => {
-      const table = (name: string) => new TableAccess(runner, schema, name);
+      const table = (name: string) => new TableAccess(runner, schema, dialect, name);
       if (call.method === "RPC") return restAnswer(200, await ingestSnapshot(table, call.body));
       if (call.method === "POST") {
         const rows = await insertRows(call, table);
@@ -227,7 +194,9 @@ export async function handleMysqlRest(database: MysqlDatabase, schema: MysqlSche
       return call.wantsRows ? rowsAnswer(call, touched.map((row) => ({ ...row, ...call.body }))) : restAnswer(204);
     });
   } catch (error) {
-    if (aboutTheQuery(error)) return restAnswer(400, restError(error));
+    // Without a code it's Miradhana's own refusal, such as a name that isn't plain.
+    const refused = (error as { code?: string }).code ? dialect.queryError(error) : { message: String((error as Error).message ?? error), code: "embedded" };
+    if (refused) return restAnswer(400, refused);
     throw error;
   }
 }

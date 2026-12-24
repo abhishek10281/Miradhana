@@ -1,5 +1,5 @@
 /**
- * Settings → Database against a real Postgres, MySQL or MariaDB: starts the built app with an
+ * Settings → Database against a real Postgres, MySQL, MariaDB or SQLite: starts the built app with an
  * encryption key and an empty secrets folder, connects a new database through
  * the API as the page does, and checks that data really moves there, that no
  * answer or file shows the password, that a key change can be finished with
@@ -7,34 +7,42 @@
  *
  * Usage: CHECK_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres \
  *          npx tsx scripts/agents/database-settings-check.ts <app port>
- * A mysql:// address checks MySQL or MariaDB the same way.
+ * A mysql:// address checks MySQL or MariaDB the same way, and `sqlite:` a file in a new folder.
  * Needs `npm run build` first and a user that may create databases. It makes
  * its own database and drops it at the end.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import mysql from "mysql2/promise";
 import postgres from "postgres";
-import { handleMysqlRest, readMysqlSchema } from "../../src/lib/mysqlRest";
-import { openMysql } from "../../src/lib/mysqlDb";
+import { mysqlDialect, openMysql } from "../../src/lib/mysqlDb";
 import { openPostgres } from "../../src/lib/postgresDb";
+import { openSqlite, sqliteDialect } from "../../src/lib/sqliteDb";
+import { handleTableRest } from "../../src/lib/tableRest";
 import { parseDatabaseUrl } from "../../src/lib/databaseUrl";
 import { answersOf, difference, loadExport } from "./database-parity";
 
 const port = process.argv[2] ?? "3290";
 const adminUrl = process.env.CHECK_DATABASE_URL;
 if (!adminUrl) throw new Error("Set CHECK_DATABASE_URL to a database server this check may create a database in.");
+const onSqlite = adminUrl.startsWith("sqlite:");
 const onMysql = /^(mysql|mariadb):/.test(adminUrl);
 const origin = `http://localhost:${port}`;
 const secretsFolder = mkdtempSync(join(tmpdir(), "miradhana-secrets-"));
+const sqliteFolder = mkdtempSync(join(tmpdir(), "miradhana-sqlite-"));
+process.env.MIRADHANA_SQLITE_DIR = sqliteFolder;
 const databaseName = `miradhana_check_${randomBytes(4).toString("hex")}`;
 const role = `${databaseName}_user`;
 const password = randomBytes(12).toString("hex");
 /** One plain connection for the check itself. Values in `text` are the check's own. */
 async function openDirect(url: string): Promise<{ query: (text: string) => Promise<Record<string, unknown>[]>; end: () => Promise<void> }> {
+  if (onSqlite) {
+    const file = openSqlite(`${databaseName}.db`);
+    return { query: file.query, end: file.close };
+  }
   if (!onMysql) {
     const sql = postgres(url, { max: 1, onnotice: () => {} });
     return { query: async (text) => [...(await sql.unsafe(text))], end: () => sql.end() };
@@ -45,12 +53,14 @@ async function openDirect(url: string): Promise<{ query: (text: string) => Promi
   return { query: async (text) => ([] as Record<string, unknown>[]).concat((await connection.query(text))[0] as unknown as Record<string, unknown>[]), end: () => connection.end() };
 }
 
-const target = new URL(adminUrl);
-target.username = role;
-target.password = password;
-target.pathname = `/${databaseName}`;
 const certificate = process.env.CHECK_DATABASE_CA;
-target.search = certificate ? "" : "?sslmode=disable";
+const target = new URL(onSqlite ? `sqlite:${databaseName}.db` : adminUrl);
+if (!onSqlite) {
+  target.username = role;
+  target.password = password;
+  target.pathname = `/${databaseName}`;
+  target.search = certificate ? "" : "?sslmode=disable";
+}
 const firstKey = randomBytes(32).toString("base64");
 const secondKey = randomBytes(32).toString("base64");
 
@@ -77,7 +87,7 @@ async function start(environment: Record<string, string>) {
   stop();
   await new Promise((resolve) => setTimeout(resolve, 500));
   const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(SUPABASE_|AUTH_|MIRADHANA_|NEXT_PUBLIC_|DATABASE_URL|VERCEL)/.test(name)));
-  app = spawn("npx", ["next", "start", "-p", port], { env: { ...clean, MIRADHANA_SECRETS_DIR: secretsFolder, MIRADHANA_DATA_SOURCES: "all", ...environment } as unknown as NodeJS.ProcessEnv, detached: true, stdio: "ignore" });
+  app = spawn("npx", ["next", "start", "-p", port], { env: { ...clean, MIRADHANA_SECRETS_DIR: secretsFolder, MIRADHANA_SQLITE_DIR: sqliteFolder, MIRADHANA_DATA_SOURCES: "all", ...environment } as unknown as NodeJS.ProcessEnv, detached: true, stdio: "ignore" });
   for (let attempt = 0; attempt < 60; attempt++) {
     if (await fetch(`${origin}/icon.svg`).then(() => true, () => false)) return;
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -105,27 +115,34 @@ async function check() {
   const exported = (await call("GET", "/api/account/export?format=json")).body.tables as unknown as Record<string, Record<string, unknown>[]>;
   const expected = await answersOf(call);
   ok((await call("PUT", "/api/settings/database", { url, certificate }, { origin: "https://evil.example" })).status === 403, "another site can't");
-  const wrong = await call("POST", "/api/settings/database/test", { url: url.replace(password, "wrongpassword"), certificate });
-  ok(wrong.status === 422 && String(wrong.body.error).includes("refused") && !JSON.stringify(wrong.body).includes(role), "a wrong password is explained without details");
-  ok((await call("POST", "/api/settings/database/test", { url: `${target.protocol}//a:b@169.254.169.254/x?sslmode=disable` })).status === 422, "the metadata address is refused");
+  if (onSqlite) {
+    for (const outside of ["sqlite:../outside.db", "sqlite:/etc/outside.db", "sqlite:..%2Foutside.db"]) ok((await call("POST", "/api/settings/database/test", { url: outside })).status === 400, `a file outside the folder is refused: ${outside}`);
+  } else {
+    const wrong = await call("POST", "/api/settings/database/test", { url: url.replace(password, "wrongpassword"), certificate });
+    ok(wrong.status === 422 && String(wrong.body.error).includes("refused") && !JSON.stringify(wrong.body).includes(role), "a wrong password is explained without details");
+    ok((await call("POST", "/api/settings/database/test", { url: `${target.protocol}//a:b@169.254.169.254/x?sslmode=disable` })).status === 422, "the metadata address is refused");
+  }
   const tested = await call("POST", "/api/settings/database/test", { url, certificate });
-  ok(tested.status === 200 && ((tested.body.report as { pending: string[] }).pending.length >= (onMysql ? 1 : 11)), "a test finds an empty database");
+  ok(tested.status === 200 && ((tested.body.report as { pending: string[] }).pending.length >= (onMysql || onSqlite ? 1 : 11)), "a test finds an empty database");
+  if (onSqlite) ok(!readdirSync(sqliteFolder).length, "and leaves no file behind");
   const asked = await call("PUT", "/api/settings/database", { url, certificate });
   ok(asked.status === 409 && Boolean(asked.body.needsTables), "connecting asks before it creates tables");
   const connected = await call("PUT", "/api/settings/database", { url, certificate, createTables: true });
   ok(connected.status === 200 && connected.body.storage === "own" && (connected.body.report as { pending: string[] }).pending.length === 0, `connected, tables made (${connected.status} ${connected.body.error ?? ""})`);
 
   const file = join(secretsFolder, "database.sealed");
-  ok(!readFileSync(file, "utf8").includes(password) && !readFileSync(file, "utf8").includes(role), "the saved file shows nothing");
+  ok(![password, role, databaseName].some((secret) => readFileSync(file, "utf8").includes(secret)), "the saved file shows nothing");
   ok((statSync(file).mode & 0o777) === 0o600 && (statSync(secretsFolder).mode & 0o777) === 0o700, "only the app's user can read it");
 
   const parsed = parseDatabaseUrl(url, certificate);
   if ("problem" in parsed) throw new Error(parsed.problem);
   const options = { connections: 1, queryTimeout: 20 };
-  if (onMysql) {
-    const database = openMysql(parsed.settings, [target.hostname], options);
-    const schema = await readMysqlSchema(database);
-    await loadExport((sent) => handleMysqlRest(database, schema, sent), exported);
+  if (onSqlite) ok((statSync(join(sqliteFolder, `${databaseName}.db`)).mode & 0o777) === 0o600, "and only that user can read the database file");
+  if (onMysql || onSqlite) {
+    const database = onSqlite ? openSqlite(parsed.settings.database) : openMysql(parsed.settings, [target.hostname], options);
+    const dialect = onSqlite ? sqliteDialect : mysqlDialect;
+    const schema = await dialect.readSchema(database);
+    await loadExport((sent) => handleTableRest(database, schema, dialect, sent), exported);
     await database.close();
   } else {
     const database = openPostgres(parsed.settings, [target.hostname], options);
@@ -150,7 +167,7 @@ async function check() {
   const direct = await openDirect(url);
   const [{ count }] = await direct.query("select count(*) as count from snapshots");
   ok(Number(count) === 1, "the rows are in that database");
-  const kinds = await direct.query(onMysql ? "select lower(json_type(value)) as kind from app_state where `key` = 'hiddenModules'" : "select jsonb_typeof(value) as kind from app_state where key = 'hiddenModules'").catch(() => []);
+  const kinds = await direct.query(onMysql || onSqlite ? "select lower(json_type(value)) as kind from app_state where `key` = 'hiddenModules'" : "select jsonb_typeof(value) as kind from app_state where key = 'hiddenModules'").catch(() => []);
   ok(kinds[0]?.kind === "array", "JSON is stored as JSON, not as text");
   const actions = (await direct.query("select action from audit_log")).map((row) => row.action);
   ok(String(actions).includes("database_connected"), "the change is in the activity log");
@@ -183,6 +200,15 @@ async function check() {
 
 /** Makes the database, runs the check, and always drops what it made. */
 async function main() {
+  if (onSqlite) {
+    try {
+      await check();
+    } finally {
+      stop();
+      for (const folder of [secretsFolder, sqliteFolder]) rmSync(folder, { recursive: true, force: true });
+    }
+    return finish();
+  }
   const admin = await openDirect(adminUrl!);
   try {
     if (onMysql) {
@@ -199,8 +225,13 @@ async function main() {
     await admin.query(`drop database if exists ${databaseName}${onMysql ? "" : " with (force)"}`);
     await admin.query(onMysql ? `drop user if exists '${role}'@'%'` : `drop role if exists ${role}`).catch(() => undefined);
     await admin.end();
-    rmSync(secretsFolder, { recursive: true, force: true });
+    for (const folder of [secretsFolder, sqliteFolder]) rmSync(folder, { recursive: true, force: true });
   }
+  finish();
+}
+
+/** Says how it went, and ends with an error when something was wrong. */
+function finish() {
   console.log(`database settings: ${failures} problem(s)`);
   process.exit(failures ? 1 : 0);
 }

@@ -657,17 +657,17 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 - Applies `supabase/migrations/*.sql` in order to any Postgres in `DATABASE_URL` (Supabase or plain Postgres),
   each file in its own transaction, and records it in `schema_migrations`; files already recorded are skipped.
-- `mysql://` and `mariadb://` addresses get `database/mysql/*.sql` instead. MySQL can't undo a table change, so every file is safe to run again.
+- `mysql://`, `mariadb://` and `sqlite:` addresses get `database/<kind>/*.sql` instead. MySQL can't undo a table change, so every file is safe to run again.
 - Plain Postgres: creates Supabase's role names first (`supabase/plain-postgres-roles.sql`).
 - `--dry-run` lists what would run; `--mark-applied[=0004]` records files on databases set up by hand in the SQL editor.
 - Warns when a recorded file was edited later. The connection string is never printed.
 
-### ✅ Settings → Database: connect your own Postgres, MySQL or MariaDB, encrypted
+### ✅ Settings → Database: connect your own Postgres, MySQL, MariaDB or SQLite, encrypted
 
 - Owners paste a connection string; Miradhana tests it, asks before creating its tables, and switches without a restart.
 - The string is encrypted before it's saved and never shown again. Only an install with sign-in, or one marked private, can change it.
 - Broker keys and tokens use the same encryption: a key of its own for each secret, sealed by the server's master key. **Encrypt again** finishes a key change.
-- MySQL 8 and MariaDB 10.6 or newer give the same figures as Postgres. SQL Server and SQLite are next: [specs/any-sql-database.md](specs/any-sql-database.md).
+- MySQL 8 and MariaDB 10.6 or newer give the same figures as Postgres, and so does a SQLite file on the server (`sqlite:miradhana.db`). SQL Server was skipped: [specs/any-sql-database.md](specs/any-sql-database.md).
 - Hosts without a disk (Vercel) use `MIRADHANA_DATABASE_URL`. Design record: [specs/secure-settings.md](specs/secure-settings.md).
 
 ### ✅ Setup check: `/setup` shows what's missing and how to fix it

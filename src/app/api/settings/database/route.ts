@@ -41,7 +41,7 @@ export async function PUT(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "The connection works, but the server couldn't save it. Check that it can write to MIRADHANA_SECRETS_DIR." }, { status: 500 });
   }
-  await recordAudit(email, "database_connected", { target: settings.host });
+  await recordAudit(email, "database_connected", { target: settings.host || settings.database });
   return NextResponse.json(await databaseView());
 }
 
@@ -50,9 +50,9 @@ export async function DELETE(request: NextRequest) {
   const owner = await ownerChange(request);
   if (owner.refused) return owner.refused;
   if (databaseLock() === "environment") return NextResponse.json({ error: "This install's database is set on the server, so it can't be changed here." }, { status: 409 });
-  let host: string | null = null;
   try {
-    host = currentDatabase()?.settings.host ?? null;
+    const settings = currentDatabase()?.settings;
+    const host = settings?.host || settings?.database;
     if (host) await recordAudit(owner.email, "database_disconnected", { target: host });
   } catch {
     // A connection that can't be opened any more can still be forgotten.

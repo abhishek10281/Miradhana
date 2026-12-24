@@ -16,6 +16,7 @@ playwright-report/
 .miradhana-data/
 # The encrypted database connection saved in Settings
 .miradhana-secrets/
+.miradhana-sqlite/
 
 # Python bytecode from the agent scripts (feature checks)
 __pycache__/

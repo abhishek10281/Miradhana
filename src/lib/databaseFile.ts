@@ -43,9 +43,12 @@ export function writeSavedDatabase(sealed: string) {
 /** Forgets the saved connection. */
 export const removeSavedDatabase = () => rmSync(filePath(), { force: true });
 
-/** Whether a file saved now would still be there tomorrow: not on serverless hosts, whose disk is read-only or thrown away. */
+/** Whether this is a host that runs each request on a disk that is read-only or thrown away. */
+export const serverless = () => Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY || process.env.K_SERVICE);
+
+/** Whether a file saved now would still be there tomorrow: not on serverless hosts, nor where the folder can't be written. */
 export function hostKeepsFiles(): boolean {
-  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY || process.env.K_SERVICE) return false;
+  if (serverless()) return false;
   try {
     accessSync(existsSync(folder()) ? folder() : dirname(folder()), constants.W_OK);
     return true;

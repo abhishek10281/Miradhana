@@ -106,7 +106,13 @@ export function DatabaseSection() {
           <dt>Data is kept in</dt>
           <dd>{STORAGE_LABEL[view.storage]}</dd>
         </div>
-        {connection && (
+        {connection?.kind === "sqlite" && (
+          <div>
+            <dt>File on the server</dt>
+            <dd className="wrap-anywhere">{connection.database}</dd>
+          </div>
+        )}
+        {connection && connection.kind !== "sqlite" && (
           <>
             <div>
               <dt>Server</dt>
@@ -169,7 +175,7 @@ export function DatabaseSection() {
       )}
       {confirming && (
         <div className="notice stack" role="alert">
-          <span>Miradhana forgets the connection string and goes back to its built-in database. Your data stays in {connection?.host ?? "your database"} and shows again when you reconnect.</span>
+          <span>Miradhana forgets the connection string and goes back to its built-in database. Your data stays in {connection?.host || connection?.database || "your database"} and shows again when you reconnect.</span>
           <span className="row">
             <button type="button" className="btn sm primary danger-fill" disabled={busy} onClick={disconnect}>
               {busy ? "Disconnecting…" : "Disconnect"}

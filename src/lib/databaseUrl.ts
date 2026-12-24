@@ -7,9 +7,9 @@
 import { BlockList, isIP } from "node:net";
 
 /** The kinds of database Miradhana can use by connection string. MariaDB counts as MySQL. */
-export type DatabaseKind = "postgres" | "mysql";
+export type DatabaseKind = "postgres" | "mysql" | "sqlite";
 
-/** A connection string taken apart. `encrypted` is false only for `sslmode=disable` (`ssl-mode=DISABLED` on MySQL). */
+/** A connection string taken apart. SQLite has only a `database`: the name of its file. `encrypted` is false only for `sslmode=disable` (`ssl-mode=DISABLED` on MySQL). */
 export interface DatabaseSettings {
   kind: DatabaseKind;
   host: string;
@@ -49,13 +49,21 @@ const decode = (part: string) => {
   }
 };
 
-/** Reads `postgresql://user:password@host:port/database`, or the same with `mysql://` or `mariadb://`. Problems never repeat what was typed. */
+/** Reads `sqlite:<file name>`. A name only: the server decides which folder its files are in (MIRADHANA_SQLITE_DIR). */
+function parseSqliteName(trimmed: string): { settings: DatabaseSettings } | { problem: string } {
+  const name = trimmed.replace(/^sqlite:(\/\/)?/i, "");
+  if (!/^[a-z0-9][a-z0-9._-]{0,99}\.(db|sqlite|sqlite3)$/i.test(name)) return { problem: "For SQLite, give a file name without a folder, ending in .db: sqlite:miradhana.db" };
+  return { settings: { kind: "sqlite", host: "", port: 0, database: name, user: "", password: "", encrypted: false } };
+}
+
+/** Reads `postgresql://user:password@host:port/database`, the same with `mysql://` or `mariadb://`, or `sqlite:<file name>`. Problems never repeat what was typed. */
 export function parseDatabaseUrl(text: string, certificate?: string): { settings: DatabaseSettings } | { problem: string } {
   const trimmed = text.trim();
   if (!trimmed) return { problem: "Paste your database's connection string." };
   if (trimmed.length > MAX_URL) return { problem: "That's too long to be a connection string." };
+  if (/^sqlite:/i.test(trimmed)) return parseSqliteName(trimmed);
   const scheme = SCHEMES[trimmed.match(/^([a-z]+):\/\//i)?.[1].toLowerCase() ?? ""];
-  if (!scheme) return { problem: "The connection string should start with postgresql://, mysql:// or mariadb://" };
+  if (!scheme) return { problem: "The connection string should start with postgresql://, mysql://, mariadb:// or sqlite:" };
   let url: URL;
   try {
     // An ordinary web scheme, so the host is checked and normalised the way every URL parser does it.
@@ -143,6 +151,7 @@ export class DatabaseProblem extends Error {}
 /** A failed connection as one plain sentence, from its error code. Never the server's own words, which can name users and hosts. */
 export function connectionProblem(error: unknown): string {
   const code = String((error as { code?: unknown } | null)?.code ?? "");
+  if (code === "ERR_SQLITE_ERROR" || code === "EACCES" || code === "EROFS") return "The SQLite file can't be opened or written. Check that the server can write to MIRADHANA_SQLITE_DIR, that the disk isn't full, and that the file is a SQLite database.";
   if (code === "HANDSHAKE_SSL_ERROR") return connectionProblem({ code: "CERT_" });
   if (code === "PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED") return "That server only takes passwords over an encrypted connection. Take the option that turns encryption off out of the connection string.";
   if (code === "28P01" || code === "28000" || code === "ER_ACCESS_DENIED_ERROR") return "The database refused the user name or password.";

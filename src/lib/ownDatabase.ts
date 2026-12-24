@@ -2,10 +2,12 @@ import "server-only";
 import { lookup } from "node:dns/promises";
 import { decrypt } from "@/lib/crypto";
 import { environmentDatabase, openOnPurpose } from "@/lib/config";
-import { readSavedDatabase, savedDatabaseVersion } from "@/lib/databaseFile";
+import { readSavedDatabase, savedDatabaseVersion, serverless } from "@/lib/databaseFile";
 import { DatabaseProblem, connectionProblem, destinationProblem, parseDatabaseUrl, type DatabaseSettings } from "@/lib/databaseUrl";
 import type { MigrationFile } from "@/lib/migrations";
 import { DATABASE_CONTEXT } from "@/lib/secretColumns";
+import { applyTableFiles, tableStatus } from "@/lib/tableMigrations";
+import { handleTableRest, type TableDatabase, type TableDialect, type TableSchema } from "@/lib/tableRest";
 
 /**
  * Your own database, reached by connection string: MIRADHANA_DATABASE_URL, or
@@ -39,6 +41,12 @@ export type DatabaseOrigin = "environment" | "settings";
  * it is on a private network.
  */
 export async function openOwnDatabase(settings: DatabaseSettings, from: DatabaseOrigin, options: { connections: number; queryTimeout: number }): Promise<OwnDatabase> {
+  if (settings.kind === "sqlite") {
+    if (serverless()) throw new DatabaseProblem("This host doesn't keep files, so a SQLite file would be lost. Use a database server instead.");
+    const { openSqlite, sqliteDialect } = await import("@/lib/sqliteDb");
+    const file = openSqlite(settings.database);
+    return throughTables(file, sqliteDialect, file.create);
+  }
   let addresses: string[];
   try {
     addresses = (await lookup(settings.host, { all: true })).map((found) => found.address);
@@ -48,14 +56,25 @@ export async function openOwnDatabase(settings: DatabaseSettings, from: Database
   const problem = destinationProblem(addresses, { allowPrivate: from === "environment" || openOnPurpose(), encrypted: settings.encrypted });
   if (problem) throw new DatabaseProblem(problem);
   if (settings.kind === "postgres") return (await import("@/lib/postgresDb")).openPostgres(settings, addresses, options);
-  const [{ applyMysqlMigrations, mysqlMigrationStatus, openMysql }, { handleMysqlRest, readMysqlSchema }] = await Promise.all([import("@/lib/mysqlDb"), import("@/lib/mysqlRest")]);
-  const database = openMysql(settings, addresses, options);
-  let schema: Awaited<ReturnType<typeof readMysqlSchema>> | undefined;
+  const { mysqlDialect, openMysql } = await import("@/lib/mysqlDb");
+  return throughTables(openMysql(settings, addresses, options), mysqlDialect);
+}
+
+/** An OwnDatabase out of any database that has a dialect (src/lib/tableRest.ts). */
+function throughTables(database: TableDatabase & Pick<OwnDatabase, "version" | "close">, dialect: TableDialect, prepare?: () => Promise<void>): OwnDatabase {
+  let schema: TableSchema | undefined;
   return {
-    answer: async (request) => handleMysqlRest(database, (schema ??= await readMysqlSchema(database)), request),
+    answer: async (request) => {
+      // An empty database isn't remembered: its tables may be made while this server runs.
+      if (!schema?.size) schema = await dialect.readSchema(database);
+      return handleTableRest(database, schema, dialect, request);
+    },
     version: database.version,
-    status: (files) => mysqlMigrationStatus(database, files),
-    createTables: async (files) => void (await applyMysqlMigrations(database, files)),
+    status: (files) => tableStatus(database, dialect, files),
+    createTables: async (files) => {
+      await prepare?.();
+      await applyTableFiles(database, dialect, files);
+    },
     close: database.close,
   };
 }

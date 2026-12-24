@@ -114,8 +114,8 @@ isn't available. CI runs the same check in the **Demo-mode smoke test** job.
   (next number, snake_case), written to be re-runnable (`if not exists`).
 - They must also run on plain Postgres (CI applies them to Postgres 16 with
   only `supabase/plain-postgres-roles.sql` first), so avoid Supabase-only features.
-- A change to tables also needs a file with the same number in `database/mysql/`,
-  safe to run again because MySQL can't undo a table change; `npm test -- mysql-tables` compares the two.
+- A change to tables also needs a file with the same number in `database/mysql/` and `database/sqlite/`,
+  safe to run again because MySQL can't undo a table change; `npm test -- database-tables` compares them.
 - Apply them with `DATABASE_URL=... npm run db:migrate` (records each file in
   `schema_migrations`), or in the Supabase SQL editor, **before** merging the pull request
   that needs them, and save the snippet with the same name as the file plus a
