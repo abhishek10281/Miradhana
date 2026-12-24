@@ -31,7 +31,7 @@ any backfill. "None" if it only reads what exists. Synced settings count here.
 ## API
 
 Each route added or changed: method, path, request, response, errors, auth.
-The same routes go in docs/api.md and its change log.
+The same routes go in docs/reference/api.md and its change log.
 
 ## Logic
 

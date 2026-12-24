@@ -5,7 +5,7 @@
 
 ## Context
 
-Phases 5 and 6 of the [roadmap](../roadmap.md) need constrained optimization
+Phases 5 and 6 of the [roadmap](../planning/roadmap.md) need constrained optimization
 (minimum variance with return, category, overlap, cost and downside-risk
 constraints), covariance shrinkage, walk-forward validation and Monte Carlo
 simulation. The owner asked for NumPy, Pandas, SciPy and CVXPY. TypeScript

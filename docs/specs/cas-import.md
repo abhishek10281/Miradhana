@@ -18,8 +18,7 @@ without connecting anything new.
 1. The person downloads a detailed CAS (CAMS: "CAS - CAMS+KFintech", or
    KFintech / MF Central) as a PDF. It is protected with a password they set
    when asking for it.
-2. Settings → Brokers → All connectors → **CAS statement** → **Read a CAS
-   statement**, and choose the PDF.
+2. Settings → Brokers → **CAS statement** → **Import**, and choose the PDF.
 3. Miradhana asks for the PDF's password and reads it **in the browser**.
 4. A preview lists each fund found: name, folio, units and value, and marks
    the ones already counted at a connected broker ("Already at Zerodha"). Only

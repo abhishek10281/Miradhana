@@ -1,9 +1,9 @@
 /**
- * Writes docs/database.md from the SQL files in supabase/migrations/, so the
+ * Writes docs/database/schema.md from the SQL files in supabase/migrations/, so the
  * record of the database schema always matches what the migrations create.
  *
- *   npm run docs:schema            rewrite docs/database.md
- *   npm run docs:schema -- --check exit 1 when docs/database.md is out of date (CI)
+ *   npm run docs:schema            rewrite docs/database/schema.md
+ *   npm run docs:schema -- --check exit 1 when docs/database/schema.md is out of date (CI)
  *
  * It reads the statements Miradhana's migrations use: `create table`,
  * `alter table ... add column`, `create index`, `create function` and
@@ -13,7 +13,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const MIGRATIONS_FOLDER = "supabase/migrations";
-const OUTPUT_PATH = "docs/database.md";
+const OUTPUT_PATH = "docs/database/schema.md";
 
 /** Words that start a table constraint line rather than a column. */
 const CONSTRAINT_WORDS = ["primary", "unique", "check", "constraint", "foreign", "exclude"];
@@ -170,7 +170,7 @@ function cell(text: string): string {
   return text.replace(/\|/g, "\\|");
 }
 
-/** Builds the full text of docs/database.md. */
+/** Builds the full text of docs/database/schema.md. */
 function renderDocument(): string {
   const { tables, migrations, functions } = readMigrations();
   const output: string[] = [
@@ -180,7 +180,7 @@ function renderDocument(): string {
     "",
     "The schema the migrations in `supabase/migrations/` create, table by table, and a change log by migration.",
     "Every table has row level security on with no policies: only the server, with the service role key, reads or writes it,",
-    "and every query is filtered to the signed-in person (`requireUser()`). See `docs/api.md` for the routes that use these tables.",
+    "and every query is filtered to the signed-in person (`requireUser()`). See `docs/reference/api.md` for the routes that use these tables.",
     "",
     "## Tables",
     "",

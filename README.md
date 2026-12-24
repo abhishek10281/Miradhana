@@ -38,7 +38,7 @@ Every feature is a module. All are on by default; `MIRADHANA_MODULES` picks a su
 | History (`history`) `/history` | SIPs by financial year with missed instalments, money in and out, SIP changes over time, redemptions and switches | Snapshots (saved automatically) and fund orders or a tradebook import |
 | Ask (`ask`) `/ask` | Questions about your own money, answered from your own data with the figures behind each answer | Nothing for the suggested questions; a model in [Ollama](https://ollama.com) to type your own |
 
-Settings (`/settings`, with Brokers at `/settings/brokers` and Account at `/settings/account`) and the setup check (`/setup`) are always there.
+Settings (`/settings`, with Brokers at `/settings/brokers`, Database for owners at `/settings/database` and Account at `/settings/account`) and the setup check (`/setup`) are always there.
 
 ### Data sources
 
@@ -147,8 +147,10 @@ A Vercel deployment with no database also works as a public demo: set `MIRADHANA
 | `0007_kite_sync_tokens.sql` | the hashed Kite sync token for `POST /api/portfolio/ingest` |
 | `0008_budget_setup.sql` | fixed monthly salary from a month onward, groups of fixed costs |
 | `0009_mf_swp_stp.sql` | SWP and STP plans and the redemptions and switches recorded from Coin or by hand |
+| `0010_brokers.sql` | which broker each holding sits at, broker connections with encrypted tokens |
+| `0011_settings_audit.sql` | activity log entries for database and encryption changes |
 
-Every table has row-level security on with no policies, so only the server's service role key can read or write, always for the signed-in user. Full schema: [docs/database.md](docs/database.md).
+Every table has row-level security on with no policies, so only the server's service role key can read or write, always for the signed-in user. Full schema: [docs/database/schema.md](docs/database/schema.md).
 
 ## How projections work
 
@@ -156,7 +158,7 @@ Every table has row-level security on with no policies, so only the server's ser
 - Arbitrage funds count as **debt**.
 - Every SIP steps up yearly by the rate set in Plan (a fund's own Fine-tune rate where set); returns by fund type come from Plan → Fine-tune and inflation from Insights.
 
-Projections are not advice: returns are smooth averages compounded monthly, and taxes and exit loads aren't modelled. Method: [docs/projections.md](docs/projections.md). The tax view uses India's FY 2026-27 rules and says so on screen.
+Projections are not advice: returns are smooth averages compounded monthly, and taxes and exit loads aren't modelled. Method: [docs/reference/projections.md](docs/reference/projections.md). The tax view uses India's FY 2026-27 rules and says so on screen.
 
 ## Commands
 
@@ -170,20 +172,20 @@ Projections are not advice: returns are smooth averages compounded monthly, and 
 | `npm run verify` | builds, starts the app in demo mode and opens every page at desktop and phone width (needs Python Playwright) |
 | `npm run db:migrate` | applies `supabase/migrations/*.sql` to the Postgres in `DATABASE_URL` (`-- --dry-run`, `-- --mark-applied[=0004]`) |
 | `npm run db:fake` | the built-in database with demo data behind a Supabase-compatible API on port 54321 |
-| `npm run docs:schema` | regenerates [docs/database.md](docs/database.md) from the migrations |
+| `npm run docs:schema` | regenerates [docs/database/schema.md](docs/database/schema.md) from the migrations |
 
 ## Adding a module
 
 1. Add it to `MODULES` in [`src/lib/modules.ts`](src/lib/modules.ts): key, label, route, description, what it needs and the API prefixes it owns (the middleware gates them).
 2. Create `src/app/<route>/page.tsx` (use `ModulePage`), with logic as pure, tested functions in `src/lib/` and UI in `src/components/`.
 3. Add an icon in `src/components/Nav.tsx`.
-4. Update [docs/architecture.md](docs/architecture.md), [docs/api.md](docs/api.md) and [docs/features.md](docs/features.md).
+4. Update [docs/reference/architecture.md](docs/reference/architecture.md), [docs/reference/api.md](docs/reference/api.md) and [docs/planning/features.md](docs/planning/features.md) ([how a feature goes from planned to done](docs/planning/features.md#plan-a-new-feature)).
 
 A new data source works the same way in [`src/lib/dataSources.ts`](src/lib/dataSources.ts).
 
 ## More
 
-- Features: [docs/features.md](docs/features.md) · architecture with diagrams: [docs/architecture.md](docs/architecture.md) · API: [docs/api.md](docs/api.md) · design system: [DESIGN.md](DESIGN.md) · decisions: [docs/decisions](docs/decisions/README.md) · how to contribute: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Stack: Next.js 15 (App Router), React 19, TypeScript, Zustand, Recharts, Postgres (PGlite built in, or Supabase), Auth.js (Google).
+- Features, done and planned: [docs/planning/features.md](docs/planning/features.md) · longer plan: [docs/planning/roadmap.md](docs/planning/roadmap.md) · architecture with diagrams: [docs/reference/architecture.md](docs/reference/architecture.md) · API: [docs/reference/api.md](docs/reference/api.md) · design system: [DESIGN.md](DESIGN.md) · decisions: [docs/decisions](docs/decisions/README.md) · how to contribute: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Stack: Next.js 15 (App Router), React 19, TypeScript, Zustand, Recharts, Postgres (PGlite built in, Supabase or your own database), Auth.js (Google).
 - On a phone: open it in Safari or Chrome and add it to the home screen; the UI uses a tab bar and safe areas.
 - Trademarks: Zerodha, Kite, Groww, INDmoney, Angel One, CAMS and KFintech are trademarks of their owners. Their names and logos appear only to say which broker you connect to, and aren't covered by Miradhana's MIT licence.

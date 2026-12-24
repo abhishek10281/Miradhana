@@ -1,6 +1,6 @@
 # Brokers: one portfolio from several
 
-- Status: Shipped (PR #3)
+- Status: Shipped (PR #3; INDmoney and broker logos in PR #19)
 - Owner agent: finance-brokers
 - Last updated: 2026-12-23 (INDmoney through its official MCP server)
 
@@ -12,7 +12,7 @@ it sits at, without ever being able to trade.
 
 ## User flow
 
-1. Settings → Brokers → All connectors: Zerodha (Kite quick connect or own app),
+1. Settings → Brokers → Connect: Zerodha (Kite quick connect or own app),
    Groww or INDmoney (sign in on the broker's own page), or Angel One (upload
    its holdings CSV).
 2. Miradhana reads the holdings once, read-only, and saves a snapshot when
@@ -95,7 +95,7 @@ Migration `0010_brokers.sql`:
 
 `GET`/`DELETE /api/brokers`, `POST /api/brokers/sync`, `POST /api/brokers/upload`,
 `GET /api/brokers/<broker>/login` and `/callback`; `/api/portfolio` and
-`/api/portfolio/ingest` return `brokers` parts. Details in docs/api.md → Brokers.
+`/api/portfolio/ingest` return `brokers` parts. Details in docs/reference/api.md → Brokers.
 
 ## Logic
 
