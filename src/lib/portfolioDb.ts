@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { UNREACHABLE } from "@/lib/databaseUrl";
+import { NO_ACCESS, UNREACHABLE } from "@/lib/databaseUrl";
 import type { PortfolioPayload, SipInfo, StockHolding } from "@/lib/portfolioData";
 import type { Category, Holding } from "@/lib/types";
 import { asBrokerId, brokerForSource, brokerParts, demoOnly, mergeFunds, mergeStocks, snapshotRows, type BrokerId } from "@/lib/brokers";
@@ -15,8 +15,9 @@ export class PortfolioUnreadable extends Error {
   }
 }
 
-/** The data of a database answer. Throws {@link PortfolioUnreadable} when the read failed, because a failed read also comes back with no rows. A database that can't be reached comes with a sentence written for its owner, which is passed on. */
+/** The data of a database answer. Throws {@link PortfolioUnreadable} when the read failed, because a failed read also comes back with no rows. A database that can't be reached comes with a sentence written for its owner, which is passed on; one that refuses the server needs its owner too, since trying again can't help. */
 function readData<Data>(answer: { data: Data; error: { message: string; code?: string } | null }): Data {
+  if (answer.error?.code === NO_ACCESS) throw new PortfolioUnreadable(answer.error.message, "The database won't let Miradhana read its tables. The owner can fix this: Setup check, in the account menu, says how.");
   if (answer.error) throw new PortfolioUnreadable(answer.error.message, answer.error.code === UNREACHABLE ? answer.error.message : undefined);
   return answer.data;
 }

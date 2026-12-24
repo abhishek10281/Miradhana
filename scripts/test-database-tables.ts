@@ -42,6 +42,14 @@ async function main() {
       `select conrelid::regclass::text as table, 'key ' || (select string_agg(attname, '+' order by position) from unnest(conkey) with ordinality as part (number, position) join pg_attribute on attrelid = conrelid and attnum = number) as entry from pg_constraint where contype = 'p' and connamespace = 'public'::regnamespace`,
     )
   ).rows;
+  const closed = (
+    await database.query<{ table: string }>(
+      `select relname as table from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not (has_table_privilege('service_role', oid, 'select') and has_table_privilege('service_role', oid, 'insert') and has_table_privilege('service_role', oid, 'update') and has_table_privilege('service_role', oid, 'delete'))`,
+    )
+  ).rows.map((row) => row.table);
+  ok(closed.length === 0, `Supabase's server key may use every table${closed.length ? `, but not ${closed.join(", ")}: grant them to service_role in the migration` : ""}`);
+  const open = (await database.query<{ table: string }>(`select relname as table from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and (has_table_privilege('anon', oid, 'select') or has_table_privilege('authenticated', oid, 'select'))`)).rows;
+  ok(open.length === 0, "and no key a browser could hold may read any");
   const expected = new Map<string, string[]>();
   for (const { table, entry } of [...columns, ...keys]) expected.set(table, [...(expected.get(table) ?? []), entry].sort());
   for (const kind of ["mysql", "sqlite"] as const) compare(kind, expected, migrations);

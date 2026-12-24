@@ -65,7 +65,7 @@ Every pull request fills in the template's three records:
 - API: Next.js routes in `src/app/api/<area>/` (everything stays in Next.js; see decision 0007), guarded by `requireUser()`,
   answering for that user only; documented in `docs/reference/api.md`.
 - Database: a new numbered file in `supabase/migrations/` (re-runnable,
-  `if not exists`, RLS on with no policies). Must also run on plain Postgres. A change to
+  `if not exists`, RLS on with no policies, and `grant select, insert, update, delete` to `service_role`). Must also run on plain Postgres. A change to
   tables also needs a file with the same number in `database/mysql/` and `database/sqlite/` (decision 0019; `npm test -- database-tables` compares them).
   Then `npm run docs:schema` to regenerate `docs/database/schema.md`.
 - Settings that sync across devices: the zustand store plus `SYNC_KEYS`.
@@ -136,7 +136,7 @@ platform               self-hosting, modules, data sources, built-in database, t
 
 Finance sub-agent pull requests are reviewed by `finance`, and every pull
 request's docs by `docs`, before `ship.sh` merges them.
-New migrations take the next number after the highest in `supabase/migrations/` (`0012` today).
+New migrations take the next number after the highest in `supabase/migrations/` (`0013` today).
 
 Shared files (`docs/*.md`, `README.md`, `src/lib/store.ts`, `src/lib/syncKeys.ts`,
 `src/lib/modules.ts`, `src/components/Nav.tsx`) are edited by several agents:

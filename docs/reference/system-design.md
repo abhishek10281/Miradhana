@@ -323,6 +323,7 @@ from those look-ups, and a sentence with any other number is dropped. More:
 | A broker sign-in ended | "Sign in again"; holdings stay | Signing in again |
 | A broker changed its answer | The connection says it can't be read; holdings stay | A code change |
 | The database is down, the install's or an invited person's own, or a read of it fails | "Your portfolio couldn't be loaded" and Try again (with the reason, and a link to their settings, for a person's own), never an empty portfolio or another database's data. A sync saves nothing | When it is back |
+| The database answers but refuses the server its tables | "Your portfolio couldn't be loaded", and that the owner can fix it in Setup check | The owner runs `npm run db:migrate`, which gives access |
 | The invite can't be checked | People checked before stay in; others are refused | When the database is back |
 | Fund price history (mfapi.in) is down | Pages without those figures | The next visit |
 | The local model is down | Ready-made questions still work | When it is back |
