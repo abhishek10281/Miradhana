@@ -1238,7 +1238,7 @@ tr.subrow td { background: var(--surface-2); }
   .land-nav > .btn { margin-left: auto; }
   .land-controls { grid-template-columns: minmax(0, 1fr); }
   .land-controls .seg { display: flex; }
-  .land-controls .seg button { flex: 1; padding-inline: 0; }
+  .land-controls .seg button { flex: 1; justify-content: center; padding-inline: 0; text-align: center; }
   .land-two, .land-ask, .land-limits { grid-template-columns: 1fr; }
   .land-questions button { padding-block: 12px; font-size: var(--t-md); }
   .land-reply { min-height: 430px; border-radius: 22px; }
