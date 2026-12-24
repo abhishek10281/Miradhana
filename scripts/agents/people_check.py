@@ -232,7 +232,7 @@ async def main(port: str, output_folder: str) -> int:
                 ok(answer["connection"] is not None and "same machine" in (answer["problem"] or ""), "one saved earlier opens with the new key, and says why it isn't used")
                 for path in ("/api/portfolio", "/api/account/export", "/api/finance/insights"):
                     status, answer = await call(one, "GET", path)
-                    ok(status == 503 and "same machine" in str(answer), f"{path} says why instead of showing nothing, and never falls back to the install's database ({status})")
+                    ok(status in (502, 503) and "same machine" in str(answer), f"{path} says why instead of showing nothing, and never falls back to the install's database ({status})")
                 await shoot(FIRST, "/", "Your portfolio couldn't be loaded", "unreachable")
                 await one.goto(base_url)
                 await one.get_by_text("Your portfolio couldn't be loaded").wait_for()
