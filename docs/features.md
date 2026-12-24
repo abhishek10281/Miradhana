@@ -395,7 +395,7 @@ zero line; small moves still show as short bars.
 
 ### ✅ Landing page: what a goal takes, before you sign in
 
-- `/welcome`: a visitor sets a goal, the years and a yearly return to assume, and sees the SIP it takes, worked out
+- `/welcome`, where signed-out visitors to `/` start: a visitor sets a goal, the years and a yearly return to assume, and sees the SIP it takes, worked out
   by the same code as Plan, next to the SIP it takes if the money earns nothing.
 - Five questions the app answers with made-up figures, the brokers it reads, privacy, and common questions.
 - Says plainly that Miradhana is a planner, not an adviser, and isn't registered with SEBI. Design record: [specs/landing.md](specs/landing.md).

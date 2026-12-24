@@ -1,18 +1,11 @@
 import { BrandMark } from "@/components/Nav";
 import { BrokerLogo } from "@/components/brokers/BrokerLogo";
 import type { BrokerId } from "@/lib/brokers";
+import type { LandingDoors } from "@/lib/landing";
 import { GoalScene } from "./GoalScene";
 import { QuestionShowcase } from "./QuestionShowcase";
 
 const REPOSITORY = "https://github.com/abhishek10281/Miradhana";
-
-/** What the visitor can open from here, which depends on how this install is set up. */
-export interface LandingDoors {
-  /** Google sign-in is on */
-  signIn: boolean;
-  /** the demo can be opened on its own at /demo */
-  demo: boolean;
-}
 
 /** The brokers a visitor can bring in, and how each one arrives. */
 const SOURCES: { broker: BrokerId; name: string; how: string }[] = [

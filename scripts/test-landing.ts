@@ -1,5 +1,5 @@
 /* Unit tests for the landing page's example planner and figures: src/lib/landing.ts. */
-import { EXAMPLE_RATES, EXAMPLE_TARGETS, EXAMPLE_TAX, EXAMPLE_YEARS, examplePlan, isOutsideApp, sharePath } from "../src/lib/landing";
+import { EXAMPLE_RATES, EXAMPLE_TARGETS, EXAMPLE_TAX, EXAMPLE_YEARS, examplePlan, isOutsideApp, landingDoors, sharePath } from "../src/lib/landing";
 import { EMPTY_TAX_INPUTS, NO_GAINS, taxUnderRegime } from "../src/lib/incomeTax";
 
 let pass = 0;
@@ -26,6 +26,12 @@ ok(everyPlan.every((example) => example.monthlySip > 0 && example.monthlySip < e
 ok(sharePath([0, 0.5, 1], 100, 40) === "M0.0 40.0L50.0 20.0L100.0 0.0", "a path runs from the ground to the top");
 ok(sharePath([1], 100, 40) === "", "one point draws nothing");
 ok(isOutsideApp("/welcome") && isOutsideApp("/signin") && !isOutsideApp("/") && !isOutsideApp(null), "only the landing page and sign-in stand outside the app");
+
+const doors = (...arguments_: Parameters<typeof landingDoors>) => JSON.stringify(landingDoors(...arguments_));
+ok(doors("google", ["demo", "manual"]) === '{"signIn":true,"demo":true}', "with sign-in and the demo: both doors");
+ok(doors("google", ["manual"]) === '{"signIn":true,"demo":false}', "with the demo off: sign in only");
+ok(doors("open", ["demo"]) === '{"signIn":false,"demo":true}', "the public demo: the demo only");
+ok(doors("open", ["demo", "manual"]) === '{"signIn":false,"demo":false}', "a private install without sign-in never calls its own data a demo");
 
 const salaryYear = { ...EMPTY_TAX_INPUTS, grossSalary: EXAMPLE_TAX.salary, deductions: { ...EMPTY_TAX_INPUTS.deductions, section80C: EXAMPLE_TAX.section80C } };
 ok(taxUnderRegime("new", salaryYear, NO_GAINS).total === EXAMPLE_TAX.newRegime, `the new regime figure is what the Tax tab works out (${taxUnderRegime("new", salaryYear, NO_GAINS).total})`);

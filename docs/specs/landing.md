@@ -1,6 +1,6 @@
 # Landing page
 
-- Status: Building
+- Status: Shipped
 - Owner agent: platform
 - Last updated: 2026-12-24
 
@@ -14,7 +14,7 @@ registered with SEBI and is only a planner.
 
 ## User flow
 
-1. The visitor opens the landing page and sees an example: ₹1 Cr in 15 years at 10%.
+1. The visitor opens `/`, is sent to the landing page and sees an example: ₹1 Cr in 15 years at 10%.
 2. They change the goal, the years or the return, and the curve and the SIP follow.
 3. Further down they tap a question to see how the app answers it.
 4. They open the demo, or sign in.
@@ -37,8 +37,14 @@ On the phone the scene stacks (headline, curve, answer, controls), questions
 sit above their answer and every list is one column. No loading or error
 states: the page asks the server for nothing.
 
-The buttons follow the install: **See the demo** when the `demo` source is on,
-**Sign in** when Google sign-in is on, otherwise **Open Miradhana**.
+The buttons follow the install (`landingDoors`): with Google sign-in, **See the
+demo** (when the `demo` source is on) and **Sign in**; on the public demo, **See
+the demo** alone; on a private install without sign-in, **Open Miradhana**,
+because its data may be real.
+
+Who starts here: a signed-out visitor to `/` on an install with sign-in, and
+a visitor to `/` on the public demo until they press See the demo. A private
+install without sign-in still opens the app at `/`.
 
 Layout ideas came from Tapetide's landing page (ask first, questions as a way
 in); none of its branding or words are used.
@@ -61,7 +67,7 @@ an old figure on the page.
 
 ## Privacy and security
 
-No cookies, no tracking, nothing sent. Wording rules: planning and analytics
+The page itself sets no cookies, tracks nothing and sends nothing; opening the demo sets the demo's cookie. Wording rules: planning and analytics
 only; no recommendation of a fund or stock; no promised, past or "expected"
 return; every projection sits beside the figure with no return.
 
@@ -74,6 +80,10 @@ return; every projection sits beside the figure with no return.
   answer with the formula, opens every question, checks the SEBI and
   made-up-figure wording, that no menu shows, that no API is called and that
   nothing scrolls sideways.
+
+- `scripts/agents/sign_in_check.py`: a signed-out visitor to `/` gets this page
+  with both buttons; the public demo gets it with the demo alone, and `/` opens
+  the app after See the demo.
 
 ## Open questions
 

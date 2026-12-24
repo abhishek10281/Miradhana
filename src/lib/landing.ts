@@ -4,6 +4,9 @@
  * uses the same goal simulator as Plan, so the page never shows a figure the
  * app would work out differently. Pure; tested in scripts/test-landing.ts.
  */
+import { demoOnly } from "./brokers";
+import type { AccessMode } from "./config";
+import type { DataSourceKey } from "./dataSources";
 import { simulateGoal, type GoalInputs } from "./goalSimulator";
 
 /** Address of the landing page. */
@@ -11,6 +14,20 @@ export const LANDING_PATH = "/welcome";
 
 /** Screens without the menu, the ask box or anyone's data: the landing page and sign-in. */
 export const isOutsideApp = (pathname: string | null) => pathname === LANDING_PATH || pathname === "/signin";
+
+/** What the landing page's buttons can open, which depends on how the install is set up. */
+export interface LandingDoors {
+  /** Google sign-in is on */
+  signIn: boolean;
+  /** the demo can be opened on its own at /demo */
+  demo: boolean;
+}
+
+/** The ways in from the landing page. A private install without sign-in has neither: there the button opens the app itself, whose data may be real. */
+export const landingDoors = (access: AccessMode, sources: readonly DataSourceKey[]): LandingDoors => ({
+  signIn: access === "google",
+  demo: access === "google" ? sources.includes("demo") : demoOnly(sources),
+});
 
 /** Goals the example planner offers, in rupees. */
 export const EXAMPLE_TARGETS: readonly number[] = [2_500_000, 5_000_000, 10_000_000, 20_000_000];

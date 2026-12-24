@@ -3,12 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
 import { DEMO_COOKIE, DEMO_HEADER, accessMode, enabledDataSources, enabledModules, lockedMessage, ownerEmails } from "@/lib/config";
 import { isOwnerOnlyPath } from "@/lib/ownerOnly";
+import { LANDING_PATH, isOutsideApp } from "@/lib/landing";
 import { homeHref, moduleForPath } from "@/lib/modules";
+import { demoOnly } from "@/lib/brokers";
 import { dataSourceForPath } from "@/lib/dataSources";
 import { opensPage, withoutSessionRenewal } from "@/lib/signIn";
 
-/** Routes with no session: sign-in itself, and the token routes that check their own Kite sync token. */
-const isPublicPath = (pathname: string) => pathname === "/signin" || pathname.startsWith("/api/auth") || pathname === "/api/portfolio/ingest" || pathname === "/api/finance/coin-ingest";
+/** Routes with no session: the landing page, sign-in itself, and the token routes that check their own Kite sync token. */
+const isPublicPath = (pathname: string) => isOutsideApp(pathname) || pathname.startsWith("/api/auth") || pathname === "/api/portfolio/ingest" || pathname === "/api/finance/coin-ingest";
 
 const notFound = (request: NextRequest) => (request.nextUrl.pathname.startsWith("/api/") ? NextResponse.json({ error: "not found" }, { status: 404 }) : NextResponse.redirect(new URL(homeHref(enabledModules()), request.nextUrl.origin)));
 
@@ -40,6 +42,9 @@ function proceed(request: NextRequest, demo = false): NextResponse {
   return NextResponse.next({ request: { headers } });
 }
 
+/** The landing page, where a visitor to `/` starts. */
+const toLanding = (request: NextRequest) => NextResponse.redirect(new URL(LANDING_PATH, request.nextUrl.origin));
+
 /** `/demo` with nobody signed in: remembers the choice until the browser closes and opens the first page. */
 function enterDemo(request: NextRequest): NextResponse {
   const response = NextResponse.redirect(new URL(homeHref(enabledModules()), request.nextUrl.origin));
@@ -70,8 +75,9 @@ const googleGate = auth((request) => {
     if (demoOn && pathname === "/demo") return enterDemo(request);
     if (demoOn && request.cookies.has(DEMO_COOKIE)) return demoGate(request);
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    if (pathname === "/") return toLanding(request);
     const url = new URL("/signin", request.nextUrl.origin);
-    if (pathname !== "/") url.searchParams.set("callbackUrl", pathname);
+    url.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(url);
   }
   if (isOwnerOnlyPath(pathname) && !ownerEmails.includes(email)) {
@@ -93,6 +99,11 @@ export default async function middleware(request: NextRequest, event: Parameters
     return new NextResponse(lockedMessage(), { status: 503 });
   }
   if (mode === "open") {
+    if (demoOnly(enabledDataSources())) {
+      // The public demo: visitors read the landing page first, and /demo takes them in. Only opening the address counts, so the menu's Overview link still works for someone who came straight to another page.
+      if (request.nextUrl.pathname === "/demo") return enterDemo(request);
+      if (request.nextUrl.pathname === "/" && opensPage(request) && !request.cookies.has(DEMO_COOKIE)) return toLanding(request);
+    }
     if (request.nextUrl.pathname === "/signin" || request.nextUrl.pathname === "/demo") return NextResponse.redirect(new URL("/", request.nextUrl.origin));
     return pluginGate(request) ?? NextResponse.next();
   }

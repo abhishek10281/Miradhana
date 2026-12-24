@@ -80,6 +80,10 @@ flowchart LR
 | `locked` | sign-in half set up (`src/lib/signIn.ts`), or Supabase or your own database set with no sign-in | nobody: every request answers 503 naming the settings still needed, so an install is never opened by mistake |
 
 **The demo on the same address** ([decision 0017](decisions/0017-demo-route.md)).
+Signed-out visitors to `/` get the landing page (`/welcome`), which is public and calls no API; every other
+page sends them to `/signin`. An install with no sign-in opens the app at `/`, except the public demo
+(`MIRADHANA_DATA_SOURCES=demo`), which shows the landing page until `/demo` sets its cookie.
+
 In `google` mode with the `demo` source on, `/demo` sets a cookie and opens the
 app as the made-up `demo@example.com`. `src/middleware.ts` alone decides who is a
 demo visitor (no session, and the cookie), marks their requests with a header it
