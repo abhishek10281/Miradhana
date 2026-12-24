@@ -33,7 +33,7 @@ export const landingDoors = (access: AccessMode, sources: readonly DataSourceKey
 export const EXAMPLE_TARGETS: readonly number[] = [2_500_000, 5_000_000, 10_000_000, 20_000_000];
 
 /** Yearly returns (%) a visitor can assume in the example planner. */
-export const EXAMPLE_RATES: readonly number[] = [6, 8, 10, 12];
+export const EXAMPLE_RATES: readonly number[] = [2, 4, 6, 8, 10, 12];
 
 /** Shortest and longest time to the goal the example planner takes, in years. */
 export const EXAMPLE_YEARS = { min: 3, max: 30 } as const;
@@ -77,16 +77,25 @@ export function examplePlan(target: number, years: number, ratePercent: number):
 /** Where `value` sits between `low` and `high`, from -1 to 1. */
 const position = (value: number, low: number, high: number) => ((value - low) / (high - low)) * 2 - 1;
 
+/** At this mood or below, the sun loses its temper altogether and explodes. */
+export const SUN_EXPLODES_AT = -1.7;
+
+/** At this mood or above, the sun can't stop giggling. */
+export const SUN_GIGGLES_AT = 0.7;
+
 /**
- * How the sun in the example planner looks, from -1 (angry) to 1 (delighted).
- * Mostly the return the visitor assumes, nudged by the size of the goal and the
- * years they give it. It reacts to the choices only: it isn't a rating of a plan.
+ * How the sun in the example planner looks: 1 is delighted, -1 angry, and on
+ * down to -2, where it has exploded. Mostly the return the visitor assumes,
+ * with every point under 6% counting double, nudged by the size of the goal
+ * and the years they give it. It reacts to the choices only: it isn't a rating
+ * of a plan.
  */
 export function sunMood(target: number, years: number, ratePercent: number): number {
-  const rate = position(ratePercent, EXAMPLE_RATES[0], EXAMPLE_RATES[EXAMPLE_RATES.length - 1]);
+  const rate = position(ratePercent, 6, 12);
+  const temper = rate < -1 ? -1 + (rate + 1) * 2 : rate;
   const goal = position(Math.log(target), Math.log(EXAMPLE_TARGETS[0]), Math.log(EXAMPLE_TARGETS[EXAMPLE_TARGETS.length - 1]));
   const time = position(years, EXAMPLE_YEARS.min, EXAMPLE_YEARS.max);
-  return Math.max(-1, Math.min(1, rate * 0.65 + goal * 0.25 + time * 0.2));
+  return Math.max(-2, Math.min(1, temper * 0.65 + goal * 0.25 + time * 0.2));
 }
 
 /** An SVG path through `shares` (0 at the bottom, 1 at the top), evenly spaced across a `width` × `height` box. */

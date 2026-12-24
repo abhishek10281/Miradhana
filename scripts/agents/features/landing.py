@@ -31,9 +31,9 @@ async def check(run: FeatureRun) -> None:
         if abs(shown - wanted) > 1:
             run.problem(f"{target:,.0f} in {years} years at {rate}% shows ₹{shown:,}; the formula gives ₹{wanted:,}")
 
-    async def expect_mood(rate: int, wanted: str) -> None:
+    async def expect_mood(rate: int, wanted: str, wait: int = 900) -> None:
         await page.get_by_role("button", name=f"{rate}%", exact=True).click()
-        await page.wait_for_timeout(900)
+        await page.wait_for_timeout(wait)
         mood = await page.locator(".land-panel .land-sun").get_attribute("data-mood")
         if mood != wanted:
             run.problem(f"at {rate}% the sun is {mood}, not {wanted}")
@@ -41,8 +41,12 @@ async def check(run: FeatureRun) -> None:
 
     await expect_answer(10_000_000, 15, 10)
     await run.shot("top")
-    await expect_mood(12, "happy")
+    await expect_mood(12, "giggling")
     await expect_mood(6, "angry")
+    await expect_mood(4, "furious")
+    # 2% blows it up: about a second of swelling, the burst, then it comes back scorched.
+    await expect_mood(2, "scorched", 3400)
+    await expect_answer(10_000_000, 15, 2)
     await expect_mood(10, "calm")
     await page.get_by_role("button", name="₹50 L", exact=True).click()
     await expect_answer(5_000_000, 15, 10)

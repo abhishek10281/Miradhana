@@ -481,7 +481,7 @@ The shared tax view (funds and stocks against one ₹1.25 L allowance) is owned 
 
 - `/welcome`, where signed-out visitors to `/` start: a visitor sets a goal, the years and a yearly return to assume, and sees the SIP it takes, worked out
   by the same code as Plan, next to the SIP it takes if the money earns nothing.
-- A fan of coloured cards shows each part of the app; the sun beside the planner smiles as the return or the goal goes up and gets angry as they go down.
+- A fan of coloured cards shows each part of the app; the sun beside the planner giggles at the best returns, gets angry as they drop, and turns red and explodes when they are really low.
 - Five questions the app answers with made-up figures, the brokers it reads, privacy, and common questions.
 - Says plainly that Miradhana is a planner, not an adviser, and isn't registered with SEBI. Design record: [specs/landing.md](../specs/landing.md).
 
