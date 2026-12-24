@@ -36,7 +36,6 @@ request that changes a feature.
 | Feature | What it does | Pull request | Left to do |
 | --- | --- | --- | --- |
 | Google sign-in on the live site 🔑 | Sign-in and the demo at `/demo` are done; the live site still runs without them. | [#24](https://github.com/abhishek10281/Miradhana/pull/24), merged | The owner sets up the database and fills in the keys ([steps](../self-hosting.md#3-hosted-for-several-people)) |
-| Settings → Database clean-up | A clearer form, from a design review. | None yet | Build |
 
 ## Planned
 
@@ -686,6 +685,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - Owners paste a connection string; Miradhana tests it, asks before creating its tables, and switches without a restart.
 - The string is encrypted before it's saved and never shown again. Only an install with sign-in, or one marked private, can change it.
 - Broker keys and tokens use the same encryption: a key of its own for each secret, sealed by the server's master key. **Encrypt again** finishes a key change.
+- Pick the kind of database first and see an example for it; a pasted address picks its own kind, and changing the kind clears the field.
 - MySQL 8 and MariaDB 10.6 or newer give the same figures as Postgres, and so does a SQLite file on the server (`sqlite:miradhana.db`). SQL Server was skipped: [specs/any-sql-database.md](../specs/any-sql-database.md).
 - Hosts without a disk (Vercel) use `MIRADHANA_DATABASE_URL`. Design record: [specs/secure-settings.md](../specs/secure-settings.md).
 
