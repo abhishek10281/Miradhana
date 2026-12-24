@@ -150,6 +150,9 @@ export function destinationProblem(addresses: string[], options: { allowPrivate:
 /** Code on the answer to a query when its database couldn't be reached. */
 export const UNREACHABLE = "unreachable";
 
+/** Postgres's code for "permission denied": the database answered, but its tables are closed to the server. */
+export const NO_ACCESS = "42501";
+
 /** A problem worth showing as it is: written by Miradhana, with nothing secret in it. */
 export class DatabaseProblem extends Error {}
 

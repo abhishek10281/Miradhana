@@ -662,3 +662,9 @@ Settings: the audit log also records changes to where data is kept and how it is
 Each invited person's own database: where it is, for installs where people bring their own (Google sign-in, unless MIRADHANA_SHARED_DATABASE=true).
 
 - New table `person_databases` (3 columns)
+
+### 0013_server_access.sql
+
+Access to every table for the server. New Supabase projects (since 30 May 2026) no longer give their API roles access to new tables, so the server's own key (service_role) was refused: "permission denied for table snapshots".
+
+- No new tables, columns or indexes (data, policies or settings only)

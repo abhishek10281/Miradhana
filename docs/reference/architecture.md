@@ -941,7 +941,7 @@ without code changes.
   URL), stored only as a SHA-256 hash, rate limited.
 - **Read-only Kite**: Miradhana reads fund orders for SIP history but never
   places, changes or cancels orders.
-- **Database**: service role key on the server only; RLS on with no policies.
+- **Database**: service role key on the server only; RLS on with no policies. Each migration grants its tables to `service_role`, because Supabase no longer does; `anon` and `authenticated` get nothing.
 
 ## 8. Delivery workflow
 

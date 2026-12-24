@@ -35,6 +35,7 @@ const savedRows: Record<string, unknown[]> = {
   sips: [{ fund_id: "INF000TEST01", fund: "Test fund", amount: 2000, status: "active", step_up: false }],
 };
 const broken = new Set<string>();
+let refused = false;
 let savedSnapshots: { payload: { stocks: { id: string }[] } }[] = [];
 
 /** Answers supabase-js the way Supabase would, or with an error for a table in `broken`. */
@@ -43,6 +44,7 @@ globalThis.fetch = async (input, init) => {
   const { pathname, searchParams } = new URL(request.url);
   const table = pathname.replace("/rest/v1/", "");
   const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  if (refused) return answer({ message: `permission denied for table ${table}`, code: "42501" }, 403);
   if (broken.has(table)) return answer({ message: "the database didn't answer", code: "unreachable" }, 503);
   if (table === "rpc/ingest_snapshot") {
     savedSnapshots.push((await request.json()) as (typeof savedSnapshots)[number]);
@@ -66,6 +68,11 @@ async function main() {
   ok((await lastSnapshot(user))?.stocks[0]?.symbol === "GROWWCO", "with the database up, the saved portfolio is read");
   await sync();
   ok(savedSnapshots.length === 1 && savedSnapshots[0].payload.stocks.some((stock) => stock.id === "GROWWCO"), "a sync keeps the holdings of a broker it didn't read");
+
+  refused = true;
+  const reason = await lastSnapshot(user).then(() => "", (error: Error) => error.message);
+  ok(reason.includes("Setup check"), "a database that refuses the server says who can fix it, not to try again");
+  refused = false;
 
   for (const table of ["snapshots", "holding_snapshots"]) {
     broken.clear();

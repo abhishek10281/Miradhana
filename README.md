@@ -151,6 +151,7 @@ A Vercel deployment with no database also works as a public demo: set `MIRADHANA
 | `0010_brokers.sql` | which broker each holding sits at, broker connections with encrypted tokens |
 | `0011_settings_audit.sql` | activity log entries for database and encryption changes |
 | `0012_person_databases.sql` | each invited person's encrypted connection to their own database |
+| `0013_server_access.sql` | access to every table for the server's key, which new Supabase projects no longer give by themselves |
 
 Every table has row-level security on with no policies, so only the server's service role key can read or write, always for the signed-in user. Full schema: [docs/database/schema.md](docs/database/schema.md).
 

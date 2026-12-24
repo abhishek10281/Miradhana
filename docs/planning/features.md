@@ -710,6 +710,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 ### ✅ Setup check: `/setup` shows what's missing and how to fix it
 
 - Owners only (middleware and API). Reached from the account flyout → Setup check.
+- Says when the database answers but won't let Miradhana use its tables, as new Supabase projects do until `npm run db:migrate` gives the server access.
 - Environment variables present or missing (never their values), database reachable, each migration applied
   (from `schema_migrations`, or by checking its tables), Google sign-in with the redirect URI to register,
   Kite quick connect, the own-app redirect URL and encryption. Each problem has its fix.

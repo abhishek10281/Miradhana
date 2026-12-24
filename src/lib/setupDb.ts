@@ -1,7 +1,7 @@
 import "server-only";
 import { storageMode } from "@/lib/config";
 import { db } from "@/lib/db";
-import type { DatabaseKind } from "@/lib/databaseUrl";
+import { NO_ACCESS, type DatabaseKind } from "@/lib/databaseUrl";
 import { currentDatabase } from "@/lib/ownDatabase";
 import { readMigrations } from "@/lib/migrationFiles";
 import { migrationStates, tablesCreatedBy } from "@/lib/migrations";
@@ -41,6 +41,13 @@ export async function databaseChecks(): Promise<{ database: SetupCheck; migratio
   if (pingError && !answeredByDatabase(pingError)) {
     return {
       database: { id: "database", label: "Database", status: "missing", detail: `Couldn't reach it: ${scrubErrorText(pingError.message ?? "no answer")}`, fix: "Check SUPABASE_URL, that the project isn't paused, and the service role key." },
+      migrations: migrationChecks(migrationStates(files, [], null), false),
+      ledgerFound: false,
+    };
+  }
+  if (pingError?.code === NO_ACCESS) {
+    return {
+      database: { id: "database", label: "Database", status: "missing", detail: "It answers, but won't let Miradhana use its tables.", fix: "Run `npm run db:migrate` from the latest version, with DATABASE_URL set: it gives the server access (0013_server_access.sql)." },
       migrations: migrationChecks(migrationStates(files, [], null), false),
       ledgerFound: false,
     };

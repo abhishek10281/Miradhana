@@ -121,6 +121,11 @@ server only, so use a **Supabase** project (free tier is enough).
 3. Project settings → Database → Connection string: copy the URI (session
    pooler or direct). This is `DATABASE_URL`, used only by `npm run db:migrate`.
 
+Projects created since 30 May 2026 don't give the service role key access to new
+tables by themselves. `npm run db:migrate` does it (`0013_server_access.sql`).
+Without it sign-in works but nothing loads, and the setup check says that the
+database won't let Miradhana use its tables.
+
 **Postgres in Docker (for local work)**
 
 ```bash
