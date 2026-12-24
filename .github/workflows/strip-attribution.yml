@@ -4,12 +4,8 @@ name: Strip AI attribution
 # pull request descriptions and comments. Commits are covered by the
 # commit-msg hook and the CI "Commit messages" check.
 on:
-  # pull_request_target runs main's copy of this workflow, so it also covers
-  # pull requests opened before a change here and the edit GitHub makes on
-  # merge. It never checks out pull request code. pull_request is kept so a
-  # branch that changes this file is checked by its own version.
-  pull_request_target:
-    types: [opened, edited, reopened, synchronize, closed]
+  # Not pull_request_target: GitHub blocks it in public repositories by default
+  # since 2 December 2026, so it never started here and only left a red run.
   pull_request:
     types: [opened, edited, reopened, synchronize, closed]
   issue_comment:
@@ -39,7 +35,7 @@ jobs:
             };
             const { owner, repo } = context.repo;
             const ev = context.payload;
-            if (context.eventName === 'pull_request' || context.eventName === 'pull_request_target') {
+            if (context.eventName === 'pull_request') {
               const body = ev.pull_request.body || '';
               const next = clean(body);
               if (next.trim() !== body.trim()) {
