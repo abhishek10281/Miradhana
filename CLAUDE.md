@@ -45,7 +45,8 @@ Every pull request fills in the template's three records:
   production. Upload them as **pull request attachments** (GitHub's "Paste,
   drop, or click to add files" in the pull request page, which stores them as
   `github.com/user-attachments/...`) and put the links in the description's
-  Screenshots section. Never commit screenshots, to any branch. Write "No UI
+  Screenshots section. Never commit screenshots, to any branch
+  (one exception: design pictures the owner asks to keep, in `docs/design/`). Write "No UI
   changes" otherwise.
 - **Database changes**: each new migration, the tables, columns and indexes it
   adds, whether it backfills data, and whether it is applied. Run

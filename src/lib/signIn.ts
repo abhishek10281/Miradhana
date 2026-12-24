@@ -42,3 +42,33 @@ export function withoutSessionRenewal(headers: Headers): void {
   headers.delete("set-cookie");
   for (const cookie of kept) headers.append("set-cookie", cookie);
 }
+
+/** Where Google's sign-in ends inside the pop-up: tells the page that opened it, then closes. */
+export const SIGN_IN_DONE_PATH = "/signin/done";
+
+/** The browser channel on which the pop-up tells the landing page how sign-in went. */
+export const SIGN_IN_CHANNEL = "miradhana-sign-in";
+
+/** What the pop-up reports: signed in, or the reason it didn't work. */
+export interface SignInResult {
+  error: string | null;
+}
+
+/** The page to open after sign-in: an address inside Miradhana, or the first page. Anything that would leave the site is dropped. */
+export const safeReturnPath = (path: string | null | undefined): string => (path && /^\/(?![/\\])/.test(path) && !/[\t\r\n]/.test(path) ? path : "/");
+
+/** The landing page's address, with why sign-in failed and the page to open afterwards when there are any. */
+export function landingAddress(error: string | null, returnPath: string): string {
+  const query = new URLSearchParams();
+  if (error) query.set("error", error);
+  if (returnPath !== "/") query.set("callbackUrl", returnPath);
+  return query.size ? `/welcome?${query}` : "/welcome";
+}
+
+/** The line the landing page shows after a sign-in that didn't work, or null. */
+export function signInProblem(error: string | undefined): string | null {
+  if (!error) return null;
+  if (error === "AccessDenied") return "That Google account hasn't been invited to Miradhana. Ask the owner to invite it, or use the account that was invited.";
+  if (error === "Configuration") return "Google sign-in isn't set up correctly on the server.";
+  return "Sign-in didn't finish. Try again.";
+}

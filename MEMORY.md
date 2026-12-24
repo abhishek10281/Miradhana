@@ -29,7 +29,8 @@ file under 100 lines and delete what stops being true.
   decisions" in the pull request that makes one.
 - 23 Dec 2026: every pull request that changes the screen shows screenshots, desktop
   and phone, attached to the pull request itself (demo data only).
-- 18 Dec 2026: no screenshots or images in the repository.
+- 18 Dec 2026: no screenshots or images in the repository. One exception since 24 Dec 2026: design
+  pictures the owner asks to keep go in [docs/design/](docs/design/README.md) (both landing page designs are there).
 
 ## Direction
 
@@ -46,6 +47,10 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 24 Dec 2026, **a public landing page** at `/welcome`, asked for by the owner. It presents Miradhana as a
+  planner, says it isn't registered with SEBI, and never promises a return: every projection
+  on it uses a return the visitor picks, beside the figure with no return. The owner chose the coloured cards over the horizon design, and asked
+  for the sun that gets happier or angrier with the numbers, giggles at the best returns and turns red and explodes at really low ones ([specs/landing.md](docs/specs/landing.md)).
 - 24 Dec 2026, **the logo is the owner's**: sun, star and two horizon lines, MIRADHANA in
   capitals, tagline "The future over the ground", with its own three colours
   ([DESIGN.md](DESIGN.md), Logo).
@@ -55,7 +60,8 @@ file under 100 lines and delete what stops being true.
 - 23 Dec 2026, **sign-in is single sign-on with Google**, asked for by the owner.
   Half set up, the app locks instead of opening. "Sign in, connect, then switch the
   demo off" as one path is on the feature list, not built
-  ([specs/sign-in.md](docs/specs/sign-in.md)).
+  ([specs/sign-in.md](docs/specs/sign-in.md)). Since 24 Dec 2026 there is no
+  separate sign-in page, at the owner's request: Google opens in a pop-up from the landing page.
 - 23 Dec 2026, **brokers and the database are set up in the app, encrypted**, at the
   owner's request. The database connection is the one setting that may live outside
   the environment: in an encrypted file, only on installs with sign-in or marked

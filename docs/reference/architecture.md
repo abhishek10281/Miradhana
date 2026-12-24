@@ -86,6 +86,10 @@ flowchart LR
 | `locked` | sign-in half set up (`src/lib/signIn.ts`), or Supabase or your own database set with no sign-in | nobody: every request answers 503 naming the settings still needed, so an install is never opened by mistake |
 
 **The demo on the same address** ([decision 0017](../decisions/0017-demo-route.md)).
+Signed-out visitors to `/` get the landing page (`/welcome`), which is public and calls no API; every other
+page sends them there too, remembering the page they asked for. An install with no sign-in opens the app at `/`, except the public demo
+(`MIRADHANA_DATA_SOURCES=demo`), which shows the landing page until `/demo` sets its cookie.
+
 In `google` mode with the `demo` source on, `/demo` sets a cookie and opens the
 app as the made-up `demo@example.com`. `src/middleware.ts` alone decides who is a
 demo visitor (no session, and the cookie), marks their requests with a header it
@@ -113,15 +117,15 @@ sequenceDiagram
   U->>M: GET /any-page
   M->>M: read session cookie (JWT)
   alt no session
-    M-->>U: redirect /signin?callbackUrl=…
-    U->>A: "Continue with Google" (server action)
+    M-->>U: redirect /welcome?callbackUrl=…
+    U->>A: "Sign in with Google" (server action, Google opens in a pop-up)
     A->>G: OAuth
     G-->>A: verified email
     A->>DB: isAllowed(email)? owner env or members row (cached 60 s)
     alt not invited
-      A-->>U: /signin?error=AccessDenied
+      A-->>U: /signin/done?error=AccessDenied closes the pop-up, reason on /welcome
     else invited
-      A-->>U: session cookie, back to callbackUrl
+      A-->>U: session cookie, /signin/done closes the pop-up, callbackUrl opens
     end
   else session present
     M-->>U: page (or 401 JSON for /api/*)
@@ -980,6 +984,7 @@ Details and branch names: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 | `src/app/{page,plan,insights,budget,tax,history}`, `src/components/ModulePage.tsx`, `src/components/finance/` | finance modules: Overview (`src/app/page.tsx`: tabs Summary, Net worth and Holdings with the funds in `Holdings.tsx`), Plan (`SipPlanner.tsx`), Insights, Tax (`tax/TaxYear.tsx`: `src/lib/incomeTax.ts` for both regimes, `src/lib/taxYear.ts` for this year's fund gains, `src/lib/useTaxGains.ts`; salary slips in `tax/SalarySlipsCard.tsx` and `tax/SalarySlipForm.tsx` with `src/lib/salarySlips.ts`, slip PDFs read in the browser by `src/lib/readPdfText.ts` with pdf.js), Budget (budget + earlier totals in `Spending.tsx`), History (`SipHistory.tsx`, `FinanceHistory.tsx`) |
 | `src/lib/overview.ts`, `src/lib/useOverviewData.ts`, `src/components/overview/` | Overview's morning card (change since the last snapshot, SIPs today, bills this week, one suggested action) and weekly review (money in, SIP changes, budget for a Monday–Sunday week); pure and tested, plus a loader that reads `/api/finance/history` and `/api/budget?month=` once per visit |
 | `src/lib/fundInsights.ts` | Overview's fund table: per-fund rows, sorting, summary (best, weakest, largest) |
+| `src/app/welcome`, `src/components/landing/`, `src/lib/landing.ts` | the public landing page: the example planner (Plan's own simulator), questions with made-up answers, and which screens stand outside the app |
 | `src/components/AskBar.tsx`, `src/lib/ask.ts` | the ask box on top of every page: common questions, pages, funds and stocks, matched in the browser |
 | `src/components/PageTabs.tsx` | splits a long page (Overview, Stocks, Budget, Insights, History, Tax) into tabs; the open one is in the address as `?tab=`, and a `#section` link opens the tab that holds it |
 | `src/components/Sparkline.tsx`, `src/lib/trend.ts` | small trend lines of worth and gain from the saved snapshots |

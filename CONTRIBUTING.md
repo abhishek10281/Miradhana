@@ -49,7 +49,8 @@ The pull request template has three sections to fill in:
   the demo database (`npm run verify` saves them in `/tmp/verify-<port>/screens`),
   never production, and upload them as attachments on the pull request page
   (paste or drop them into the description or a comment). Screenshots are never
-  committed, to any branch.
+  committed, to any branch, except design pictures the owner asks to keep in
+  `docs/design/`.
 - **Database changes**: each migration and the tables, columns and indexes it
   adds. [docs/database/schema.md](docs/database/schema.md) is generated from the migrations
   with `npm run docs:schema`; CI fails when it is out of date.

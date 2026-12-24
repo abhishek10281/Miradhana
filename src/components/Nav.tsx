@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccountMenu } from "./AccountMenu";
 import { useMe } from "@/lib/me";
+import { isOutsideApp } from "@/lib/landing";
 import { MODULES, menuModules } from "@/lib/modules";
 import { useSettings } from "@/lib/store";
 import { useAlerts } from "@/lib/useAlerts";
@@ -75,9 +76,14 @@ export function BrandMark() {
   );
 }
 
-/** Side menu on wide screens and tab bar plus More sheet on phones, built from the sections the person may see. */
+/** The menu, everywhere inside the app. The landing page and sign-in have none, and don't load the alerts it counts. */
 export function Nav({ signOut }: { signOut?: ReactNode }) {
   const path = usePathname();
+  return isOutsideApp(path) ? null : <Sections path={path} signOut={signOut} />;
+}
+
+/** Side menu on wide screens and tab bar plus More sheet on phones, built from the sections the person may see. */
+function Sections({ path, signOut }: { path: string; signOut?: ReactNode }) {
   // Which sections show: the modules on for this install (/api/me), minus the ones the person hid in Settings.
   const me = useMe((state) => state.me);
   const hidden = useSettings((state) => state.hiddenModules);
@@ -92,7 +98,6 @@ export function Nav({ signOut }: { signOut?: ReactNode }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [more]);
-  if (path === "/signin") return null;
   const moreOn = !tabs.some((tab) => isOn(path, tab));
 
   return (

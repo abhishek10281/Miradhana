@@ -27,7 +27,7 @@ request that changes a feature.
 | Overview | Morning card, alerts, weekly review, by-broker split |
 | Ask | Ask box on every page, 24 ready-made questions, typed questions with a local model |
 | Brokers | Zerodha (quick connect or own app), Groww, INDmoney, Angel One by file, CAS statement, one portfolio with a pill per broker |
-| Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs |
+| Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs, a public landing page with a goal planner |
 | Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites, the demo at `/demo`, export and deletion |
 | Self-hosting | Runs with no settings, modules and data sources to switch on, one-command migrations, setup check, guide |
 
@@ -36,7 +36,6 @@ request that changes a feature.
 | Feature | What it does | Pull request | Left to do |
 | --- | --- | --- | --- |
 | Google sign-in on the live site 🔑 | Sign-in and the demo at `/demo` are done; the live site still runs without them. | [#24](https://github.com/abhishek10281/Miradhana/pull/24), merged | The owner sets up the database and fills in the keys ([steps](../self-hosting.md#3-hosted-for-several-people)) |
-| Landing page | A public first page that says what Miradhana is: a planner, not SEBI-registered advice. | None yet | Build |
 
 ## Planned
 
@@ -477,6 +476,14 @@ The shared tax view (funds and stocks against one ₹1.25 L allowance) is owned 
 
 ## Overview and app-wide
 
+### ✅ Landing page: what a goal takes, before you sign in
+
+- `/welcome`, where signed-out visitors to `/` start: a visitor sets a goal, the years and a yearly return to assume, and sees the SIP it takes, worked out
+  by the same code as Plan, next to the SIP it takes if the money earns nothing.
+- A fan of coloured cards shows each part of the app; the sun beside the planner giggles at the best returns, gets angry as they drop, and turns red and explodes when they are really low.
+- Five questions the app answers with made-up figures, the brokers it reads, privacy, and common questions.
+- Says plainly that Miradhana is a planner, not an adviser, and isn't registered with SEBI. Design record: [specs/landing.md](../specs/landing.md).
+
 ### ✅ Ask box: find a page, an answer, a fund or a stock from anywhere
 
 On top of every page (Ctrl or ⌘ K), with common questions as chips on
@@ -497,7 +504,7 @@ split into tabs kept in the address. Design record: [specs/simpler-screens.md](.
 
 ### ✅ Logo: sun, star and horizon, "The future over the ground"
 
-The owner's logo in the side menu, on the sign-in page, and as the browser-tab and home-screen icon.
+The owner's logo in the side menu, on the landing page, and as the browser-tab and home-screen icon.
 Shapes and colours: [DESIGN.md](../../DESIGN.md#logo).
 
 ### ✅ Morning card: today's numbers and one thing to do
@@ -567,7 +574,7 @@ from Insights, over 20 years.
 
 ### ✅ Google sign-in with invites: only people you invite get in
 
-- One click on Google's own page (single sign-on); Miradhana holds no passwords. Owners invite by email; everyone else
+- **Sign in with Google** on the landing page opens Google in a pop-up (in the same tab on a phone); Miradhana holds no passwords. Owners invite by email; everyone else
   is turned away. Off until its four settings are filled in ([self-hosting.md](../self-hosting.md#set-up-google-sign-in)).
 - A signed-in person starts with their own empty portfolio, never the demo's made-up one.
 - Half set up, the app serves nothing and names the settings it still needs (since 23 Dec 2026).
@@ -575,7 +582,7 @@ from Insights, over 20 years.
 
 ### ✅ Demo at `/demo`: made-up numbers on the same address as your own
 
-- With Google sign-in on, visitors can open `/demo` (linked from the sign-in page) without an account; everything
+- With Google sign-in on, visitors can open `/demo` (linked from the landing page) without an account; everything
   else asks them to sign in. A bar on every page says the numbers are made up.
 - It has its own in-memory database and saves nothing. Brokers, owner pages and the install's own model stay shut.
 - Signed in, `/demo` offers to sign out first, so your own money and the demo never share a screen.
