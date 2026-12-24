@@ -37,7 +37,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ bro
   if (!code || code.length > 4096) return back("failed");
   let verifier: string;
   try {
-    verifier = decrypt(request.cookies.get("bmcp_verifier")?.value ?? "");
+    verifier = decrypt(request.cookies.get("bmcp_verifier")?.value ?? "", "cookie:bmcp_verifier");
   } catch {
     return back("state-mismatch");
   }

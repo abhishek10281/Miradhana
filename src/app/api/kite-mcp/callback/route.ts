@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   if (!code || code.length > 2048) return back("no-token");
   let verifier: string;
   try {
-    verifier = decrypt(request.cookies.get("kmcp_verifier")?.value ?? "");
+    verifier = decrypt(request.cookies.get("kmcp_verifier")?.value ?? "", "cookie:kmcp_verifier");
   } catch {
     return back("state-mismatch");
   }

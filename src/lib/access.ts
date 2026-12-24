@@ -8,7 +8,7 @@ export { ownerEmails };
  * Who may use Miradhana.
  * - Open mode (no Google sign-in configured): only the one local user.
  * - Owners: MIRADHANA_OWNER_EMAILS, comma-separated. Owners can always sign in and manage invites.
- * - Members: emails an owner invited, kept in the `members` table (a Supabase database only).
+ * - Members: emails an owner invited, kept in the `members` table (a database of your own only).
  */
 export const isOwner = (email?: string | null) => {
   if (!email) return false;
@@ -25,7 +25,7 @@ export async function isAllowed(email?: string | null): Promise<boolean> {
   const normalized = email.toLowerCase();
   if (accessMode() === "locked") return false;
   if (isOwner(normalized)) return true;
-  if (accessMode() === "open" || storageMode() !== "supabase") return false;
+  if (accessMode() === "open" || !["supabase", "postgres"].includes(storageMode())) return false;
   const hit = cache.get(normalized);
   if (hit && Date.now() - hit.at < TTL) return hit.ok;
   const client = db();

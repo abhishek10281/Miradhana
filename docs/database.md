@@ -639,3 +639,9 @@ Brokers: one consolidated portfolio from several brokers (Zerodha, Groww, Angel 
 - New column `holding_snapshots.broker` (text)
 - New column `investments.broker` (text)
 - Function `ingest_snapshot`
+
+### 0011_settings_audit.sql
+
+Settings: the audit log also records changes to where data is kept and how it is encrypted. Never holds the connection itself, only the host's name.
+
+- No new tables, columns or indexes (data, policies or settings only)

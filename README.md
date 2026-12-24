@@ -63,11 +63,12 @@ Miradhana only reads from brokers; it never places orders. Groww's and Kite's MC
 | --- | --- | --- |
 | Keep data on disk | `MIRADHANA_DATA_DIR=.miradhana-data` | Built-in database in memory, reset on restart |
 | Hosted Postgres (Supabase) | `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) + `SUPABASE_SERVICE_ROLE_KEY`, then `DATABASE_URL=... npm run db:migrate` | Built-in database |
+| Any Postgres | Settings → Database (owners), or `MIRADHANA_DATABASE_URL` on hosts that keep no files | Built-in database |
 | Google sign-in and invites | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `MIRADHANA_OWNER_EMAILS` (all four) | One local user, no sign-in |
 | Typed questions in Ask | [Ollama](https://ollama.com), `ollama pull qwen3:8b`, `MIRADHANA_ASK_ENGINE=local` | Suggested questions only |
 | Encryption key for broker secrets | `MIRADHANA_ENCRYPTION_KEY` (`openssl rand -base64 32`) | Derived from `AUTH_SECRET`; with neither, no broker can be connected |
 
-Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead of opening a shared database to anyone, unless you set `MIRADHANA_ALLOW_OPEN=true` (for a private network only).
+Safety rule: with Supabase or your own Postgres and no Google sign-in, Miradhana answers 503 instead of opening a shared database to anyone, unless you set `MIRADHANA_ALLOW_OPEN=true` (for a private network only).
 
 ### Environment variables
 
@@ -77,10 +78,14 @@ Safety rule: with Supabase and no Google sign-in, Miradhana answers 503 instead 
 | `MIRADHANA_DATA_SOURCES` | comma-separated source keys (`demo`, `manual`, `kite`, `kite-mcp`, `groww-mcp`, `indmoney-mcp`), `all` or `none`. Default: `demo,manual,kite-mcp,groww-mcp,indmoney-mcp` |
 | `MIRADHANA_DATA_DIR` | folder for the built-in database. Default: in memory |
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | use Supabase Postgres instead of the built-in database. Server-only |
+| `MIRADHANA_DATABASE_URL` | your own Postgres by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
+| `MIRADHANA_DATABASE_CA` | the CA certificate (PEM) for that server, when it doesn't use a public one (Supabase) |
+| `MIRADHANA_SECRETS_DIR` | folder for the encrypted connection saved in Settings. Default: `.miradhana-secrets` |
+| `MIRADHANA_ENCRYPTION_KEY_PREVIOUS` | earlier encryption keys, comma-separated, while you change the key |
 | `AUTH_SECRET` | session secret: `openssl rand -base64 33` |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | a Google OAuth client (Web application), redirect URI `https://<your-domain>/api/auth/callback/google` |
 | `MIRADHANA_OWNER_EMAILS` | owner accounts, comma-separated; owners invite others in Settings → Account → People (invites need Supabase) |
-| `MIRADHANA_ENCRYPTION_KEY` | 32 random bytes, base64, for Kite secrets and tokens |
+| `MIRADHANA_ENCRYPTION_KEY` | 32 random bytes, base64, for broker secrets and the saved database connection |
 | `MIRADHANA_ALLOW_OPEN` | `true` to allow Supabase without sign-in (private networks only) |
 | `KITE_MCP_URL` | a self-hosted Kite MCP server instead of `https://mcp.kite.trade` |
 | `GROWW_MCP_URL`, `INDMONEY_MCP_URL` | another Groww or INDmoney MCP address instead of `https://mcp.groww.in/mcp` and `https://mcp.indmoney.com/mcp` |

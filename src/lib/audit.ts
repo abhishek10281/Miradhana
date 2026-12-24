@@ -4,8 +4,8 @@
  */
 import { brokerDefinition, isBrokerId } from "./brokers";
 
-/** Every event Miradhana records. Matches the check constraint on audit_log (migration 0005, widened in 0010). */
-export const AUDIT_ACTIONS = ["sign_in", "kite_connected", "kite_disconnected", "member_invited", "member_removed", "data_exported", "account_deleted", "broker_connected", "broker_disconnected"] as const;
+/** Every event Miradhana records. Matches the check constraint on audit_log (migration 0005, widened in 0010 and 0011). */
+export const AUDIT_ACTIONS = ["sign_in", "kite_connected", "kite_disconnected", "member_invited", "member_removed", "data_exported", "account_deleted", "broker_connected", "broker_disconnected", "database_connected", "database_disconnected", "secrets_encrypted_again"] as const;
 
 /** One kind of recorded event. */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -68,6 +68,12 @@ export function describeAudit(entry: Pick<AuditEntry, "action" | "target" | "det
       return entry.detail?.method === "upload" ? `Uploaded holdings from ${brokerName(entry.target)}` : `Connected ${brokerName(entry.target)}`;
     case "broker_disconnected":
       return `Disconnected ${brokerName(entry.target)}`;
+    case "database_connected":
+      return `Connected the database at ${entry.target ?? "another server"}`;
+    case "database_disconnected":
+      return `Disconnected the database at ${entry.target ?? "another server"}`;
+    case "secrets_encrypted_again":
+      return typeof entry.detail?.count === "number" ? `Encrypted ${entry.detail.count} saved ${entry.detail.count === 1 ? "secret" : "secrets"} again` : "Encrypted saved secrets again";
   }
 }
 

@@ -5,16 +5,18 @@ import { storageMode, supabaseUrl } from "@/lib/config";
 /**
  * Server-only Supabase client. With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
  * it talks to that database with the service role key (never import this from
- * a client component: the key bypasses row-level security). Without them it
- * talks to the built-in database (src/lib/embeddedDb.ts) through the same
- * client, so every query works unchanged.
+ * a client component: the key bypasses row-level security). Without them the
+ * same client talks to your own Postgres by connection string
+ * (src/lib/postgresDb.ts) or to the built-in database (src/lib/embeddedDb.ts),
+ * so every query works unchanged. Which of the two is decided per request,
+ * because Settings → Database can change it while the app runs.
  */
 let client: SupabaseClient | undefined;
 
-/** Placeholder address for the built-in database; requests never leave the process. */
+/** Placeholder address when there is no Supabase; requests never leave the process. */
 const EMBEDDED_URL = "http://embedded.miradhana.local";
 
-/** The database client: Supabase when configured, otherwise the built-in database. */
+/** The database client: Supabase or your own Postgres when configured, otherwise the built-in database. */
 export function db(): SupabaseClient {
   if (client) return client;
   const external = storageMode() === "supabase";
@@ -24,11 +26,11 @@ export function db(): SupabaseClient {
       fetch: external
         ? // never let a slow database hang a page or an API call
           (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) })
-        : async (input, init) => (await import("@/lib/embeddedDb")).embeddedFetch(input, init),
+        : async (input, init) => (storageMode() === "postgres" ? (await import("@/lib/postgresDb")).postgresFetch(input, init) : (await import("@/lib/embeddedDb")).embeddedFetch(input, init)),
     },
   });
   return client;
 }
 
-/** Always true: there is always a database, Supabase or the built-in one. */
+/** Always true: there is always a database, Supabase, your own Postgres or the built-in one. */
 export const dbConfigured = () => true;
