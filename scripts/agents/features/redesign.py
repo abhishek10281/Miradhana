@@ -10,6 +10,7 @@ import re
 from feature_checks import FeatureRun  # type: ignore[import-not-found]
 
 PAGES = ["/", "/plan", "/insights", "/budget", "/tax", "/stocks", "/history", "/settings", "/settings/account", "/setup"]
+LOGO = {"dark": ["rgb(63, 188, 245)", "rgb(245, 175, 23)", "rgb(255, 255, 255)"], "light": ["rgb(38, 112, 234)", "rgb(245, 175, 23)", "rgb(13, 35, 63)"]}
 BACKGROUND = {"dark": "rgb(0, 0, 0)", "light": "rgb(255, 255, 255)"}
 
 
@@ -80,6 +81,18 @@ async def check_money_first(run: FeatureRun) -> None:
             run.problem(f"a {share}% holding fills {drawn:.0f}% of its bar")
 
 
+async def check_logo(run: FeatureRun, theme: str) -> None:
+    """The menu's mark has the star, sun and lines in the theme's logo colours, and both icon files are served."""
+    await run.open("/")
+    parts = await run.page.locator(".side .brandmark path").evaluate_all("paths => paths.map(path => getComputedStyle(path).fill)")
+    if parts != LOGO[theme]:
+        run.problem(f"{theme}: the logo's colours are {parts}")
+    for icon, kind in (("/icon.svg", "image/svg+xml"), ("/apple-icon", "image/png")):
+        served = await run.page.evaluate("async path => { const response = await fetch(path); return [response.status, response.headers.get('content-type')]; }", icon)
+        if served[0] != 200 or kind not in (served[1] or ""):
+            run.problem(f"{icon} answers {served}")
+
+
 async def check(run: FeatureRun) -> None:
     """The ask box, the layout rules, then every page in both themes."""
     await check_ask_box(run)
@@ -95,4 +108,5 @@ async def check(run: FeatureRun) -> None:
             if sideways > 0:
                 run.problem(f"{theme}: {path} scrolls {sideways}px sideways")
             await run.shot(f"{theme}{path.replace('/', '-') if path != '/' else '-overview'}")
+        await check_logo(run, theme)
         await check_profit_colors(run, theme)

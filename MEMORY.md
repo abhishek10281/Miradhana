@@ -39,6 +39,9 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 24 Dec 2026, **the logo is the owner's**: sun, star and two horizon lines, MIRADHANA in
+  capitals, tagline "The future over the ground", with its own three colours
+  ([DESIGN.md](DESIGN.md), Logo).
 - 23 Dec 2026, **brokers and the database are set up in the app, encrypted**, at the
   owner's request. The database connection is the one setting that may live outside
   the environment: in an encrypted file, only on installs with sign-in or marked
