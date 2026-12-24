@@ -12,6 +12,11 @@ const STORAGE_LABEL: Record<DatabaseView["storage"], string> = {
   memory: "Built-in database, in memory until the server restarts",
 };
 
+const KIND_LABEL: Record<NonNullable<DatabaseView["connection"]>["kind"], string> = { postgres: "Postgres", mysql: "MySQL or MariaDB", sqlite: "SQLite" };
+
+/** Where the data is, naming the product of your own database: from its last answer, or from the address when it doesn't answer. */
+const keptIn = ({ storage, report, connection }: DatabaseView) => (storage === "own" && connection ? `${report?.version ?? KIND_LABEL[connection.kind]}, your own database` : STORAGE_LABEL[storage]);
+
 const SELF_HOSTING = "https://github.com/abhishek10281/Miradhana/blob/main/docs/self-hosting.md";
 
 /** Why the database can't be changed here, and what to do instead. */
@@ -104,7 +109,7 @@ export function DatabaseSection() {
       <dl className="kv">
         <div>
           <dt>Data is kept in</dt>
-          <dd>{STORAGE_LABEL[view.storage]}</dd>
+          <dd>{keptIn(view)}</dd>
         </div>
         {connection?.kind === "sqlite" && (
           <div>
@@ -132,7 +137,7 @@ export function DatabaseSection() {
           <div>
             <dt>Last check</dt>
             <dd>
-              {report.version}, answered in {report.milliseconds} ms
+              Answered in {report.milliseconds} ms
             </dd>
           </div>
         )}
@@ -155,7 +160,7 @@ export function DatabaseSection() {
       {!lock && !editing && !confirming && (
         <div className="row-actions">
           <button type="button" className={`btn ${saved ? "" : "primary"}`} onClick={() => setEditing(true)}>
-            {saved ? "Replace connection" : "Connect your own database"}
+            {saved ? "Replace" : "Connect your own database"}
           </button>
           {saved && (
             <button type="button" className="btn ghost danger" onClick={() => setConfirming(true)}>

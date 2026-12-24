@@ -26,9 +26,9 @@ page; the database could only be set on the server, and only as Supabase.
 1. An owner opens Settings → Database: where data is kept, and whether it answers.
 2. **Connect your own database**: paste the connection string and, for providers
    with their own certificate authority (Supabase), its certificate.
-3. **Test only** signs in and changes nothing. **Connect** does the same, asks
+3. **Test** signs in and changes nothing. **Connect** does the same, asks
    before creating or updating tables, then saves and switches at once.
-4. Later: **Replace connection** (paste it again) or **Disconnect**, which goes
+4. Later: **Replace** (paste it again) or **Disconnect**, which goes
    back to the built-in database and leaves the data where it is.
 5. After a key change on the server, **Encrypt again** moves every secret to the new key.
 

@@ -570,6 +570,8 @@ code { font: 500 0.875em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; pad
 
 /* Settings → Database: the connection string form */
 .database-form { display: grid; gap: 12px; max-width: 640px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.database-form .seg { justify-self: start; }
+@media (max-width: 420px) { .database-form .seg button { padding: 0 10px; } }
 .database-form summary { cursor: pointer; padding: 6px 0; color: var(--ink-2); }
 .database-form textarea { font: 500 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
 .invite-form { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
