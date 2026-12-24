@@ -23,6 +23,8 @@ file under 100 lines and delete what stops being true.
   Miradhana hosts a database itself. How to: [docs/database/](docs/database/README.md).
 - 24 Dec 2026: docs live in folders (planning, reference, database, specs, decisions);
   the map is [docs/README.md](docs/README.md). Nothing new goes loose in `docs/`.
+- 24 Dec 2026: keep a [system design document](docs/reference/system-design.md) covering sign-in,
+  broker connections and the like; update it when their design changes.
 - 24 Dec 2026: features.md marks what is done and always has a place to plan what's
   next ([Planned](docs/planning/features.md#planned)).
 - 22 Dec 2026: this file remembers the key decisions; add a row under "Key

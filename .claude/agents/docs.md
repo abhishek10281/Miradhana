@@ -15,6 +15,7 @@ isn't done until its docs are.
 | `docs/README.md` | a document or design record is added, renamed or retired |
 | `docs/reference/api.md` (route tables and change log) | anything under `src/app/api/` changes |
 | `docs/reference/architecture.md` | routes, migrations, middleware, modules, data sources or brokers change: diagrams, code map, data model |
+| `docs/reference/system-design.md` | sign-in, broker connections, sync, storage, secrets or failure handling is designed differently, or a known limit is fixed or found |
 | `docs/database/schema.md` | a migration is added: run `npm run docs:schema`, never edit it by hand, never delete it |
 | `docs/database/README.md` | a database is added, or how the tables are built changes |
 | `DESIGN.md` | tokens, components or visual rules change |
