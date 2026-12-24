@@ -1,20 +1,20 @@
 # Any SQL database
 
-- Status: MySQL and MariaDB shipped with Postgres; SQL Server and SQLite planned
+- Status: Postgres, MySQL, MariaDB and SQLite shipped; SQL Server planned
 - Owner agent: platform
 - Last updated: 2026-12-24
 
 ## Problem
 
 The owner wants to connect any SQL database in Settings → Database, not only
-Postgres, and no MongoDB. Postgres, MySQL 8 and MariaDB 10.6 or newer work
-today; a SQL Server or SQLite address is refused.
+Postgres, and no MongoDB. Postgres, MySQL 8, MariaDB 10.6 or newer and
+SQLite work today; a SQL Server address is refused.
 
 ## User flow
 
 As in [secure-settings.md](secure-settings.md). The start of the connection
 string says which database it is: `postgresql://`, `mysql://`, `mariadb://`,
-`sqlserver://` or `sqlite:` with a file path. Testing, creating tables,
+`sqlserver://` or `sqlite:` with a file name. Testing, creating tables,
 encrypting and disconnecting work the same for each.
 
 ## Screens
@@ -47,8 +47,9 @@ No new routes. `storage` is `own` for any database by connection string, and
 ## Logic
 
 - Every query is one REST call, read by `src/lib/restCall.ts`. Each database
-  turns it into its own SQL: `src/lib/postgrest.ts` and `src/lib/mysqlRest.ts`.
-  Too little was the same to share one writer with a dialect. MySQL can't return
+  turns it into its own SQL: `src/lib/postgrest.ts` for Postgres and
+  `src/lib/tableRest.ts` for the others, which share everything but a small
+  dialect (quoting, replacing rows, converting values, errors). MySQL can't return
   saved rows from the same statement, so it reads and locks them in the same transaction.
 - `src/lib/ownDatabase.ts` opens the engine for the connected kind.
 - Saving a broker snapshot is a Postgres function (`ingest_snapshot`). The other
@@ -61,8 +62,8 @@ No new routes. `storage` is `own` for any database by connection string, and
 Order, one pull request each, every one usable alone:
 
 1. MySQL and MariaDB, with the snapshot steps in TypeScript (done).
-2. SQL Server.
-3. SQLite as a file, for a server with a disk.
+2. SQLite as a file, for a server with a disk (done).
+3. SQL Server.
 
 Alternative considered: rewriting the data layer on an ORM. It would touch about
 110 calls in 20 files and still need separate table definitions per database.
@@ -77,7 +78,7 @@ folder the server names, never a path typed freely.
 
 ## Checks
 
-- `scripts/test-mysql-tables.ts`: the same tables, columns, required columns and
+- `scripts/test-database-tables.ts`: the same tables, columns, required columns and
   primary keys as the Postgres migrations.
 - `scripts/test-snapshot-writes.ts`: the same payloads go through the Postgres function and the TypeScript steps
   and must leave identical rows.

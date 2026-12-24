@@ -43,8 +43,8 @@ file under 100 lines and delete what stops being true.
   owner's request. The database connection is the one setting that may live outside
   the environment: in an encrypted file, only on installs with sign-in or marked
   private ([0018](docs/decisions/0018-database-in-settings.md)).
-- 23 Dec 2026: SQL databases only, no MongoDB, and any SQL database. Postgres, MySQL
-  and MariaDB work; SQL Server, then SQLite, are next
+- 23 Dec 2026: SQL databases only, no MongoDB, and any SQL database. Postgres, MySQL,
+  MariaDB and SQLite work; SQL Server is left
   ([0019](docs/decisions/0019-own-sql-per-database.md), [specs/any-sql-database.md](docs/specs/any-sql-database.md)).
 - 23 Dec 2026, **The demo makes way for real data.** The owner asked to drop
   the demo's stocks and funds so the broker connectors are what he sees. The
