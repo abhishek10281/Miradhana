@@ -28,14 +28,13 @@ request that changes a feature.
 | Ask | Ask box on every page, 24 ready-made questions, typed questions with a local model |
 | Brokers | Zerodha (quick connect or own app), Groww, INDmoney, Angel One by file, CAS statement, one portfolio with a pill per broker |
 | Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs |
-| Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL or MariaDB, encrypted secrets, Google sign-in with invites, export and deletion |
+| Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites, export and deletion |
 | Self-hosting | Runs with no settings, modules and data sources to switch on, one-command migrations, setup check, guide |
 
 ## In progress
 
 | Feature | What it does | Pull request | Left to do |
 | --- | --- | --- | --- |
-| SQLite database | Keep everything in one SQLite file on your own server. | [#29](https://github.com/abhishek10281/Miradhana/pull/29) | Merge |
 | Google sign-in, finished, with the demo at `/demo` | Sign-in locks the app when half set up, and visitors can open the demo on the same address. | [#24](https://github.com/abhishek10281/Miradhana/pull/24) | Merge, then the owner fills in the live site's keys 🔑 |
 | Landing page | A public first page that says what Miradhana is: a planner, not SEBI-registered advice. | None yet | Build after #24 |
 | Settings → Database clean-up | A clearer form, from a design review. | None yet | Build after #24 |
