@@ -52,11 +52,11 @@ sit above their answer and every list is one column. No loading or error
 states: the page asks the server for nothing.
 
 The buttons follow the install (`landingDoors`): with Google sign-in, **See the
-demo** (when the `demo` source is on) and **Sign in**; on the public demo, **See
+demo** (when the `demo` source is on) and **Sign in with Google**, which opens Google in a pop-up ([sign-in.md](sign-in.md)); on the public demo, **See
 the demo** alone; on a private install without sign-in, **Open Miradhana**,
 because its data may be real.
 
-Who starts here: a signed-out visitor to `/` on an install with sign-in, and
+Who starts here: a signed-out visitor to any page of an install with sign-in, and
 a visitor to `/` on the public demo until they press See the demo. A private
 install without sign-in still opens the app at `/`.
 

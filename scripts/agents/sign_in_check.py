@@ -4,13 +4,17 @@ switched on (test values, never a real Google client) and walks through it at
 desktop and phone width. The feature checks run without sign-in, so this is
 the one place that proves a private install is private:
 
-- a visitor to / lands on the landing page, whose buttons lead to the demo and
-  to sign-in; any other page leads to sign-in, and every API route asked answers 401;
-- the button goes to Google with the right client, return address and scopes;
+- a visitor to any page lands on the landing page, whose buttons open the demo
+  and Google, and every API route asked answers 401;
+- Sign in asks Google with the right client, return address and scopes: in a
+  pop-up on a desktop, which closes and takes the page behind it on, and in the
+  same tab on a phone or when the browser blocks the pop-up;
+- a refused account and the old /signin address end up on the landing page, and
+  nobody is sent on to another site;
 - the owner gets in, sees an empty portfolio (never the demo's made-up one),
   can reach a broker's Connect, and can sign out;
 - a signed-in account that isn't invited gets no data;
-- the sign-in page leads to the demo at /demo, which shows only made-up data
+- the landing page leads to the demo at /demo, which shows only made-up data
   from its own database, saves nothing, keeps brokers and owner pages shut, and
   ends when someone signs in; a signed-in person's session always wins over it;
 - beside your own Postgres the demo never asks that database, and without
@@ -61,7 +65,7 @@ def start_app(port: str, settings: dict[str, str]) -> subprocess.Popen:
     app = subprocess.Popen(["npx", "next", "start", "-p", port], env={**environment, **settings}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     for _ in range(60):
         try:
-            status_and_body(port, "/signin")
+            status_and_body(port, "/welcome")
             return app
         except OSError:
             time.sleep(0.5)
@@ -92,10 +96,42 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     def problem(message: str) -> None:
         problems.append(f"{message} ({width_name})")
 
+    def session_token(email: str) -> str:
+        return subprocess.run(["node", "--input-type=module", "-e", MAKE_SESSION, email, secret], capture_output=True, text=True, check=True).stdout.strip()
+
+    async def google_page(route) -> None:
+        await route.fulfill(body="Google")
+
+    def google_sends_back(address: str):
+        """Stands in for Google's page and ends sign-in at this address of Miradhana."""
+
+        async def answer(route) -> None:
+            await route.fulfill(content_type="text/html", body=f"<script>location.replace('{base_url}{address}')</script>")
+
+        return answer
+
+    async def press_sign_in(visitor, google_answers, start="/settings/brokers"):
+        """Open a page as a visitor and press Sign in, with `google_answers` in place of Google. Returns the addresses Google was asked for, and the pop-up if one opened."""
+        asked: list[str] = []
+        popups: list = []
+
+        async def stop_at_google(route) -> None:
+            asked.append(route.request.url)
+            await google_answers(route)
+
+        await visitor.context.route("https://accounts.google.com/**", stop_at_google)
+        visitor.on("popup", popups.append)
+        await visitor.goto(f"{base_url}{start}")
+        await visitor.locator(".land-hero").get_by_role("button", name="Sign in with Google").click()
+        for _ in range(100):
+            if asked:
+                break
+            await visitor.wait_for_timeout(100)
+        return asked, popups[0] if popups else None
+
     async def signed_in_page(email: str):
-        token = subprocess.run(["node", "--input-type=module", "-e", MAKE_SESSION, email, secret], capture_output=True, text=True, check=True).stdout.strip()
         context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
-        await context.add_cookies([{"name": "authjs.session-token", "value": token, "url": base_url}])
+        await context.add_cookies([{"name": "authjs.session-token", "value": session_token(email), "url": base_url}])
         page = await context.new_page()
         page.on("pageerror", lambda error: problem(f"page error for {email}: {error}"))
         return page
@@ -104,29 +140,64 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
     page = await context.new_page()
     await page.goto(base_url)
-    doors = [await door.get_attribute("href") for door in await page.locator(".land-hero .land-doors a").all()]
-    if urllib.parse.urlparse(page.url).path != "/welcome" or doors != ["/demo", "/signin"]:
+    doors = [(await door.inner_text()).strip() for door in await page.locator(".land-hero .land-doors .btn").all()]
+    if urllib.parse.urlparse(page.url).path != "/welcome" or doors != ["See the demo", "Sign in with Google"]:
         problem(f"a visitor to / got {page.url} with the buttons {doors}, not the landing page with the demo and sign-in")
     await page.screenshot(path=str(output / f"landing-{width_name}.png"))
     await page.goto(f"{base_url}/settings/brokers")
-    if urllib.parse.urlparse(page.url).path != "/signin":
-        problem(f"a visitor to Settings, Brokers got {page.url}, not the sign-in page")
+    if page.url != f"{base_url}/welcome?callbackUrl=%2Fsettings%2Fbrokers" or not await page.get_by_text("Sign in to open that page.").is_visible():
+        problem(f"a visitor to Settings, Brokers got {page.url}, not the landing page asking them to sign in")
     await page.screenshot(path=str(output / f"sign-in-{width_name}.png"))
-    google_addresses: list[str] = []
-
-    async def stop_at_google(route) -> None:
-        google_addresses.append(route.request.url)
-        await route.fulfill(body="Google")
-
-    await page.route("https://accounts.google.com/**", stop_at_google)
-    await page.locator(".lp-card").get_by_role("button", name="Continue with Google").click()
-    await page.wait_for_url("https://accounts.google.com/**")
-    query = urllib.parse.parse_qs(urllib.parse.urlparse(google_addresses[0]).query)
+    for old, new in [("/signin", "/welcome"), ("/signin?error=AccessDenied", "/welcome?error=AccessDenied"), ("/signin?callbackUrl=//example.com", "/welcome")]:
+        await page.goto(f"{base_url}{old}")
+        if page.url != f"{base_url}{new}":
+            problem(f"the old address {old} opened {page.url}, not {new}")
+    google_addresses, popup = await press_sign_in(page, google_page)
+    if bool(popup) != (width_name == "desktop"):
+        problem(f"Sign in {'opened' if popup else 'did not open'} a pop-up")
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(google_addresses[0] if google_addresses else "").query)
     if query.get("client_id") != [CLIENT_ID] or query.get("redirect_uri") != [f"{base_url}/api/auth/callback/google"]:
         problem(f"Google was asked with the wrong client or return address: {query}")
     if sorted(query.get("scope", [""])[0].split()) != ["email", "openid", "profile"]:
         problem(f"Google was asked for more than name and email: {query.get('scope')}")
+    if popup and not page.url.startswith(f"{base_url}/welcome"):
+        problem(f"with the pop-up open, the page behind it moved to {page.url}")
     await context.close()
+
+    # Turned away by the invite check: the reason shows on the landing page.
+    context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
+    page = await context.new_page()
+    _, popup = await press_sign_in(page, google_sends_back("/signin/done?error=AccessDenied"))
+    await page.get_by_text("hasn't been invited").wait_for()
+    await page.screenshot(path=str(output / f"sign-in-refused-{width_name}.png"))
+    await page.wait_for_timeout(1000)
+    if popup and not popup.is_closed():
+        problem("the pop-up stays open after a refused sign-in")
+    await context.close()
+
+    if width_name == "desktop":
+        # Let in: the pop-up closes and the page behind it goes where the visitor was heading.
+        context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
+        page = await context.new_page()
+
+        async def google_lets_in(route) -> None:
+            await context.add_cookies([{"name": "authjs.session-token", "value": session_token(OWNER), "url": base_url}])
+            await google_sends_back("/signin/done")(route)
+
+        _, popup = await press_sign_in(page, google_lets_in)
+        await page.wait_for_url(f"{base_url}/settings/brokers")
+        await page.wait_for_timeout(1000)
+        if not popup or not popup.is_closed():
+            problem("the pop-up stays open after signing in")
+        await context.close()
+
+        # The browser blocks the pop-up: Google opens in the same tab.
+        context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
+        await context.add_init_script("window.open = () => null")
+        page = await context.new_page()
+        await press_sign_in(page, google_page)
+        await page.wait_for_url("https://accounts.google.com/**")
+        await context.close()
 
     # The owner
     page = await signed_in_page(OWNER)
@@ -145,7 +216,7 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     await page.get_by_role("menuitem", name="Sign out").wait_for()
     await page.screenshot(path=str(output / f"sign-in-account-menu-{width_name}.png"))
     await page.get_by_role("menuitem", name="Sign out").click()
-    await page.wait_for_url(f"{base_url}/signin*")
+    await page.wait_for_url(f"{base_url}/welcome")
     if (await page.request.get(f"{base_url}/api/me")).status != 401:
         problem("the owner's data still answers after signing out")
     await page.context.close()
@@ -154,8 +225,8 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
     page = await context.new_page()
     page.on("pageerror", lambda error: problem(f"page error in the demo: {error}"))
-    await page.goto(f"{base_url}/signin")
-    await page.get_by_role("link", name="See the demo").click()
+    await page.goto(f"{base_url}/welcome")
+    await page.get_by_role("link", name="See the demo").first.click()
     await page.get_by_text("Every number here is made up").wait_for()
     await page.get_by_text("Loading your portfolio").first.wait_for(state="hidden")
     await page.screenshot(path=str(output / f"sign-in-demo-{width_name}.png"))
@@ -183,9 +254,8 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     await page.wait_for_timeout(1000)
     await page.screenshot(path=str(output / f"sign-in-demo-account-{width_name}.png"), full_page=True)
     await page.get_by_role("note").get_by_role("link", name="Sign in").click()
-    await page.route("https://accounts.google.com/**", lambda route: route.fulfill(body="Google"))
-    await page.locator(".lp-card").get_by_role("button", name="Continue with Google").click()
-    await page.wait_for_url("https://accounts.google.com/**")
+    await page.wait_for_url(f"{base_url}/welcome")
+    await press_sign_in(page, google_page, "/welcome")
     if any(cookie["name"] == "miradhana-demo" for cookie in await context.cookies(base_url)):
         problem("signing in doesn't leave the demo")
     await context.close()
@@ -249,8 +319,8 @@ async def main(port: str, output_folder: str) -> int:
         if status != 401:
             problems.append(f"with the demo off, its cookie still answered {status}")
         _, body = status_and_body(port, "/demo")
-        if "Continue with Google" not in body or "See the demo" in body:
-            problems.append("with the demo off, /demo doesn't lead to a sign-in page without a demo link")
+        if "Sign in with Google" not in body or "See the demo" in body:
+            problems.append("with the demo off, /demo doesn't lead to a landing page with sign-in and no demo")
     finally:
         stop_app(app)
 
@@ -290,7 +360,7 @@ async def main(port: str, output_folder: str) -> int:
             browser = await playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
             page = await browser.new_page(viewport={"width": WIDTHS["desktop"], "height": 900})
             await page.goto(f"http://localhost:{port}/")
-            if urllib.parse.urlparse(page.url).path != "/welcome" or await page.get_by_role("link", name="Sign in").count():
+            if urllib.parse.urlparse(page.url).path != "/welcome" or await page.get_by_role("button", name="Sign in").count():
                 problems.append(f"the public demo opened {page.url}, not the landing page without Sign in")
             await page.get_by_role("link", name="See the demo").first.click()
             await page.locator(".acct-btn:visible").wait_for()

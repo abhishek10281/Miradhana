@@ -1,6 +1,6 @@
 /** Tests for whether Google sign-in is off, half set up or ready (src/lib/signIn.ts) and the access mode that follows (src/lib/config.ts). */
 import { accessMode, lockedMessage } from "../src/lib/config";
-import { opensPage, parseOwnerEmails, signInSetup, withoutSessionRenewal } from "../src/lib/signIn";
+import { landingAddress, opensPage, parseOwnerEmails, safeReturnPath, signInProblem, signInSetup, withoutSessionRenewal } from "../src/lib/signIn";
 
 let failed = 0;
 /** Prints one assertion and counts it when it fails. */
@@ -47,5 +47,10 @@ const answer = new Headers();
 for (const cookie of ["authjs.session-token=a; Path=/", "authjs.session-token.1=b; Path=/", "__Secure-authjs.session-token=c; Path=/", "miradhana-demo=1; Path=/", "authjs.csrf-token=d; Path=/"]) answer.append("set-cookie", cookie);
 withoutSessionRenewal(answer);
 ok(answer.getSetCookie().join("|") === "miradhana-demo=1; Path=/|authjs.csrf-token=d; Path=/", "withoutSessionRenewal: drops the session in every form, keeps the other cookies");
+
+ok(safeReturnPath("/plan?tab=sips") === "/plan?tab=sips" && safeReturnPath("/") === "/", "safeReturnPath: keeps an address inside Miradhana");
+ok(["//example.com", "/\\example.com", "/\t/example.com", "https://example.com", "javascript:alert(1)", "", null, undefined].every((path) => safeReturnPath(path) === "/"), "safeReturnPath: anything that could leave the site becomes the first page");
+ok(landingAddress(null, "/") === "/welcome" && landingAddress("AccessDenied", "/plan") === "/welcome?error=AccessDenied&callbackUrl=%2Fplan", "landingAddress: carries the reason and the page asked for");
+ok(signInProblem(undefined) === null && signInProblem("AccessDenied")?.includes("invited") === true && signInProblem("<b>") === signInProblem("OAuthCallbackError"), "signInProblem: known reasons get their own line, the rest one general line");
 
 process.exit(failed ? 1 : 0);
