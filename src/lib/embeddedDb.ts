@@ -10,7 +10,7 @@ import { handleRest, readSchema, type RestSchema, type SqlRunner } from "@/lib/p
  * The built-in database: real Postgres (PGlite, WebAssembly) inside the app
  * process, so Miradhana runs with no database to set up. Kept in memory by
  * default, or in the folder `MIRADHANA_DATA_DIR` names so it survives
- * restarts. Every migration is applied on start (they're re-runnable) and,
+ * restarts. Migrations it has no record of are applied on start and,
  * with the demo data source on, a fresh database gets the demo portfolio;
  * with it off, a saved database loses the demo's made-up stocks and funds.
  * supabase-js talks to it through `embeddedFetch`, so the rest of the app
@@ -40,6 +40,14 @@ function migrations(): { name: string; sql: string }[] {
     .map((name) => ({ name, sql: readFileSync(join(folder, name), "utf8") }));
 }
 
+/** The migrations a saved database has a record of; none for a fresh one, whose record starts with migration 0005. */
+async function recordedMigrations(database: { query: <Row>(sql: string) => Promise<{ rows: Row[] }> }): Promise<Set<string>> {
+  const { rows: ledger } = await database.query<{ name: string | null }>("select to_regclass('schema_migrations')::text as name");
+  if (!ledger[0]?.name) return new Set();
+  const { rows } = await database.query<{ filename: string }>("select filename from schema_migrations");
+  return new Set(rows.map((row) => row.filename));
+}
+
 async function start(name: DatabaseName): Promise<Embedded> {
   const { PGlite } = await import("@electric-sql/pglite");
   // numeric and bigint come back as JSON numbers, like PostgREST
@@ -48,7 +56,10 @@ async function start(name: DatabaseName): Promise<Embedded> {
   const database = folder ? new PGlite(folder, { parsers }) : new PGlite({ parsers });
   // Supabase's built-in roles, referenced by grants in the migrations.
   for (const role of ["anon", "authenticated", "service_role"]) await database.exec(`do $$ begin create role ${role}; exception when duplicate_object then null; end $$;`);
+  const recorded = await recordedMigrations(database);
   for (const migration of migrations()) {
+    // A saved database already has these. Running an old one again could undo what a later one changed.
+    if (recorded.has(migration.name)) continue;
     await database.exec(migration.sql);
     await database.query("insert into schema_migrations (filename) select $1 where to_regclass('schema_migrations') is not null on conflict do nothing", [migration.name]).catch(() => undefined);
   }

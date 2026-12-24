@@ -3,7 +3,7 @@ import { lookup } from "node:dns/promises";
 import { decrypt } from "@/lib/crypto";
 import { environmentDatabase, openOnPurpose } from "@/lib/config";
 import { readSavedDatabase, savedDatabaseVersion, serverless } from "@/lib/databaseFile";
-import { DatabaseProblem, connectionProblem, destinationProblem, parseDatabaseUrl, type DatabaseSettings } from "@/lib/databaseUrl";
+import { DatabaseProblem, UNREACHABLE, connectionProblem, destinationProblem, parseDatabaseUrl, type DatabaseSettings } from "@/lib/databaseUrl";
 import type { MigrationFile } from "@/lib/migrations";
 import { DATABASE_CONTEXT } from "@/lib/secretColumns";
 import { applyTableFiles, tableStatus } from "@/lib/tableMigrations";
@@ -137,6 +137,6 @@ export async function ownFetch(input: RequestInfo | URL, init?: RequestInit): Pr
     return await (await connected()).answer(new Request(input, init));
   } catch (error) {
     const message = error instanceof DatabaseProblem ? error.message : connectionProblem(error);
-    return new Response(JSON.stringify({ message, code: "unreachable" }), { status: 503, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify({ message, code: UNREACHABLE }), { status: 503, headers: { "content-type": "application/json" } });
   }
 }

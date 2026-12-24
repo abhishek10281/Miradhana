@@ -147,6 +147,9 @@ export function destinationProblem(addresses: string[], options: { allowPrivate:
   return null;
 }
 
+/** Code on the answer to a query when its database couldn't be reached. */
+export const UNREACHABLE = "unreachable";
+
 /** A problem worth showing as it is: written by Miradhana, with nothing secret in it. */
 export class DatabaseProblem extends Error {}
 

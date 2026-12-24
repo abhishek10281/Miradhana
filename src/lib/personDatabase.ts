@@ -2,7 +2,7 @@ import "server-only";
 import { decrypt, encrypt, encryptionConfigured } from "@/lib/crypto";
 import { ownerEmails, personalDatabases } from "@/lib/config";
 import { testDatabase, type DatabaseLock, type DatabaseReport } from "@/lib/databaseSettings";
-import { DatabaseProblem, connectionProblem, summarizeDatabase, type DatabaseSettings, type DatabaseSummary } from "@/lib/databaseUrl";
+import { DatabaseProblem, UNREACHABLE, connectionProblem, summarizeDatabase, type DatabaseSettings, type DatabaseSummary } from "@/lib/databaseUrl";
 import { db } from "@/lib/db";
 import { openOwnDatabase, type OwnDatabase } from "@/lib/ownDatabase";
 import { requestPerson } from "@/lib/requestPerson";
@@ -115,7 +115,7 @@ export async function personFetch(input: RequestInfo | URL, init?: RequestInit):
     if (!sealed) return refuse("Connect your database in Settings first.", NO_DATABASE);
     return await (await opened(email, sealed)).answer(new Request(input, init));
   } catch (error) {
-    return refuse(error instanceof DatabaseProblem ? error.message : connectionProblem(error), "unreachable");
+    return refuse(error instanceof DatabaseProblem ? error.message : connectionProblem(error), UNREACHABLE);
   }
 }
 

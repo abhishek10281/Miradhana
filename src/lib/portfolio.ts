@@ -32,7 +32,10 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     set(get().data ? { refreshing: true } : { status: "loading", refreshing: true });
     try {
       const response = await fetch("/api/portfolio", { cache: "no-store" });
-      if (!response.ok) throw new Error(response.status === 401 ? "Your session expired. Sign in again." : `Couldn't load your portfolio (${response.status}).`);
+      if (!response.ok) {
+        const problem = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(response.status === 401 ? "Your session expired. Sign in again." : `Couldn't load your portfolio. ${problem.error ?? `(${response.status})`}`);
+      }
       const data = (await response.json()) as PortfolioPayload;
       set({ data, status: "ready", error: null, refreshing: false, loadedAt: Date.now() });
     } catch (error) {

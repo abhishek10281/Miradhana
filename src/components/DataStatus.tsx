@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { KiteSignInResult } from "@/components/KiteConnect";
 import { kiteLoginHref, useMe } from "@/lib/me";
 import { brokerNames } from "@/lib/brokers";
+import { PERSON_DATABASE_PATH } from "@/lib/personPages";
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
@@ -25,12 +26,15 @@ export function DataStatus() {
     const data = portfolioState.data;
     toast({ message: data?.source === "live" ? `Updated from ${brokerNames(data.liveBrokers ?? []) || "your brokers"} at ${time(data.asOf!)}` : data?.kite === "expired" ? "Kite session ended. Log in with Kite for fresh numbers." : data?.kite === "unavailable" ? "Refreshed from your saved data." : "Refreshed. Connect Kite for live numbers." });
   };
-  if (!portfolio.ready) return <p className="data-status mute small">Loading your portfolio…</p>;
+  if (!portfolio.ready && !error) return <p className="data-status mute small">Loading your portfolio…</p>;
 
   const canSignIn = Boolean(me?.setup.database && me.setup.encryption);
   let text: React.ReactNode;
   let tone = "";
-  if (me?.access === "demo") {
+  if (!portfolio.ready) {
+    text = null;
+    tone = "warn";
+  } else if (me?.access === "demo") {
     text = <>Made-up portfolio{portfolio.asOf ? ` as of ${fmtDate(portfolio.asOf, false)}` : ""}.</>;
   } else if (portfolio.source === "live") {
     text = <>Live from {brokerNames(portfolio.liveBrokers) || "your brokers"} · updated {time(portfolio.asOf!)}</>;
@@ -79,10 +83,27 @@ export function DataStatus() {
   );
 }
 
+/** Shown when the portfolio couldn't be read, so it isn't mistaken for an empty one. The reason is in the line above it. */
+function PortfolioUnavailable({ ownDatabase }: { ownDatabase: boolean }) {
+  return (
+    <section className="panel empty-portfolio" aria-labelledby="unavailable-h">
+      <h2 id="unavailable-h">Your holdings can&apos;t be shown right now</h2>
+      <p className="mute">{ownDatabase ? "Miradhana couldn't read them from your database. Nothing in it was changed." : "Miradhana couldn't read them. Nothing was changed."}</p>
+      {ownDatabase && (
+        <Link href={PERSON_DATABASE_PATH} className="btn primary">
+          Check your database
+        </Link>
+      )}
+    </section>
+  );
+}
+
 /** Shown in place of money panels until the person has any holdings: where holdings can come from on this install. */
 export function EmptyPortfolio() {
   const portfolio = usePortfolio();
   const me = useMe((state) => state.me);
+  const failed = usePortfolioStore((state) => state.status === "error");
+  if (failed) return <PortfolioUnavailable ownDatabase={Boolean(me?.ownDatabase)} />;
   if (!portfolio.ready) return <div className="panel"><p className="mute">Loading your portfolio…</p></div>;
   const sources = me?.dataSources ?? [];
   const kite = sources.includes("kite") || sources.includes("kite-mcp");

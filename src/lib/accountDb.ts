@@ -1,7 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { db } from "@/lib/db";
+import { answered, db } from "@/lib/db";
 import { forgetAccess } from "@/lib/access";
+import { UNREACHABLE } from "@/lib/databaseUrl";
 import { NO_DATABASE, forgetPersonDatabase } from "@/lib/personDatabase";
 import { readMigrations } from "@/lib/migrationFiles";
 import { tablesCreatedBy, userTables, type UserTable } from "@/lib/migrations";
@@ -26,13 +27,14 @@ function accountTables(): { tables: UserTable[]; columns: Map<string, string[]> 
   return { tables: userTables(files), columns };
 }
 
-/** Every row of `table` where `column` = `value`, a page at a time. Tables that don't exist yet give an empty list. */
+/** Every row of `table` where `column` = `value`, a page at a time. Tables that don't exist yet give an empty list; a database that can't be reached is an error. */
 async function allRows(client: SupabaseClient, table: string, column: string, value: string, orderBy: string | null): Promise<Row[]> {
   const rows: Row[] = [];
   for (let page = 0; page < MAX_PAGES; page++) {
     let query = client.from(table).select("*").eq(column, value);
     if (orderBy) query = query.order(orderBy, { ascending: true });
     const { data, error } = await query.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
+    if (error?.code === UNREACHABLE) throw new Error(error.message);
     if (error) return rows;
     rows.push(...((data ?? []) as Row[]));
     if (!data || data.length < PAGE_SIZE) break;
@@ -44,8 +46,8 @@ async function allRows(client: SupabaseClient, table: string, column: string, va
 async function holdingsFor(client: SupabaseClient, snapshotIds: string[]): Promise<Row[]> {
   const rows: Row[] = [];
   for (let start = 0; start < snapshotIds.length; start += 100) {
-    const { data } = await client.from("holding_snapshots").select("*").in("snapshot_id", snapshotIds.slice(start, start + 100));
-    rows.push(...((data ?? []) as Row[]));
+    const found = answered(await client.from("holding_snapshots").select("*").in("snapshot_id", snapshotIds.slice(start, start + 100)));
+    rows.push(...((found ?? []) as Row[]));
   }
   return rows;
 }
@@ -75,11 +77,11 @@ export async function exportAccount(email: string): Promise<Row> {
 export async function latestHoldings(email: string): Promise<(HoldingRow & { taken_at: string })[]> {
   const client = db();
   if (!client) return [];
-  const { data: snapshot } = await client.from("snapshots").select("id, taken_at").eq("user_id", email).order("taken_at", { ascending: false }).limit(1).maybeSingle();
+  const snapshot = answered(await client.from("snapshots").select("id, taken_at").eq("user_id", email).order("taken_at", { ascending: false }).limit(1).maybeSingle());
   if (!snapshot) return [];
   // "*" so the broker column (migration 0010) comes along where it exists; one row per holding and broker.
-  const { data } = await client.from("holding_snapshots").select("*").eq("snapshot_id", snapshot.id);
-  return ((data ?? []) as HoldingRow[]).map(({ kind, instrument_id, name, category, units, invested, current, broker }) => ({ kind, instrument_id, name, category, units, invested, current, broker: broker ?? null, taken_at: String(snapshot.taken_at) })).sort((first, second) => Number(second.current) - Number(first.current));
+  const holdings = answered(await client.from("holding_snapshots").select("*").eq("snapshot_id", snapshot.id));
+  return ((holdings ?? []) as HoldingRow[]).map(({ kind, instrument_id, name, category, units, invested, current, broker }) => ({ kind, instrument_id, name, category, units, invested, current, broker: broker ?? null, taken_at: String(snapshot.taken_at) })).sort((first, second) => Number(second.current) - Number(first.current));
 }
 
 /** The money in/out log, oldest first, for history.csv. */

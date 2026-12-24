@@ -46,5 +46,15 @@ export function db(): SupabaseClient {
   return client;
 }
 
+/**
+ * The rows of an answer, or an error when the query failed. For reads of
+ * someone's money: a database that couldn't be reached must never look like
+ * an empty one, or holdings would show, and be saved, as sold.
+ */
+export function answered<Data>({ data, error }: { data: Data; error: { message: string } | null }): Data {
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 /** Always true: there is always a database, Supabase, your own database or the built-in one. */
 export const dbConfigured = () => true;

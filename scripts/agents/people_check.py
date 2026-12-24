@@ -230,7 +230,10 @@ async def main(port: str, output_folder: str) -> int:
                 ok(status == 422 and "same machine" in answer["error"], f"on a server that isn't private, a database on someone's own computer is explained ({answer})")
                 _, answer = await call(one, "GET", "/api/me/database")
                 ok(answer["connection"] is not None and "same machine" in (answer["problem"] or ""), "one saved earlier opens with the new key, and says why it isn't used")
-                ok((await call(one, "GET", "/api/portfolio"))[0] >= 500, "and nothing falls back to the install's database")
+                for path in ("/api/portfolio", "/api/account/export", "/api/finance/insights"):
+                    status, answer = await call(one, "GET", path)
+                    ok(status == 502 and "same machine" in str(answer), f"{path} says why instead of showing nothing, and never falls back to the install's database ({status})")
+                await shoot(FIRST, "/", "Your holdings can't be shown right now", "unreachable")
                 stop_app(app)
                 app = start_app(port, {**settings, **private, "MIRADHANA_ENCRYPTION_KEY": second_key})
                 ok((await call(one, "GET", "/api/portfolio"))[1]["funds"][0]["name"] == "First Fund", "the new key alone opens their data")

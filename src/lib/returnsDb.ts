@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "@/lib/db";
+import { answered, db } from "@/lib/db";
 import type { TrackedHolding } from "@/lib/insights";
 
 type Move = { at: string; kind: "mf" | "stock"; instrument_id: string; name: string; type: string; amount: number; units_delta: number | null; snapshot_id: string };
@@ -14,10 +14,10 @@ type Move = { at: string; kind: "mf" | "stock"; instrument_id: string; name: str
 export async function trackedHoldings(userId: string): Promise<{ since: string | null; holdings: TrackedHolding[] }> {
   const client = db();
   if (!client) throw new Error("database not configured");
-  const { data: first } = await client.from("snapshots").select("id, taken_at").eq("user_id", userId).order("taken_at", { ascending: true }).limit(1).maybeSingle();
+  const first = answered(await client.from("snapshots").select("id, taken_at").eq("user_id", userId).order("taken_at", { ascending: true }).limit(1).maybeSingle());
   if (!first) return { since: null, holdings: [] };
 
-  const [{ data: start }, { data: moves, error }] = await Promise.all([
+  const [startRows, moveRows] = await Promise.all([
     client.from("holding_snapshots").select("kind, instrument_id, name, current").eq("snapshot_id", first.id),
     client
       .from("investments")
@@ -27,7 +27,8 @@ export async function trackedHoldings(userId: string): Promise<{ since: string |
       .order("at", { ascending: true })
       .limit(5000),
   ]);
-  if (error) throw new Error(error.message);
+  const start = answered(startRows);
+  const moves = answered(moveRows);
 
   const key = (kind: string, id: string) => `${kind}:${id}`;
   const map = new Map<string, TrackedHolding>();
@@ -54,11 +55,11 @@ export async function trackedHoldings(userId: string): Promise<{ since: string |
 /** Value per unit from the latest snapshot before `at` that still held this instrument (its rows at every broker added up). */
 async function priceBefore(userId: string, kind: string, id: string, at: string): Promise<number | null> {
   const client = db()!;
-  const { data: snaps } = await client.from("snapshots").select("id").eq("user_id", userId).lt("taken_at", at).order("taken_at", { ascending: false }).limit(20);
+  const snaps = answered(await client.from("snapshots").select("id").eq("user_id", userId).lt("taken_at", at).order("taken_at", { ascending: false }).limit(20));
   for (const snapshot of snaps ?? []) {
-    const { data } = await client.from("holding_snapshots").select("units, current").eq("snapshot_id", snapshot.id).eq("kind", kind).eq("instrument_id", id);
-    const units = (data ?? []).reduce((total, row) => total + Number(row.units), 0);
-    const current = (data ?? []).reduce((total, row) => total + Number(row.current), 0);
+    const rows = answered(await client.from("holding_snapshots").select("units, current").eq("snapshot_id", snapshot.id).eq("kind", kind).eq("instrument_id", id));
+    const units = (rows ?? []).reduce((total, row) => total + Number(row.units), 0);
+    const current = (rows ?? []).reduce((total, row) => total + Number(row.current), 0);
     if (units > 0) return current / units;
   }
   return null;
