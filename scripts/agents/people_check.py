@@ -232,10 +232,10 @@ async def main(port: str, output_folder: str) -> int:
                 ok(answer["connection"] is not None and "same machine" in (answer["problem"] or ""), "one saved earlier opens with the new key, and says why it isn't used")
                 for path in ("/api/portfolio", "/api/account/export", "/api/finance/insights"):
                     status, answer = await call(one, "GET", path)
-                    ok(status == 502 and "same machine" in str(answer), f"{path} says why instead of showing nothing, and never falls back to the install's database ({status})")
-                await shoot(FIRST, "/", "Your holdings can't be shown right now", "unreachable")
+                    ok(status == 503 and "same machine" in str(answer), f"{path} says why instead of showing nothing, and never falls back to the install's database ({status})")
+                await shoot(FIRST, "/", "Your portfolio couldn't be loaded", "unreachable")
                 await one.goto(base_url)
-                await one.get_by_text("Your holdings can't be shown right now").wait_for()
+                await one.get_by_text("Your portfolio couldn't be loaded").wait_for()
                 ok(await one.get_by_text("Nothing needs you today").count() == 0, "Overview doesn't guess that nothing is due")
                 stop_app(app)
                 app = start_app(port, {**settings, **private, "MIRADHANA_ENCRYPTION_KEY": second_key})

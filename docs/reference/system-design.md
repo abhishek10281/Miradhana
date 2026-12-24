@@ -244,7 +244,7 @@ flowchart TD
 | --- | --- |
 | Save whole snapshots | History, returns and SIP checks all come from comparing one with the next |
 | Save only on a change | Opening the app twenty times a day must not make twenty copies |
-| Keep unread brokers | A signed-out broker would otherwise look like selling everything |
+| Keep unread brokers | A signed-out broker would otherwise look like selling everything. For the same reason a sync that can't read what is saved now stops, and saves nothing |
 | A direct connection beats a linked one | INDmoney also shows accounts from other brokers; counting both would double the money |
 | Zerodha quick connect saves no SIP list | It doesn't offer one, and an empty list would look like every SIP was cancelled |
 
@@ -322,7 +322,7 @@ from those look-ups, and a sentence with any other number is dropped. More:
 | A broker is slow or down | Last saved holdings, and the problem on its connection | The next sync |
 | A broker sign-in ended | "Sign in again"; holdings stay | Signing in again |
 | A broker changed its answer | The connection says it can't be read; holdings stay | A code change |
-| The database is down, the install's or an invited person's own | "Your holdings can't be shown right now", and why. Nothing is saved, and never another database's data | When it is back |
+| The database is down, the install's or an invited person's own, or a read of it fails | "Your portfolio couldn't be loaded" and Try again (with the reason, and a link to their settings, for a person's own), never an empty portfolio or another database's data. A sync saves nothing | When it is back |
 | The invite can't be checked | People checked before stay in; others are refused | When the database is back |
 | Fund price history (mfapi.in) is down | Pages without those figures | The next visit |
 | The local model is down | Ready-made questions still work | When it is back |
@@ -348,8 +348,8 @@ for failed tries.
 
 ## 11. Known limits
 
-Found by reading the code on 24 Dec 2026. None is known to have happened to anyone. The
-most important comes first. A fix starts as a row in
+Found by reading the code on 24 Dec 2026. None is known to have happened to
+anyone. The most important comes first. A fix starts as a row in
 [features.md](../planning/features.md#plan-a-new-feature).
 
 | Limit | What could happen | What would fix it |

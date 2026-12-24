@@ -33,8 +33,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     try {
       const response = await fetch("/api/portfolio", { cache: "no-store" });
       if (!response.ok) {
-        const problem = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(response.status === 401 ? "Your session expired. Sign in again." : `Couldn't load your portfolio. ${problem.error ?? `(${response.status})`}`);
+        const answer = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(response.status === 401 ? "Your session expired. Sign in again." : response.status === 503 && answer.error ? answer.error : `Couldn't load your portfolio (${response.status}).`);
       }
       const data = (await response.json()) as PortfolioPayload;
       set({ data, status: "ready", error: null, refreshing: false, loadedAt: Date.now() });
@@ -53,6 +53,8 @@ const sum = (holdings: { invested: number; current: number }[]) => ({
 /** Portfolio data plus totals, as components use it. */
 export interface Portfolio {
   ready: boolean;
+  /** loading failed and there is nothing from before to show: not the same as an empty portfolio */
+  failed: boolean;
   empty: boolean;
   source: PortfolioPayload["source"];
   kite: PortfolioPayload["kite"];
@@ -80,6 +82,7 @@ export function usePortfolio(): Portfolio {
     const stockTotals = sum(stocks);
     return {
       ready: status === "ready" || Boolean(data),
+      failed: status === "error" && !data,
       empty: !funds.length && !stocks.length,
       source: data?.source ?? "none",
       kite: data?.kite ?? "unavailable",

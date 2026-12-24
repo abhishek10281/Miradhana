@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     else body = toCsv(await moneyHistory(user.email), HISTORY_COLUMNS);
   } catch (error) {
     // Half an export would look like all there is.
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Couldn't read your data." }, { status: 502 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Couldn't read your data." }, { status: 503 });
   }
   await recordAudit(user.email, "data_exported", { detail: { format } });
   return new NextResponse(body, { headers: { ...headers, "content-type": format === "json" ? "application/json; charset=utf-8" : "text/csv; charset=utf-8" } });

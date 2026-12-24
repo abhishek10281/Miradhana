@@ -1,5 +1,6 @@
 import "server-only";
-import { answered, db } from "@/lib/db";
+import { db } from "@/lib/db";
+import { UNREACHABLE } from "@/lib/databaseUrl";
 import type { PortfolioPayload, SipInfo, StockHolding } from "@/lib/portfolioData";
 import type { Category, Holding } from "@/lib/types";
 import { asBrokerId, brokerForSource, brokerParts, demoOnly, mergeFunds, mergeStocks, snapshotRows, type BrokerId } from "@/lib/brokers";
@@ -7,10 +8,23 @@ import { enabledDataSources } from "@/lib/config";
 import { isDemoRequest } from "@/lib/demoRequest";
 import { comparableSips, snapshotChanges, type ComparableHolding, type SavedPortfolio } from "@/lib/snapshotChanges";
 
+/** The database didn't give the saved portfolio. Never the same as having none: nothing may be shown or saved as if it were empty. */
+export class PortfolioUnreadable extends Error {
+  constructor(cause: string, reason = "Your saved portfolio couldn't be read, so nothing is shown. Try again in a moment.") {
+    super(reason, { cause });
+  }
+}
+
+/** The data of a database answer. Throws {@link PortfolioUnreadable} when the read failed, because a failed read also comes back with no rows. A database that can't be reached comes with a sentence written for its owner, which is passed on. */
+function readData<Data>(answer: { data: Data; error: { message: string; code?: string } | null }): Data {
+  if (answer.error) throw new PortfolioUnreadable(answer.error.message, answer.error.code === UNREACHABLE ? answer.error.message : undefined);
+  return answer.data;
+}
+
 /** Reading and writing a user's portfolio in the database (shared by the API routes). */
 export async function categoryOverrides(userId: string): Promise<Record<string, Category>> {
-  const saved = answered(await db()!.from("app_state").select("value").eq("user_id", userId).eq("key", "categoryOverrides").maybeSingle());
-  return (saved?.value as Record<string, Category>) ?? {};
+  const data = readData(await db()!.from("app_state").select("value").eq("user_id", userId).eq("key", "categoryOverrides").maybeSingle());
+  return (data?.value as Record<string, Category>) ?? {};
 }
 
 /** A saved holding row. `broker` is missing on databases before migration 0010; it then comes from the snapshot's source. */
@@ -19,18 +33,18 @@ type HoldingRow = { kind: string; instrument_id: string; broker?: string | null;
 /** The latest snapshot and its holding rows (every column, so it works before and after migration 0010). */
 async function latestRows(userId: string): Promise<{ id: string; takenAt: string; source: string; rows: (HoldingRow & { broker: BrokerId })[] } | null> {
   const client = db()!;
-  const last = answered(await client.from("snapshots").select("id, taken_at, source").eq("user_id", userId).order("taken_at", { ascending: false }).limit(1).maybeSingle());
+  const last = readData(await client.from("snapshots").select("id, taken_at, source").eq("user_id", userId).order("taken_at", { ascending: false }).limit(1).maybeSingle());
   if (!last) return null;
-  const holdings = answered(await client.from("holding_snapshots").select("*").eq("snapshot_id", last.id));
+  const data = readData(await client.from("holding_snapshots").select("*").eq("snapshot_id", last.id));
   const fallback = brokerForSource(last.source);
-  return { id: last.id, takenAt: last.taken_at, source: last.source, rows: ((holdings ?? []) as HoldingRow[]).map((row) => ({ ...row, broker: row.broker ? asBrokerId(row.broker) : fallback })) };
+  return { id: last.id, takenAt: last.taken_at, source: last.source, rows: ((data ?? []) as HoldingRow[]).map((row) => ({ ...row, broker: row.broker ? asBrokerId(row.broker) : fallback })) };
 }
 
 /** The last saved state for a user: the latest snapshot's holdings (one per broker) and their saved SIP list (null before the first snapshot). */
 async function savedPortfolio(userId: string): Promise<SavedPortfolio | null> {
   const latest = await latestRows(userId);
   if (!latest) return null;
-  const sipRows = answered(await db()!.from("sips").select("fund_id, amount, status, step_up").eq("user_id", userId));
+  const sipRows = readData(await db()!.from("sips").select("fund_id, amount, status, step_up").eq("user_id", userId));
   return {
     takenAt: latest.takenAt,
     holdings: latest.rows.map((row) => ({ kind: row.kind as "mf" | "stock", id: row.instrument_id, broker: row.broker, units: Number(row.units), invested: Number(row.invested), current: Number(row.current) })),
@@ -106,6 +120,6 @@ function toSips(rows: SipRow[]): Record<string, SipInfo> {
 
 /** SIPs last seen from Kite Connect (or a CSV import), kept for reads that have no SIP list (MCP, uploads). */
 export async function knownSips(userId: string) {
-  const saved = answered(await db()!.from("sips").select("fund_id, fund, amount, status, step_up").eq("user_id", userId).neq("status", "stopped"));
-  return toSips((saved ?? []) as SipRow[]);
+  const data = readData(await db()!.from("sips").select("fund_id, fund, amount, status, step_up").eq("user_id", userId).neq("status", "stopped"));
+  return toSips((data ?? []) as SipRow[]);
 }

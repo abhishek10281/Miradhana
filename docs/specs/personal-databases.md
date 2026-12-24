@@ -32,7 +32,7 @@ Owners use the install's own database, as before.
   needs data. Settings → Database and Settings → Account still open.
 - **Settings → Database** for an invited person (`/settings/my-database`): the
   same panel and form as the owner's, without a SQLite file and Encryption.
-- **Your holdings can't be shown right now**: when the database doesn't answer.
+- **Your portfolio couldn't be loaded**: when the database doesn't answer.
   The line above says why, and Check your database opens Settings. Overview
   leaves out today's list, because "nothing due" would be a guess.
 - Phone (390 px): the same order in one column.
@@ -53,7 +53,7 @@ fails when a new table isn't placed.
 - `GET`, `PUT`, `DELETE /api/me/database` and `POST /api/me/database/test`:
   invited people only (`403` for owners).
 - Every route that needs data answers `409` with `needsDatabase` until a
-  database is connected, and `502` with the reason when it can't be reached.
+  database is connected, and `503` with the reason when it can't be reached.
 - `GET /api/me` adds `ownDatabase` and `needsDatabase`; `GET /api/members` adds `ownDatabases`.
 
 ## Logic
