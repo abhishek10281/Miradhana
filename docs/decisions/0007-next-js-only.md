@@ -32,5 +32,5 @@ The role-name SQL that lets migrations run on plain Postgres moves to
 ## Consequences
 
 - One language, one deploy, one place for each route; no shared secret.
-- No Swagger UI: `docs/api.md` is the API reference.
+- No Swagger UI: `docs/reference/api.md` is the API reference.
 - To go back to Python, start from `backup/python-backend` and a new decision.

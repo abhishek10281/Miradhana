@@ -207,7 +207,7 @@ export function LandingPage({ doors }: { doors: LandingDoors }) {
             </span>
             <a href={REPOSITORY}>Source code</a>
             <a href={`${REPOSITORY}/blob/main/docs/self-hosting.md`}>Run your own copy</a>
-            <a href={`${REPOSITORY}/blob/main/docs/projections.md`}>How projections work</a>
+            <a href={`${REPOSITORY}/blob/main/docs/reference/projections.md`}>How projections work</a>
           </div>
           <p>Miradhana is a personal planning and analytics tool. It is not registered with SEBI as an investment adviser, research analyst or stockbroker, and nothing here is investment, tax or legal advice or a recommendation to buy, sell or hold anything. Projections are arithmetic on figures you choose and are not a forecast or a guarantee. Investments in securities markets are subject to market risks; read all related documents carefully before investing.</p>
           <p>Broker names and logos belong to their owners and show only what you can connect. Miradhana is not affiliated with or endorsed by them.</p>

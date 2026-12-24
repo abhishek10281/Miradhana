@@ -50,11 +50,11 @@ Every pull request fills in the template's three records:
   changes" otherwise.
 - **Database changes**: each new migration, the tables, columns and indexes it
   adds, whether it backfills data, and whether it is applied. Run
-  `npm run docs:schema` so `docs/database.md` (generated from the migrations)
+  `npm run docs:schema` so `docs/database/schema.md` (generated from the migrations)
   matches; CI fails when it doesn't.
 - **API changes**: each route added, changed or removed, with method, request,
-  response and auth, plus a line in `docs/api.md`'s "Change log". CI fails a
-  pull request that changes `src/app/api/` without touching `docs/api.md`.
+  response and auth, plus a line in `docs/reference/api.md`'s "Change log". CI fails a
+  pull request that changes `src/app/api/` without touching `docs/reference/api.md`.
 
 ## Where things go
 
@@ -63,21 +63,22 @@ Every pull request fills in the template's three records:
 - UI: `src/components/<module>/`, one exported component per file; pages in
   `src/app/**/page.tsx` stay thin.
 - API: Next.js routes in `src/app/api/<area>/` (everything stays in Next.js; see decision 0007), guarded by `requireUser()`,
-  answering for that user only; documented in `docs/api.md`.
+  answering for that user only; documented in `docs/reference/api.md`.
 - Database: a new numbered file in `supabase/migrations/` (re-runnable,
   `if not exists`, RLS on with no policies). Must also run on plain Postgres. A change to
   tables also needs a file with the same number in `database/mysql/` and `database/sqlite/` (decision 0019; `npm test -- database-tables` compares them).
-  Then `npm run docs:schema` to regenerate `docs/database.md`.
+  Then `npm run docs:schema` to regenerate `docs/database/schema.md`.
 - Settings that sync across devices: the zustand store plus `SYNC_KEYS`.
 - A new module or data source: `src/lib/modules.ts` / `src/lib/dataSources.ts`
   (the middleware gates its pages and API prefixes), README's "Plug in what you need" tables.
 - Configuration comes only from environment variables, read in `src/lib/config.ts`
   (one exception: an owner may save the database connection in Settings, decision 0018);
   every add-on stays optional and the app must keep running with none set.
-- Docs in the same pull request: `docs/features.md` (status), `docs/research.md`
-  (ideas still being worked out; move a decided idea to features.md), `docs/architecture.md`
+- Docs in the same pull request: `docs/planning/features.md` (move the feature between Planned,
+  In progress and Done; steps under "Plan a new feature"), `docs/planning/research.md`
+  (ideas still being worked out; move a decided idea to features.md), `docs/reference/architecture.md`
   (CI requires it when API routes, migrations, middleware, modules or data sources change),
-  `docs/api.md`, README when user-facing.
+  `docs/reference/api.md`, README when user-facing.
 
 ## Harness and loop
 
@@ -126,7 +127,7 @@ finance (parent: routes finance work, owns shared finance code, reviews and merg
 ├── finance-mf         mutual funds, SIPs, plan and insights
 ├── finance-stocks     stocks and the tradebook
 ├── finance-budget     budget, spending, net worth, SWP and STP
-├── finance-brokers    broker connections (Zerodha, Groww, Angel One), CAS import, read-only rule; keeps integrations current
+├── finance-brokers    broker connections (Zerodha, Groww, INDmoney, Angel One), CAS import, read-only rule; keeps integrations current
 └── finance-kite-sync  pulls the latest records from Kite (read-only) into the database, on request
 architect              researches and plans features that aren't designed yet: design and decision records, in a loop that attacks its own plan; no feature code
 docs                   documentation: design records, api, architecture, database, design system; reviews every pull request's docs

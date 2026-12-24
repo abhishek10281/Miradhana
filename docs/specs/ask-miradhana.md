@@ -1,6 +1,6 @@
 # Ask Miradhana: typed and spoken questions
 
-- Status: Typed questions shipped (slices 1 and 2 without goals, tax and rebalancing); voice, goals and the ask box on other pages planned. Decisions [0013](../decisions/0013-ask-tool-calling.md) and [0014](../decisions/0014-voice-on-device.md)
+- Status: Typed questions shipped (PRs #11, #12; slices 1 and 2 without goals, tax and rebalancing); voice, goals and the ask box on other pages planned. Decisions [0013](../decisions/0013-ask-tool-calling.md) and [0014](../decisions/0014-voice-on-device.md)
 - Owner agent: architect (this plan), then platform (route, engines, screen) with finance (tools and their figures)
 - Last updated: 2026-12-23
 

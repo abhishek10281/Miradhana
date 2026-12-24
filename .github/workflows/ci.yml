@@ -153,8 +153,8 @@ jobs:
           base=origin/${{ github.base_ref }}
           changed=$(git diff --name-only "$base"...${{ github.event.pull_request.head.sha }})
           if echo "$changed" | grep -qE '^(src/app/api/|supabase/migrations/|src/middleware\.ts|src/lib/modules\\.ts|src/lib/dataSources\\.ts)'; then
-            if ! echo "$changed" | grep -q '^docs/architecture.md$'; then
-              echo "::error::This pull request changes API routes, migrations, middleware or the module and data source registries. Update docs/architecture.md in the same pull request."
+            if ! echo "$changed" | grep -q '^docs/reference/architecture.md$'; then
+              echo "::error::This pull request changes API routes, migrations, middleware or the module and data source registries. Update docs/reference/architecture.md in the same pull request."
               exit 1
             fi
           fi
@@ -165,8 +165,8 @@ jobs:
           base=origin/${{ github.base_ref }}
           changed=$(git diff --name-only "$base"...${{ github.event.pull_request.head.sha }})
           if echo "$changed" | grep -q '^src/app/api/'; then
-            if ! echo "$changed" | grep -q '^docs/api.md$'; then
-              echo "::error::This pull request changes API routes. Record them in docs/api.md (the route tables and its Change log) and in the pull request's API changes section."
+            if ! echo "$changed" | grep -q '^docs/reference/api.md$'; then
+              echo "::error::This pull request changes API routes. Record them in docs/reference/api.md (the route tables and its Change log) and in the pull request's API changes section."
               exit 1
             fi
           fi

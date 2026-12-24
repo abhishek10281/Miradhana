@@ -1,6 +1,6 @@
 # Sign in with Google, and the demo at /demo
 
-- Status: Shipped
+- Status: Shipped (PR #24)
 - Owner agent: platform
 - Last updated: 2026-12-23
 

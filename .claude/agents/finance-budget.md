@@ -12,7 +12,7 @@ Work in this order, one pull request each: (1) the monthly budget tracker
 below, branch `feat/finance-budget`; (2) emergency fund, withdrawal plan (SWP)
 and the printable monthly report, branch `feat/finance-planning-tools`.
 
-## 1. Budget tracker (spec: docs/features.md → "Monthly budget tracker")
+## 1. Budget tracker (spec: docs/planning/features.md → "Monthly budget tracker")
 
 - **Budget page** (the budget, then earlier imported totals) and an **Overview card**
   ("₹x left this month, y% of salary spent").
@@ -44,7 +44,7 @@ and the printable monthly report, branch `feat/finance-planning-tools`.
   month baselines, transactions, category rules), all keyed by `user_id`, RLS on
   with no policies. Seed demo data in `scripts/dev/seed-demo.mjs` so the demo
   user has two or three months of transactions.
-- API: `src/app/api/budget/*` (Next.js), documented in `docs/api.md`.
+- API: `src/app/api/budget/*` (Next.js), documented in `docs/reference/api.md`.
 - The existing Spending tab keeps working; note in features.md that it will
   fold into Budget.
 - Branch `feat/finance-budget`, one pull request.

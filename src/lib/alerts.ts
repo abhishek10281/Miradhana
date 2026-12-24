@@ -2,7 +2,7 @@
  * Alerts: rule checks over data Miradhana already has (funds, the target split,
  * SIP checks and this month's budget), and what the person dismissed or
  * snoozed. Pure; tested in scripts/test-alerts.ts. The same checks can run on
- * the server later for phone notifications (see docs/features.md, Alerts).
+ * the server later for phone notifications (see docs/planning/features.md, Alerts).
  */
 import { drift, type SipRow, type MoveRow, type Split, sipChecks } from "./insights";
 import type { PlannedRow } from "./budget";

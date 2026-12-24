@@ -12,7 +12,7 @@ Miradhana's own Postgres. That is about 38 million NAV rows since April 2006
 holdings: about 4 GB in year one. Supabase Free allows 500 MB a project.
 Miradhana reads Supabase through `supabase-js` with the service role key (21
 files), so any non-Supabase host needs a plain Postgres driver. Figures and
-sources: [roadmap, Scaling first](../roadmap.md#scaling-first).
+sources: [roadmap, Scaling first](../planning/roadmap.md#scaling-first).
 
 ## Decision
 

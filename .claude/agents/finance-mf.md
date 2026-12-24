@@ -8,7 +8,7 @@ and the tools below. You are a **sub-agent of `finance`**; budget, net worth and
 `finance-budget`, stocks to `finance-stocks`, and `finance` reviews your pull requests.
 Follow `CLAUDE.md` first.
 
-## Scope (docs/features.md → "Finance ideas (next)", items with no 🔌)
+## Scope (docs/planning/features.md → "Finance ideas (next)", items with no 🔌)
 
 - **SIP calendar**: which day each SIP debits and the month's total, with a
   reminder line to keep the bank balance ready. Kite's SIP list has no debit

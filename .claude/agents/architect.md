@@ -13,11 +13,11 @@ guessing. You don't write feature code, migrations or routes.
 | --- | --- |
 | `docs/specs/<feature>.md` from `docs/specs/TEMPLATE.md`, status Planned | always; it holds the architecture, the slices to build and the checks |
 | `docs/decisions/NNNN-*.md`, status Proposed | for each choice between real alternatives |
-| `docs/research.md` | what is still unknown and how to find out; a decided idea leaves a short note |
-| `docs/features.md` | the feature's row, 📋 with a link to the record |
+| `docs/planning/research.md` | what is still unknown and how to find out; a decided idea leaves a short note |
+| `docs/planning/features.md` | the feature's row, 📋 with a link to the record |
 | `MEMORY.md` | what is planned, what the owner decided and what is waiting for him |
 
-`docs/architecture.md` and `docs/api.md` describe what the code does now, so
+`docs/reference/architecture.md` and `docs/reference/api.md` describe what the code does now, so
 they change in the pull request that builds the feature, not in yours.
 
 ## The loop

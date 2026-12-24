@@ -1,30 +1,152 @@
 # Miradhana features
 
-The feature tracker, split by module. Each module ships as its own pull request.
-Update this file in the same pull request that changes a feature.
+Every feature and where it stands: done, in progress or planned. Done features
+are described in full further down, by area. Update this file in the same pull
+request that changes a feature.
 
-Every shipped feature has a one-line heading, then the detail. Planned work is
-listed in a table at the end of each module, except where it is already
-specified in detail (marked 📋 in the heading).
+✅ done and live · 🚧 in progress, on a branch or in an open pull request · 📋 planned, not started ·
+🔑 needs a key, an account or a setting to switch on · 🔌 needs an outside data source
 
-Status: ✅ shipped · 🚧 in progress · 📋 planned · 🔑 built, needs a key or account to switch on
+**Contents:** [At a glance](#at-a-glance) · [In progress](#in-progress) · [Planned](#planned) ·
+[Plan a new feature](#plan-a-new-feature)
 
-Ideas that still need research or a decision before they can be planned live in
-[research.md](research.md); they move here once they are decided.
-
-Every feature belongs to a module that can be switched off (README, "Plug in what you need").
-
-**Contents:** [Finance](#finance) · [Stocks](#stocks) ·
-[Overview and app-wide](#overview-and-app-wide) · [Kite and accounts](#kite-and-accounts) ·
+**Done, in detail:** [Finance](#finance) · [Stocks](#stocks) ·
+[Overview and app-wide](#overview-and-app-wide) · [Brokers and accounts](#brokers-and-accounts) ·
 [Self-hosting](#self-hosting) · [Platform](#platform)
 
 ---
+
+## At a glance
+
+| Area | ✅ Done |
+| --- | --- |
+| Plan | SIP simulator (what SIP do I need, can my SIP get me there), the road ahead, saved plans to compare |
+| Mutual funds | NAV history and trailing returns, XIRR, rebalancing, SIP history, checks and calendar, before you sell (ELSS lock-in, exit load), SWP and STP plans, FI year |
+| Stocks | Concentration and sector warnings, movers, tradebook import, lots, realised gains, tax-free gain harvesting, returns |
+| Money | Net worth, monthly budget with statement import, income tax under both regimes, salary slips |
+| Overview | Morning card, alerts, weekly review, by-broker split |
+| Ask | Ask box on every page, 24 ready-made questions, typed questions with a local model |
+| Brokers | Zerodha (quick connect or own app), Groww, INDmoney, Angel One by file, CAS statement, one portfolio with a pill per broker |
+| Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs, a public landing page with a goal planner |
+| Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites, the demo at `/demo`, export and deletion |
+| Self-hosting | Runs with no settings, modules and data sources to switch on, one-command migrations, setup check, guide |
+
+## In progress
+
+| Feature | What it does | Pull request | Left to do |
+| --- | --- | --- | --- |
+| Google sign-in on the live site 🔑 | Sign-in and the demo at `/demo` are done; the live site still runs without them. | [#24](https://github.com/abhishek10281/Miradhana/pull/24), merged | The owner sets up the database and fills in the keys ([steps](../self-hosting.md#3-hosted-for-several-people)) |
+| Settings → Database clean-up | A clearer form, from a design review. | None yet | Build |
+
+## Planned
+
+Nothing here is started. In the finance table, the rows that would change the most
+decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-feature).
+
+### Planned: finance
+
+| Feature | What it would do | Waits on |
+| --- | --- | --- |
+| Capital gains import | Import Kite's tax P&L or a CAMS or KFintech statement for real purchase lots: exact long and short-term split, ELSS unlock dates per instalment, tax-loss harvesting with real numbers. | Real file layouts |
+| AIS import | Salary, interest, dividends and TDS from the Annual Information Statement, to cross-check the Tax tab. | Real file layouts |
+| Benchmark comparison 🔌 | Each fund against its category average and index (Nifty 50, Midcap 150, Smallcap 250): ahead or behind, by how much. | Fund data (roadmap phase 3) |
+| Expense ratio and plan check 🔌 | Expense ratio per fund, yearly cost in ₹, and a flag on any Regular plan with what switching to Direct would save. | Fund data (roadmap phase 3) |
+| Fund overlap 🔌 | Stocks the funds share, from the monthly overlap figures AMCs must publish under SEBI's 2026 categorisation rules, or from each fund's holdings. | SEBI's data (no start date yet) or roadmap phase 3 |
+| Emergency fund | Months of expenses covered by liquid and arbitrage funds plus bank balances, against a target (e.g. 6 months). | Nothing |
+| Withdrawal plan for everything | After FI: how long the whole corpus lasts at a monthly withdrawal, with inflation. Each fund's own SWP is done. | Nothing |
+| Monthly report | One page each month: money in, gains, SIP changes, net worth, budget; download as PDF. | Nothing |
+| SWP and STP on demat units | Track SWP and STP set up on fund units held in demat (SEBI: unit-based mandates by 31 Jan 2027, amount-based by 30 Apr 2027), next to the Coin plans already tracked. | Zerodha supporting it |
+| Family view | Combine your and a partner's portfolios (each signs in separately and opts in). | Google sign-in live |
+
+### Planned: budget
+
+| Feature | What it would do | Waits on |
+| --- | --- | --- |
+| PDF statements | Read PDF statements and card bills, including password-protected ones (the password used once to open the file, never stored). | Nothing |
+| Old Excel (.xls) | Read the older binary Excel format some banks still export (today: save as .xlsx or CSV). | Nothing |
+| Statement emails | Read bank and card statement emails (Gmail) and import the attachments. | A Google permission 🔑 |
+| Account Aggregator 🔌 | Consented bank data through a licensed provider (RBI framework). The cleanest source. | A provider account 🔑 |
+| Phone shortcut | An iOS Shortcut that forwards bank SMS or notifications to a personal import link. | Nothing |
+
+### Planned: stocks
+
+| Feature | What it would do | Waits on |
+| --- | --- | --- |
+| Dividends, bonus issues and splits, 52-week ranges 🔌 | Dividends count in returns, bonus issues and splits correct the lots, and the 31 Jan 2018 price grandfathers older purchases. | A data source beyond Kite holdings and the tradebook |
+
+### Planned: brokers
+
+| Feature | What it would do | Waits on |
+| --- | --- | --- |
+| One MCP server for your brokers | Ask about every connected broker, file and saved holding from Miradhana's own screen or from Claude, through the same read-only tools. Feature list and slices: [specs/broker-mcp-router.md](../specs/broker-mcp-router.md). | The owner's go-ahead |
+| Angel One live | Connect through SmartAPI instead of uploading the holdings file. | An API key 🔑 |
+| Groww mutual funds | Funds beside the stocks already read. | Groww adding them to its MCP server |
+| Summary and demat CAS | Read the other two kinds of CAS statement. | Nothing |
+
+### Planned: Ask, alerts and phone
+
+| Feature | What it would do | Waits on |
+| --- | --- | --- |
+| Ask, next steps | Goal questions ("what SIP gets me to ₹1 Cr by 2035?"), tax, rebalancing, speaking a question, and typing one from the ask box on any page. Design: [specs/ask-miradhana.md](../specs/ask-miradhana.md). | Nothing; a hosted model waits for the owner |
+| Alerts on the phone (web push) | The same alerts as a phone notification once a day. Steps: [Phone notifications](#phone-notifications-planned). | VAPID keys 🔑 |
+| Daily Kite reminder | Phone notification after 6 AM to log in to Kite. | Alerts on the phone |
+| Works offline | The home-screen app opens with the last snapshot when offline; app badge when Kite needs a login. | Nothing |
+
+### Planned: self-hosting and platform
+
+| Feature | What it would do | Waits on |
+| --- | --- | --- |
+| Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026. Design notes: [specs/sign-in.md](../specs/sign-in.md#open-questions). | Google sign-in on the live site |
+| Copy data between databases | Move what you have into a newly connected database. Design notes: [specs/any-sql-database.md](../specs/any-sql-database.md#open-questions). | Nothing |
+| Deploy button | One-click Vercel deploy that asks for each variable. | Nothing |
+| Docker image for the app | Run Miradhana with a data volume with one `docker run`. | Nothing |
+| Branch protection | GitHub itself refuses direct pushes to `main`. Free now that the repository is public. | The owner switching it on 🔑 |
+
+### Planned: fund data, optimizer and Kite Order Assistant
+
+Planned in detail in [roadmap.md](roadmap.md). Decisions
+[0008](../decisions/0008-python-optimizer-service.md) and [0009](../decisions/0009-fund-data-database.md)
+are proposed and wait for the owner.
+
+| Feature | What it would do | Waits on |
+| --- | --- | --- |
+| [Scaling first](roadmap.md#scaling-first) | Public fund data in its own Postgres, a Python optimizer service, scheduled jobs. | Decisions 0008 and 0009 |
+| [Phase 3. Fund data](roadmap.md#phase-3-mutual-fund-data-infrastructure) 🔌 | Every scheme with daily NAVs since 2006, TER, AUM, riskometer, holdings; daily sync and freshness shown. | Scaling first |
+| [Phase 4. Fund Discovery](roadmap.md#phase-4-fund-discovery-and-screening) 🔌 | Screen the whole universe on rolling returns, risk, cost, overlap and correlation. | Phase 3 |
+| [Phase 5. Portfolio Optimizer](roadmap.md#phase-5-portfolio-optimizer) | Minimum-risk weights for the goal's required return, as SIPs per fund, checked out of sample. | Phase 4 |
+| [Phase 6. Scenario Comparison](roadmap.md#phase-6-scenarios-and-stress-tests) | Current vs optimized vs risk profiles; stress tests, historical windows and Monte Carlo. | Phase 5 |
+| [Phase 7. Saved plan versions](roadmap.md#phase-7-saved-plans-and-tracking) | Versioned and approved plans, actual vs planned SIPs, export. Saving, duplicating and comparing plans is done. | Phase 5 |
+| [Phase 8. Kite Order Assistant](roadmap.md#phase-8-kite-order-assistant-and-prompt-generator) | Change planner, Prompt Generator for a local Kite MCP agent, verification against the broker (Kite can't place fund orders today). | Phase 7 |
+
+**Skipped by the owner:** SQL Server as a database (24 Dec 2026) and MongoDB (23 Dec 2026).
+
+## Plan a new feature
+
+1. **Not sure yet?** Write the idea in [research.md](research.md) until the open questions are answered.
+2. **Decided:** add a row to its table under [Planned](#planned):
+
+   ```md
+   | Feature name | What a person could do with it, in a sentence or two. | Nothing, or what has to happen first |
+   ```
+
+3. **Before building:** copy [specs/TEMPLATE.md](../specs/TEMPLATE.md) to `docs/specs/<feature>.md`, list it in
+   [README.md](../README.md#feature-design-records), and link it from the row. Several phases? Put them in [roadmap.md](roadmap.md).
+   A choice between real alternatives gets a record in [decisions/](../decisions/README.md).
+4. **Building:** move the row to [In progress](#in-progress) with its pull request and what is left.
+5. **In the pull request that finishes it:** delete the row, describe the feature under its area below with a ✅ heading, add it to
+   [At a glance](#at-a-glance), and set its design record to "Shipped (PR #…)". If part of it is left, that part stays a planned row.
+
+---
+
+# Done, in detail
+
+One heading per finished feature, then how it works.
 
 ## Finance
 
 APIs (read from the database, signed-in user only): `GET /api/finance/insights`,
 `/networth`, `/spending`, `/scenarios`, `/returns`, `/history`, `/sip-history`, and `/api/budget/*`.
-See [api.md](api.md).
+See [api.md](../reference/api.md).
 
 ### ✅ Finance as separate modules: Overview, Plan, Insights, Budget, Tax, History
 
@@ -40,7 +162,7 @@ See [api.md](api.md).
 
 ### ✅ Plan: snapshot, SIP simulator, road ahead, saved plans
 
-How every number is worked out: [projections.md](projections.md).
+How every number is worked out: [projections.md](../reference/projections.md).
 
 - **Portfolio snapshot** (actual): money put in, market value, unrealised gain and today's monthly SIP, with where
   each SIP comes from (Kite SIPs or typed in by you; never guessed from holdings).
@@ -124,8 +246,6 @@ How every number is worked out: [projections.md](projections.md).
   standard deduction; old regime nil to ₹2.5 L then 5/20/30%; the 87A rebate only against slab tax (tested on
   total income including gains, the cautious reading); surcharge from ₹50 L (capped at 15% on gains), 4% cess.
   Review after each Union Budget.
-- Still to come: importing AIS (salary, interest, dividends, TDS) and Console's Tax P&L to cross-check, built
-  against the real file layouts.
 - **Unrealised gains**: equity gains not sold yet and ELSS lock-in, moved from Insights (the per-fund lots stay in Insights → Before you sell).
 
 ### ✅ SIP history by financial year: every fund, every month, April to March
@@ -142,6 +262,17 @@ How every number is worked out: [projections.md](projections.md).
 - Flags an active SIP with no instalment seen for over 35 days.
 - Lists recent SIP changes (started, changed, paused, stopped).
 
+### ✅ SIP calendar: what debits when, and what to keep in the bank
+
+- In Insights → SIPs. The day each running SIP debits, the month's total and how much still has to be in the bank this month.
+- Days come from your own setting, or from the SIP's first saved order.
+
+### ✅ Before you sell: lock-in, exit load and tax per fund
+
+- In Insights → Before you sell. Per fund: units still in the 3-year ELSS lock-in, units under the exit load you set,
+  and what selling everything that can be sold today would cost.
+- Purchase lots come from the saved orders.
+
 ### ✅ SWP and STP plans: withdrawals and transfers, with the ELSS lock-in checked
 
 - In Insights → Withdrawals and transfers (SWP/STP). An SWP takes ₹X (or N units) out of a fund each
@@ -155,7 +286,7 @@ How every number is worked out: [projections.md](projections.md).
   after what's left of the ₹1.25 L long-term exemption (12.5% long-term, 20% short-term).
 - Recording: redemptions and switches from Zerodha Coin's order history, read in the browser by a Claude
   session and sent to `POST /api/finance/coin-ingest` with the Kite sync token (steps in
-  [api.md](api.md) and `.claude/agents/finance-kite-sync.md`), or typed in, or pasted as a table. Each
+  [api.md](../reference/api.md) and `.claude/agents/finance-kite-sync.md`), or typed in, or pasted as a table. Each
   order is saved once; recording again adds nothing. They're tied to their plan and also listed in History.
 - Needs migration `0009_mf_swp_stp.sql`; until then the section says so and the rest of the page works.
 
@@ -229,15 +360,6 @@ Budget, plus a "This month" card on Overview
   their usual amount, and the biggest changes against usual.
 - **Privacy**: statement lines stay in your own database; files are read on
   your device.
-- The Spending tab keeps working for now and will fold into Budget.
-
-| Planned | What it would do | Status |
-| --- | --- | --- |
-| PDF statements | Read PDF statements and card bills, including password-protected ones (the password used once to open the file, never stored). | 📋 |
-| Old Excel (.xls) | Read the older binary Excel format some banks still export (today: save as .xlsx or CSV). | 📋 |
-| Statement emails | Read bank and card statement emails (Gmail) and import the attachments. | 📋 |
-| Account Aggregator 🔌 | Consented bank data through a licensed provider (RBI framework). The cleanest source, but needs a provider account. | 📋 |
-| Phone shortcut | An iOS Shortcut that forwards bank SMS or notifications to a personal import link. | 📋 |
 
 ### ✅ Alerts: a fund down, drift past the band, a missed SIP, an overdue bill
 
@@ -264,7 +386,9 @@ already loads (the portfolio, `/api/finance/history`, `/api/budget`); logic in
   dismissed alerts". Rules and dismissals sync across devices (`alertRules`,
   `alertDismissals` in `app_state`); no new table.
 
-**Phone notifications (🔑 📋, not built)**: they fit the free tiers (Vercel Hobby
+#### Phone notifications (planned)
+
+Not built 🔑. They fit the free tiers (Vercel Hobby
 runs a cron job once a day; Web Push itself is free) but need keys, a service
 worker and a table, so they wait for a pull request of their own:
 
@@ -288,43 +412,6 @@ worker and a table, so they wait for a pull request of their own:
 6. `vercel.json`: `{"crons": [{"path": "/api/cron/alerts", "schedule": "30 2 * * *"}]}`
    (08:00 IST; Hobby allows one run a day).
 7. On iPhone, push works only for Miradhana added to the Home Screen (iOS 16.4+).
-
-### Finance ideas (next)
-
-Ranked by how much they'd change decisions. 🔌 = needs an outside data source.
-
-| Idea | What it would do | Status |
-| --- | --- | --- |
-| Capital gains import | Import Kite's tax P&L or a CAMS/KFintech CAS statement for real purchase lots: exact long/short-term split, ELSS unlock dates per instalment, tax-loss harvesting with real numbers. | 📋 |
-| NAV history per fund 🔌 | Price chart per fund from public NAV data (mfapi.in), 1Y/3Y/5Y returns, and a fund's XIRR from day one, not just since tracking. Shipped: see Fund NAV history above. | ✅ |
-| Benchmark comparison 🔌 | Each fund against its category average and index (Nifty 50, Midcap 150, Smallcap 250): ahead or behind, by how much. | 📋 |
-| Expense ratio and plan check 🔌 | Expense ratio per fund, yearly cost in ₹, and a flag on any Regular plan with what switching to Direct would save. | 📋 |
-| Fund overlap 🔌 | Stocks the funds share (from monthly portfolio disclosures), so two funds that hold the same 30 stocks show up. | 📋 |
-| Emergency fund | Months of expenses covered by liquid and arbitrage funds plus bank balances, against a target (e.g. 6 months). | 📋 |
-| Alerts on the phone (web push) | The same alerts as a phone notification once a day. Needs VAPID keys; steps under "Alerts" above. | 🔑 📋 |
-| Withdrawal plan (SWP) | After FI: how long the corpus lasts at a given monthly withdrawal, with inflation. Shipped per fund: see SWP and STP plans above (how long each fund lasts at its withdrawal). Still open: the whole corpus after FI, with inflation. | ✅ per fund · 📋 whole corpus |
-| Monthly report | One page each month: money in, gains, SIP changes, net worth, budget; download as PDF. | 📋 |
-| Fund overlap from SEBI's monthly data 🔌 | Overlap between the funds you hold from the monthly overlap figures AMCs must publish under SEBI's 2026 categorisation rules (no start date yet), instead of parsing each fund's holdings. Waits on the data. | 📋 |
-| SWP and STP on demat units | Track SWP and STP set up on fund units held in demat (SEBI: unit-based mandates by 31 Jan 2027, amount-based by 30 Apr 2027), next to the Coin plans already tracked. Waits on Zerodha supporting it. | 📋 |
-| Funds outside Zerodha | CAS import (Settings → Brokers → CAS statement): a CAMS or KFintech detailed CAS is read in the browser, and the funds no connected broker holds are added under a CAS pill. Only fund rows leave the device; strict security policy on every page. Design record: docs/specs/cas-import.md. | ✅ · 📋 summary and demat CAS |
-| More brokers | Settings → Brokers (its own page: connections, then every connector, on or off on this install): Zerodha (Kite MCP or own app), Groww (Groww MCP, stocks; funds when Groww adds them), INDmoney (INDmoney MCP, Indian stocks and funds; since 23 Dec 2026; what it shows from accounts linked at a broker you also connect is counted once, under that broker) and Angel One (holdings file upload), merged into one portfolio with a broker pill on every fund and stock, a broker filter and a By-broker card on Overview. Read-only. A live Angel One connection (SmartAPI) is still open. | ✅ · 📋 Angel One live |
-| One MCP server for your brokers | Ask about every connected broker, file and saved holding from Miradhana's own screen or from Claude, through the same read-only tools. To be built later; feature list and slices: docs/specs/broker-mcp-router.md. | 📋 |
-| Family view | Combine your and a partner's portfolios (each signs in separately and opts in). | 📋 |
-
-### 📋 Roadmap: fund data, optimizer and Kite Order Assistant (phases 3–8)
-
-Planned in detail in [roadmap.md](roadmap.md); decisions
-[0008](decisions/0008-python-optimizer-service.md) and [0009](decisions/0009-fund-data-database.md) are Proposed.
-
-| Phase | What it would do | Status |
-| --- | --- | --- |
-| Scaling first | Public fund data in its own Postgres (Oracle Always Free, or Neon / Supabase Pro), Python optimizer service, scheduled jobs | 📋 |
-| [3. Fund data](roadmap.md#phase-3-mutual-fund-data-infrastructure) 🔌 | Every scheme with daily NAVs since 2006, TER, AUM, riskometer, holdings; daily sync and freshness shown | 📋 |
-| [4. Fund Discovery](roadmap.md#phase-4-fund-discovery-and-screening) 🔌 | Screen the whole universe on rolling returns, risk, cost, overlap and correlation (absorbs benchmark, expense ratio and overlap ideas above) | 📋 |
-| [5. Portfolio Optimizer](roadmap.md#phase-5-portfolio-optimizer) | Minimum-risk weights for the goal's required return, as SIPs per fund, checked out of sample | 📋 |
-| [6. Scenario Comparison](roadmap.md#phase-6-scenarios-and-stress-tests) | Current vs optimized vs risk profiles; stress tests, historical windows and Monte Carlo | 📋 |
-| [7. Saved Plans](roadmap.md#phase-7-saved-plans-and-tracking) | Versioned plans, actual vs planned SIPs, export | 📋 |
-| [8. Kite Order Assistant](roadmap.md#phase-8-kite-order-assistant-and-prompt-generator) | Change planner, Prompt Generator for a local Kite MCP agent, verification against the broker (Kite can't place fund orders today) | 📋 |
 
 ---
 
@@ -384,10 +471,7 @@ zero line; small moves still show as short bars.
 
 - Every buy is money put in, every sale money back, shares held count at today's Kite price; XIRR after 90 days.
 
-### 📋 Needs outside data: dividends, corporate actions, 52-week ranges
-
-- Dividends (for returns), bonus issues and splits (they change lots), 52-week ranges, and the 31 Jan 2018 price for grandfathering older purchases all need a data source beyond Kite holdings and the tradebook.
-- The shared tax view (funds and stocks against one ₹1.25 L allowance) is owned by Finance; stocks expose their numbers through `GET /api/stocks/tax`.
+The shared tax view (funds and stocks against one ₹1.25 L allowance) is owned by Finance; stocks expose their numbers through `GET /api/stocks/tax`.
 
 ---
 
@@ -399,20 +483,30 @@ zero line; small moves still show as short bars.
   by the same code as Plan, next to the SIP it takes if the money earns nothing.
 - A fan of coloured cards shows each part of the app; the sun beside the planner smiles as the return or the goal goes up and gets angry as they go down.
 - Five questions the app answers with made-up figures, the brokers it reads, privacy, and common questions.
-- Says plainly that Miradhana is a planner, not an adviser, and isn't registered with SEBI. Design record: [specs/landing.md](specs/landing.md).
+- Says plainly that Miradhana is a planner, not an adviser, and isn't registered with SEBI. Design record: [specs/landing.md](../specs/landing.md).
 
 ### ✅ Ask box: find a page, an answer, a fund or a stock from anywhere
 
 On top of every page (Ctrl or ⌘ K), with common questions as chips on
-Overview. It jumps to what Miradhana already shows; free-form questions are the
-planned Ask page. What you type stays in the browser. Design record:
-[specs/redesign.md](specs/redesign.md).
+Overview. It jumps to what Miradhana already shows; free-form questions go
+to [Ask](#-ask-questions-about-your-own-money-answered-from-your-own-data). What you type stays in the browser. Design record:
+[specs/redesign.md](../specs/redesign.md).
 
 ### ✅ Two themes: white by day, pitch black by night
 
 Gold and blue accents, rounded cards, and small trend lines of worth and
 gain on Overview and Stocks. Green and red are used for profit and loss alone,
-and a test keeps it that way. See [DESIGN.md](../DESIGN.md).
+and a test keeps it that way. See [DESIGN.md](../../DESIGN.md).
+
+### ✅ Simpler screens: money first, long pages split into tabs
+
+Overview opens with the money put in; warnings are one plain list; Overview, Stocks, Budget, Insights, History and Tax are
+split into tabs kept in the address. Design record: [specs/simpler-screens.md](../specs/simpler-screens.md).
+
+### ✅ Logo: sun, star and horizon, "The future over the ground"
+
+The owner's logo in the side menu, on the sign-in page, and as the browser-tab and home-screen icon.
+Shapes and colours: [DESIGN.md](../../DESIGN.md#logo).
 
 ### ✅ Morning card: today's numbers and one thing to do
 
@@ -461,7 +555,7 @@ from Insights, over 20 years.
   leaves out any sentence with a number that isn't one of them.
 - **Figures used** fold out under each answer with their date and page. Chats aren't
   saved. It never recommends buying or selling.
-- Design: [specs/ask-miradhana.md](specs/ask-miradhana.md).
+- Design: [specs/ask-miradhana.md](../specs/ask-miradhana.md).
 
 ### ✅ Account menu: name, settings, theme and sign-out in one flyout
 
@@ -475,23 +569,17 @@ from Insights, over 20 years.
 
 - Planner settings, menu choices and preferences are saved to your database and kept in history.
 
-| Planned | What it would do | Status |
-| --- | --- | --- |
-| Daily Kite reminder | Phone notification after 6 AM to log in to Kite (web push, scheduled by Vercel cron). | 📋 |
-| Works offline | The home-screen app opens with the last snapshot when offline; app badge when Kite needs a login. | 📋 |
-| Ask Miradhana, next steps | Goal questions ("what SIP gets me to ₹1 Cr by 2035?"), tax, rebalancing, speaking a question, and the ask box on every page. A hosted model is optional and waits for the owner. Design: [specs/ask-miradhana.md](specs/ask-miradhana.md). | 📋 |
-
 ---
 
-## Kite and accounts
+## Brokers and accounts
 
 ### ✅ Google sign-in with invites: only people you invite get in
 
 - One click on Google's own page (single sign-on); Miradhana holds no passwords. Owners invite by email; everyone else
-  is turned away. Off until its four settings are filled in ([self-hosting.md](self-hosting.md#set-up-google-sign-in)).
+  is turned away. Off until its four settings are filled in ([self-hosting.md](../self-hosting.md#set-up-google-sign-in)).
 - A signed-in person starts with their own empty portfolio, never the demo's made-up one.
 - Half set up, the app serves nothing and names the settings it still needs (since 23 Dec 2026).
-  Design: [specs/sign-in.md](specs/sign-in.md).
+  Design: [specs/sign-in.md](../specs/sign-in.md).
 
 ### ✅ Demo at `/demo`: made-up numbers on the same address as your own
 
@@ -501,9 +589,26 @@ from Insights, over 20 years.
 - Signed in, `/demo` offers to sign out first, so your own money and the demo never share a screen.
 - Take `demo` out of `MIRADHANA_DATA_SOURCES` to switch it off.
 
-| Planned | What it would do | Status |
-| --- | --- | --- |
-| Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026, to be built after sign-in. Design notes: [specs/sign-in.md](specs/sign-in.md#open-questions). | 📋 |
+### ✅ Several brokers, one portfolio: Zerodha, Groww, INDmoney, Angel One
+
+- Zerodha by quick connect or your own app, Groww (stocks) and INDmoney (Indian stocks and funds) by signing in on their
+  own page, Angel One by uploading its holdings file.
+- One portfolio: a broker pill on every fund and stock, a broker filter, and a By-broker card on Overview. Each broker's own logo is in Settings → Brokers.
+- Accounts linked inside INDmoney are counted once: a broker you connect directly wins.
+- Read-only. Every tool call is checked against a list of read tools, so Miradhana can never place an order.
+- Groww, INDmoney and Zerodha haven't been tried with real accounts yet.
+- Design record: [specs/brokers.md](../specs/brokers.md).
+
+### ✅ Settings → Brokers: one list, a Connect for every broker
+
+- One row per broker. Connect signs you in, opens the upload, or says what the install is missing.
+- Design record: [specs/brokers-settings.md](../specs/brokers-settings.md).
+
+### ✅ CAS statement import: funds bought anywhere else
+
+- A detailed CAMS or KFintech statement is read in the browser. Only fund rows leave the device, never the PAN.
+- Funds a connected broker already holds are left out; the rest are added under a CAS pill.
+- Design record: [specs/cas-import.md](../specs/cas-import.md).
 
 ### ✅ Kite quick connect: link Zerodha without API keys
 
@@ -535,7 +640,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 ### ✅ Plug and play: modules and data sources
 
-- Seven modules (`src/lib/modules.ts`): Overview, Plan, Insights, Budget, Tax, Stocks, History. `MIRADHANA_MODULES`
+- Eight modules (`src/lib/modules.ts`): Overview, Plan, Insights, Budget, Tax, Stocks, History, Ask. `MIRADHANA_MODULES`
   picks them for the install; Settings → Modules hides them per person. A module that is off redirects home and its
   API answers 404.
 - Six data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
@@ -549,7 +654,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - With no environment variables: a built-in Postgres (PGlite) in the server process with every migration applied,
   demo data loaded, and one local user with no sign-in. `MIRADHANA_DATA_DIR` keeps it on disk. The first real
   save (a broker, an upload or an import) clears the demo's stocks and funds, and so does switching `demo` off
-  (since 23 Dec 2026, [specs/demo-makes-way.md](specs/demo-makes-way.md)).
+  (since 23 Dec 2026, [specs/demo-makes-way.md](../specs/demo-makes-way.md)).
 - Supabase and Google sign-in switch on with their variables; Supabase without sign-in, or a half set up sign-in, answers 503 unless
   `MIRADHANA_ALLOW_OPEN=true`.
 
@@ -561,7 +666,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 - Pages and APIs are one Next.js app on Vercel; no separate backend to host.
 - The FastAPI version of three finance APIs (with Swagger docs) is kept on the `backup/python-backend`
-  branch; see [decision 0007](decisions/0007-next-js-only.md).
+  branch; see [decision 0007](../decisions/0007-next-js-only.md).
 
 ### ✅ Supabase stand-in: `npm run db:fake`
 
@@ -581,8 +686,8 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - Owners paste a connection string; Miradhana tests it, asks before creating its tables, and switches without a restart.
 - The string is encrypted before it's saved and never shown again. Only an install with sign-in, or one marked private, can change it.
 - Broker keys and tokens use the same encryption: a key of its own for each secret, sealed by the server's master key. **Encrypt again** finishes a key change.
-- MySQL 8 and MariaDB 10.6 or newer give the same figures as Postgres, and so does a SQLite file on the server (`sqlite:miradhana.db`). SQL Server was skipped: [specs/any-sql-database.md](specs/any-sql-database.md).
-- Hosts without a disk (Vercel) use `MIRADHANA_DATABASE_URL`. Design record: [specs/secure-settings.md](specs/secure-settings.md).
+- MySQL 8 and MariaDB 10.6 or newer give the same figures as Postgres, and so does a SQLite file on the server (`sqlite:miradhana.db`). SQL Server was skipped: [specs/any-sql-database.md](../specs/any-sql-database.md).
+- Hosts without a disk (Vercel) use `MIRADHANA_DATABASE_URL`. Design record: [specs/secure-settings.md](../specs/secure-settings.md).
 
 ### ✅ Setup check: `/setup` shows what's missing and how to fix it
 
@@ -594,18 +699,13 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 ### ✅ Self-host guide: fork to first owner in one page
 
-- [self-hosting.md](self-hosting.md): your own machine with the built-in database, or Vercel with Supabase and Google
+- [self-hosting.md](../self-hosting.md): your own machine with the built-in database, or Vercel with Supabase and Google
   sign-in, with every environment variable explained.
 
 ### ✅ Nothing personal in the code
 
 - Owners come from `MIRADHANA_OWNER_EMAILS`; the local user is `you@example.com`; demo funds, stocks and figures are
   invented; docs name no production domain.
-
-| Planned | What it would do | Status |
-| --- | --- | --- |
-| Deploy button | One-click Vercel deploy that asks for each variable. | 📋 |
-| Docker image for the app | Run Miradhana with a data volume with one `docker run`. | 📋 |
 
 ---
 
@@ -646,7 +746,3 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 
 - `scripts/agents/smoke.py` (Python Playwright) against a build in demo mode: every page at 1440 and 390 px with no
   console errors or sideways overflow. `npm run verify` runs it locally after the other checks.
-
-| Planned | What it would do | Status |
-| --- | --- | --- |
-| Branch protection | Server-side protection of `main`. | 🔑 needs GitHub Pro |
