@@ -15,7 +15,7 @@ const plan = examplePlan(10_000_000, 15, 10);
 const monthlyRate = Math.pow(1.1, 1 / 12) - 1;
 const byFormula = (10_000_000 * monthlyRate) / (Math.pow(1.1, 15) - 1);
 ok(Math.abs(plan.monthlySip - byFormula) <= 1, `₹1 Cr in 15 years at 10% matches the annuity formula (${plan.monthlySip}, ${byFormula.toFixed(1)})`);
-ok(plan.putIn === plan.monthlySip * 180 && plan.putIn + plan.fromReturns === 10_000_000, "money put in is 180 SIPs, the rest is returns");
+ok(plan.putIn === plan.monthlySip * 180 && plan.putIn < 10_000_000, "money put in is 180 SIPs, less than the goal");
 ok(plan.monthlySipWithoutReturns === 55_556, "with no returns ₹1 Cr takes ₹55,556 a month for 15 years");
 ok(plan.worthShare.length === 181 && plan.worthShare[0] === 0, "the curve starts from nothing and has a point a month");
 

@@ -104,7 +104,7 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
     page = await context.new_page()
     await page.goto(base_url)
-    doors = [await door.get_attribute("href") for door in await page.locator(".land-headline .land-doors a").all()]
+    doors = [await door.get_attribute("href") for door in await page.locator(".land-hero .land-doors a").all()]
     if urllib.parse.urlparse(page.url).path != "/welcome" or doors != ["/demo", "/signin"]:
         problem(f"a visitor to / got {page.url} with the buttons {doors}, not the landing page with the demo and sign-in")
     await page.screenshot(path=str(output / f"landing-{width_name}.png"))

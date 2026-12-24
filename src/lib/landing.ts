@@ -46,12 +46,8 @@ export interface ExamplePlan {
   monthlySipWithoutReturns: number;
   /** money put in by the end */
   putIn: number;
-  /** the part of the goal that would have to come from returns */
-  fromReturns: number;
   /** worth at the end of each month as a share of the goal (0 to about 1), starting from 0 */
   worthShare: number[];
-  /** money put in by the end of each month as a share of the goal, starting from 0 */
-  putInShare: number[];
 }
 
 /** What it takes to reach `target` in `years`, starting from nothing, with a flat SIP and one yearly return. */
@@ -74,9 +70,7 @@ export function examplePlan(target: number, years: number, ratePercent: number):
     monthlySip: goal.requiredSip,
     monthlySipWithoutReturns: Math.ceil(target / inputs.targetMonth),
     putIn: goal.principal,
-    fromReturns: Math.max(0, target - goal.principal),
     worthShare: [0, ...goal.schedule.map((month) => month.worth / target)],
-    putInShare: [0, ...goal.schedule.map((month) => month.putIn / target)],
   };
 }
 

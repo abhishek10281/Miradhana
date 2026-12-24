@@ -15,6 +15,7 @@ this map and the records current.
 | [database.md](database.md) | Every table, column and index, generated from `supabase/migrations/` | `npm run docs:schema` (CI checks) |
 | [api.md](api.md) | Every API route with method, request, response and auth, plus a change log | changes under `src/app/api/` (CI checks) |
 | [../DESIGN.md](../DESIGN.md) | The design system: tokens (colour, type, spacing, shape, motion), components, data-visualisation rules | UI changes |
+| [design/](design/README.md) | Pictures of designs the owner asked to keep: both landing pages | when the owner asks |
 | [features.md](features.md) | Every feature and its status (shipped, planned, needs outside data) | every feature |
 | [specs/](specs/TEMPLATE.md) | One design record per feature: problem, flow, screens, data model, API, logic, privacy, checks | every feature (see below) |
 | [decisions/](decisions/README.md) | Decisions between real alternatives, with their reasons | when a change picks one way over another |

@@ -14,8 +14,8 @@ registered with SEBI and is only a planner.
 
 ## User flow
 
-1. The visitor opens `/`, is sent to the landing page and sees an example: ₹1 Cr in 15 years at 10%.
-2. They change the goal, the years or the return, and the curve and the SIP follow.
+1. The visitor opens `/`, is sent to the landing page and sees the parts of the app as a fan of cards.
+2. In the planner they change the goal, the years or the return; the SIP and the sun's face follow. It starts at ₹1 Cr in 15 years at 10%.
 3. Further down they tap a question to see how the app answers it.
 4. They open the demo, or sign in.
 
@@ -23,21 +23,24 @@ registered with SEBI and is only a planner.
 
 `/welcome`, without the menu and the ask box:
 
-- **Scene**: headline and buttons over the start of the curve; the star is the
-  goal, the dashed line is the money put in. Below the horizon: goal, time,
-  assumed return, the SIP a month, the SIP if the money earns nothing, and a
-  line saying it is arithmetic, not a forecast or advice.
+- **Fan**: headline, seven coloured cards (brokers, SIPs, budget, Miradhana,
+  goals, tax, stocks), two speech bubbles, the buttons, and a line saying the
+  cards show made-up figures.
+- **Planner**: one coloured panel with the SIP a month, the money put in and
+  the SIP if it earns nothing; goal, time and assumed return along the bottom;
+  under it a line saying it is arithmetic, not a forecast or advice.
 - **The sun's face** (`MoodSun`, asked for by the owner): it smiles and swells
   as the assumed return, the goal or the years go up, and frowns, darkens and
   shakes once as they go down. The line under the controls says it only reacts
   to the numbers chosen. Without motion for visitors who ask for less.
 - **Questions**: five questions and, beside them, a small copy of the app's
   answer, marked "Made-up figures".
+- **Steps**: four overlapping cards, from connecting a broker to following SIPs.
 - **Brokers**, **A planner, not an adviser** (what it does and doesn't do),
   **privacy**, **common questions**, a last pair of buttons, and a footer with
   the full disclaimer.
 
-On the phone the scene stacks (headline, curve, answer, controls), questions
+On the phone the fan becomes two rows, the planner stacks (answer, sun, controls), questions
 sit above their answer and every list is one column. No loading or error
 states: the page asks the server for nothing.
 
@@ -51,7 +54,11 @@ a visitor to `/` on the public demo until they press See the demo. A private
 install without sign-in still opens the app at `/`.
 
 Layout ideas came from Tapetide's landing page (ask first, questions as a way
-in); none of its branding or words are used.
+in); none of its branding or words are used. The cards, the fan and the staircase
+follow the style of a Dribbble shot the owner sent (26504074), redrawn with
+Miradhana's own colours and content. The owner chose this over a first version
+with the logo's horizon as the planner; pictures of both are in
+[design/](../design/README.md).
 
 ## Data model
 

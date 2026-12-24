@@ -13,14 +13,14 @@ const MISSED_DOT = 15;
 
 const ART: Record<PosterKind, ReactNode> = {
   sips: (
-    <div className="poster-dots">
+    <div className="art-dots">
       {Array.from({ length: 24 }, (_, index) => (
         <i key={index} className={index === MISSED_DOT ? "missed" : ""} />
       ))}
     </div>
   ),
   budget: (
-    <div className="poster-blocks">
+    <div className="art-blocks">
       <b style={{ flexGrow: 62 }}>Bills</b>
       <b style={{ flexGrow: 24 }}>Spent</b>
       <b style={{ flexGrow: 20 }}>SIPs</b>
@@ -28,7 +28,7 @@ const ART: Record<PosterKind, ReactNode> = {
     </div>
   ),
   goal: (
-    <svg className="poster-goal" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <svg className="art-goal" viewBox="0 0 100 100" preserveAspectRatio="none">
       <path className="fill" d={`${goalPath}L100 70L0 70Z`} transform="translate(0 30) scale(.62 1)" />
       <path d={goalPath} transform="translate(0 30) scale(.62 1)" />
       <path className="star" d="M62 16l3.7 10.300 10.300 3.700-10.300 3.700L62 44l-3.700-10.300-10.300-3.700 10.300-3.700z" />
@@ -36,7 +36,7 @@ const ART: Record<PosterKind, ReactNode> = {
   ),
   sun: <MoodSun mood={0.9} />,
   tax: (
-    <div className="poster-tax">
+    <div className="art-tax">
       <span>New regime</span>
       <b>{inrFull(EXAMPLE_TAX.newRegime)}</b>
       <span>Old regime</span>
@@ -44,14 +44,14 @@ const ART: Record<PosterKind, ReactNode> = {
     </div>
   ),
   lots: (
-    <div className="poster-lots">
+    <div className="art-lots">
       {[100, 81, 55, 34, 11].map((width) => (
         <i key={width} style={{ width: `${width}%` }} />
       ))}
     </div>
   ),
   brokers: (
-    <div className="poster-brokers">
+    <div className="art-brokers">
       <BrokerLogo broker="zerodha" />
       <BrokerLogo broker="groww" />
       <BrokerLogo broker="indmoney" />

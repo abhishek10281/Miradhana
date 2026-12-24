@@ -21,7 +21,9 @@ export function PlannerPanel() {
             {inrCompact(target)} in {years} years takes
           </span>
           <b>{inrFull(plan.monthlySip)} a month</b>
-          <span>{inrFull(plan.monthlySipWithoutReturns)} a month if it earns nothing</span>
+          <span>
+            {inrCompact(plan.putIn)} put in by you, or {inrFull(plan.monthlySipWithoutReturns)} a month if it earns nothing
+          </span>
         </output>
         <MoodSun mood={sunMood(target, years, ratePercent)} />
         <div className="land-controls">

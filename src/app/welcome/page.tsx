@@ -7,7 +7,7 @@ import { landingDoors } from "@/lib/landing";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: { absolute: "Miradhana: see what your goal takes each month" },
+  title: { absolute: "Miradhana: your money and your goals, in one place" },
   description: "A planning tool for mutual funds, SIPs, stocks, budget and tax in India. It works from your own records and never places orders. Not investment advice.",
 };
 
