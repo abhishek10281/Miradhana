@@ -73,7 +73,9 @@ jobs:
         env:
           CHECK_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       - name: The same with a SQLite file
-        run: CHECK_DATABASE_URL=sqlite: npx tsx scripts/agents/database-settings-check.ts 3293
+        run: npx tsx scripts/agents/database-settings-check.ts 3293
+        env:
+          CHECK_DATABASE_URL: "sqlite:"
       - name: The same on MySQL and MariaDB, over TLS
         run: |
           mkdir /tmp/certificates
