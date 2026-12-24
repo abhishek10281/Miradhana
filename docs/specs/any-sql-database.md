@@ -19,8 +19,11 @@ encrypting and disconnecting work the same for each.
 
 ## Screens
 
-No new screen. The form's hint names the databases that work, and "Data is kept
-in" names the one connected. A kind that isn't ready says so instead of failing.
+No new screen. The form starts with a choice of Postgres, MySQL, MariaDB or
+SQLite, and shows an example for the one picked; a pasted address picks its own
+kind. SQLite asks for a file name instead of a connection string. "Data is kept
+in" names the database connected. A kind that isn't ready says so instead of
+failing.
 
 ## Data model
 
