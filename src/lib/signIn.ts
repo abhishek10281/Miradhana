@@ -4,6 +4,7 @@
  * its own state because serving the app without sign-in then would open it to
  * everyone while its owner believes it is protected.
  */
+import { HOME_PATH } from "./appPath";
 
 /** Environment variables as the server sees them (process.env, or a test object). */
 type SignInEnvironment = Record<string, string | undefined>;
@@ -54,15 +55,15 @@ export interface SignInResult {
   error: string | null;
 }
 
-/** The page to open after sign-in: an address inside Miradhana, or the first page. Anything that would leave the site is dropped. */
-export const safeReturnPath = (path: string | null | undefined): string => (path && /^\/(?![/\\])/.test(path) && !/[\t\r\n]/.test(path) ? path : "/");
+/** The page to open after sign-in: an address inside Miradhana, or Overview. Anything that would leave the site is dropped, and so is the landing page itself, where nobody needs to return. */
+export const safeReturnPath = (path: string | null | undefined): string => (path && /^\/(?![/\\?#]|$)/.test(path) && !/[\t\r\n]/.test(path) ? path : HOME_PATH);
 
 /** The landing page's address, with why sign-in failed and the page to open afterwards when there are any. */
 export function landingAddress(error: string | null, returnPath: string): string {
   const query = new URLSearchParams();
   if (error) query.set("error", error);
-  if (returnPath !== "/") query.set("callbackUrl", returnPath);
-  return query.size ? `/welcome?${query}` : "/welcome";
+  if (returnPath !== HOME_PATH) query.set("callbackUrl", returnPath);
+  return query.size ? `/?${query}` : "/";
 }
 
 /** The line the landing page shows after a sign-in that didn't work, or null. */

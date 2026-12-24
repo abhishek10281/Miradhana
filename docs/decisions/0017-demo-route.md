@@ -1,6 +1,6 @@
 # 0017: The demo lives at /demo on the same address
 
-- Status: Accepted
+- Status: Accepted; the addresses inside the demo changed in [0021](0021-three-addresses.md)
 - Date: 2026-12-23
 
 ## Context

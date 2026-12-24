@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { googleAddress, signInHere } from "@/app/welcome/actions";
+import { googleAddress, signInHere } from "@/app/signin/actions";
 import { SIGN_IN_CHANNEL, landingAddress, type SignInResult } from "@/lib/signIn";
 
 const POPUP = { width: 500, height: 660 };

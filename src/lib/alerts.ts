@@ -86,7 +86,7 @@ export function fundDownAlerts(funds: Pick<Fund, "id" | "name" | "invested" | "c
       kind: "fund-down" as const,
       title: `${splitName(fund.name).short} is ${loss.toFixed(1)}% below what you put in`,
       detail: `Worth ${inrFull(fund.current)} against ${inrFull(fund.invested)} put in (alert at ${percent}% down).`,
-      href: "/?tab=holdings#funds-h",
+      href: "/overview?tab=holdings#funds-h",
     }));
 }
 

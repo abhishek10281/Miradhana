@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useMemo } from "react";
+import { HOME_PATH } from "@/lib/appPath";
 import { useFunds, useSettings } from "@/lib/store";
 import { usePortfolio } from "@/lib/portfolio";
 import { kiteConnected, kiteLoginHref, useMe } from "@/lib/me";
@@ -40,7 +41,7 @@ export function MorningCard() {
   const everUsedKite = Boolean(me && (me.kite.hasKeys || me.kiteMcp.used));
   const action = suggestedAction({
     kiteExpired: Boolean(me && me.setup.database && everUsedKite && !kiteConnected(me)),
-    kiteLoginHref: kiteLoginHref(me, "/"),
+    kiteLoginHref: kiteLoginHref(me, HOME_PATH),
     missedSips: missed.map((sip) => ({ fund: sip.fund, gap: sip.gap })),
     bills,
     sipDebits: debits,
@@ -60,9 +61,9 @@ export function MorningCard() {
           <span className="morning-action-label">Next</span>
           <span>{action.text}</span>
           {action.href && (
-            <Link href={action.href} className="btn sm primary">
+            <AppLink href={action.href} className="btn sm primary">
               {action.id === "kite-login" ? "Log in" : "Go"}
-            </Link>
+            </AppLink>
           )}
         </p>
       )}

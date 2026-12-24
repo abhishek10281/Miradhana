@@ -65,7 +65,7 @@ def start_app(port: str, settings: dict[str, str]) -> subprocess.Popen:
     app = subprocess.Popen(["npx", "next", "start", "-p", port], env={**environment, **settings}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     for _ in range(60):
         try:
-            status_and_body(port, "/welcome")
+            status_and_body(port, "/")
             return app
         except OSError:
             time.sleep(0.5)
@@ -141,17 +141,17 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     page = await context.new_page()
     await page.goto(base_url)
     doors = [(await door.inner_text()).strip() for door in await page.locator(".land-hero .land-doors .btn").all()]
-    if urllib.parse.urlparse(page.url).path != "/welcome" or doors != ["See the demo", "Sign in with Google"]:
+    if page.url != f"{base_url}/" or doors != ["See the demo", "Sign in with Google"]:
         problem(f"a visitor to / got {page.url} with the buttons {doors}, not the landing page with the demo and sign-in")
     await page.screenshot(path=str(output / f"landing-{width_name}.png"))
     await page.goto(f"{base_url}/settings/brokers")
-    if page.url != f"{base_url}/welcome?callbackUrl=%2Fsettings%2Fbrokers" or not await page.get_by_text("Sign in to open that page.").is_visible():
+    if page.url != f"{base_url}/?callbackUrl=%2Fsettings%2Fbrokers" or not await page.get_by_text("Sign in to open that page.").is_visible():
         problem(f"a visitor to Settings, Brokers got {page.url}, not the landing page asking them to sign in")
     await page.screenshot(path=str(output / f"sign-in-{width_name}.png"))
-    for old, new in [("/signin", "/welcome"), ("/signin?error=AccessDenied", "/welcome?error=AccessDenied"), ("/signin?callbackUrl=//example.com", "/welcome")]:
+    for old, new in [("/welcome", "/"), ("/welcome?error=AccessDenied", "/?error=AccessDenied"), ("/overview", "/"), ("/signin", "/"), ("/signin?error=AccessDenied", "/?error=AccessDenied"), ("/signin?callbackUrl=//example.com", "/")]:
         await page.goto(f"{base_url}{old}")
         if page.url != f"{base_url}{new}":
-            problem(f"the old address {old} opened {page.url}, not {new}")
+            problem(f"a visitor to {old} got {page.url}, not {new}")
     google_addresses, popup = await press_sign_in(page, google_page)
     if bool(popup) != (width_name == "desktop"):
         problem(f"Sign in {'opened' if popup else 'did not open'} a pop-up")
@@ -160,7 +160,7 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
         problem(f"Google was asked with the wrong client or return address: {query}")
     if sorted(query.get("scope", [""])[0].split()) != ["email", "openid", "profile"]:
         problem(f"Google was asked for more than name and email: {query.get('scope')}")
-    if popup and not page.url.startswith(f"{base_url}/welcome"):
+    if popup and not urllib.parse.urlparse(page.url).path == "/":
         problem(f"with the pop-up open, the page behind it moved to {page.url}")
     await context.close()
 
@@ -199,9 +199,15 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
         await page.wait_for_url("https://accounts.google.com/**")
         await context.close()
 
-    # The owner
+    # The owner: the main address stays the landing page, with a button into the app.
     page = await signed_in_page(OWNER)
     await page.goto(base_url)
+    doors = [(await door.inner_text()).strip() for door in await page.locator(".land-hero .land-doors .btn").all()]
+    if page.url != f"{base_url}/" or doors != ["Open Miradhana"]:
+        problem(f"signed in, / opened {page.url} with the buttons {doors}, not the landing page with Open Miradhana")
+    await page.screenshot(path=str(output / f"landing-signed-in-{width_name}.png"))
+    await page.locator(".land-hero").get_by_role("link", name="Open Miradhana").click()
+    await page.wait_for_url(f"{base_url}/overview")
     await page.get_by_text("Loading your portfolio").first.wait_for(state="hidden")
     await page.screenshot(path=str(output / f"sign-in-owner-{width_name}.png"))
     portfolio = await (await page.request.get(f"{base_url}/api/portfolio")).json()
@@ -216,7 +222,7 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     await page.get_by_role("menuitem", name="Sign out").wait_for()
     await page.screenshot(path=str(output / f"sign-in-account-menu-{width_name}.png"))
     await page.get_by_role("menuitem", name="Sign out").click()
-    await page.wait_for_url(f"{base_url}/welcome")
+    await page.wait_for_url(f"{base_url}/")
     if (await page.request.get(f"{base_url}/api/me")).status != 401:
         problem("the owner's data still answers after signing out")
     await page.context.close()
@@ -225,11 +231,43 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
     page = await context.new_page()
     page.on("pageerror", lambda error: problem(f"page error in the demo: {error}"))
-    await page.goto(f"{base_url}/welcome")
+    await page.goto(base_url)
     await page.get_by_role("link", name="See the demo").first.click()
     await page.get_by_text("Every number here is made up").wait_for()
     await page.get_by_text("Loading your portfolio").first.wait_for(state="hidden")
+    if page.url != f"{base_url}/demo/overview":
+        problem(f"See the demo opened {page.url}, not /demo/overview")
     await page.screenshot(path=str(output / f"sign-in-demo-{width_name}.png"))
+    # Every link in the demo stays in the demo, on every page it leads to.
+    to_visit, visited = ["/demo/overview"], set()
+    while to_visit:
+        path = to_visit.pop()
+        visited.add(path)
+        await page.goto(f"{base_url}{path}")
+        await page.get_by_text("Every number here is made up").wait_for()
+        await page.wait_for_timeout(500)
+        links = await page.eval_on_selector_all("main a[href^='/'], nav a[href^='/'], .more-sheet a[href^='/']", "links => links.filter(link => !link.closest('.demobar') && !link.hasAttribute('download')).map(link => link.getAttribute('href'))")
+        for link in links:
+            if not link.startswith("/demo/"):
+                problem(f"{path} in the demo links to {link}")
+            elif (target := urllib.parse.urlparse(link).path) not in visited and target not in to_visit:
+                to_visit.append(target)
+    if len(visited) < 8:
+        problem(f"the demo's links lead to only {sorted(visited)}")
+    await page.goto(f"{base_url}/demo/overview")
+    menu = page.locator("nav.tabbar" if width_name == "phone" else "nav.side")
+    await menu.get_by_role("link", name="Plan").click()
+    await page.wait_for_url(f"{base_url}/demo/plan")
+    await page.reload()
+    if await menu.locator("[aria-current=page]").inner_text() != "Plan":
+        problem("the demo's menu doesn't mark the open page")
+    # The main address is still the landing page, and the app's own addresses still ask for sign-in.
+    for address, wanted in [("/", "/"), ("/plan", "/?callbackUrl=%2Fplan"), ("/demo", "/demo/overview"), ("/demo/setup", "/demo/overview"), ("/demo/api/me", "/demo/overview")]:
+        visitor = await context.new_page()
+        await visitor.goto(f"{base_url}{address}")
+        if visitor.url != f"{base_url}{wanted}":
+            problem(f"after opening the demo, {address} opened {visitor.url}, not {wanted}")
+        await visitor.close()
     me = await (await page.request.get(f"{base_url}/api/me")).json()
     if me["access"] != "demo" or me["owner"] or me["email"] != "demo@example.com" or me["dataSources"] != ["demo"]:
         problem(f"the demo visitor is {me}")
@@ -238,7 +276,7 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
         problem(f"the demo shows no made-up portfolio")
     if demo_portfolio.get("madeUp"):
         problem("the demo says its portfolio will be replaced (madeUp), but a visitor can't save anything")
-    for method, route in [("PUT", "/api/state"), ("POST", "/api/budget/items"), ("POST", "/api/brokers/upload"), ("POST", "/api/members"), ("DELETE", "/api/account"), ("DELETE", "/api/brokers?id=zerodha-mcp"), ("PUT", "/api/settings/database"), ("DELETE", "/api/settings/database"), ("POST", "/api/settings/database/test"), ("POST", "/api/settings/encryption"), ("POST", "/")]:
+    for method, route in [("PUT", "/api/state"), ("POST", "/api/budget/items"), ("POST", "/api/brokers/upload"), ("POST", "/api/members"), ("DELETE", "/api/account"), ("DELETE", "/api/brokers?id=zerodha-mcp"), ("PUT", "/api/settings/database"), ("DELETE", "/api/settings/database"), ("POST", "/api/settings/database/test"), ("POST", "/api/settings/encryption"), ("POST", "/demo/plan")]:
         status = (await page.request.fetch(f"{base_url}{route}", method=method, data={})).status
         if status != 403:
             problem(f"{method} {route} in the demo answered {status}, not 403")
@@ -249,13 +287,13 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     status = (await page.request.get(f"{base_url}/api/members")).status
     if status != 403:
         problem(f"/api/members in the demo answered {status}, not 403")
-    await page.goto(f"{base_url}/settings/account")
+    await page.goto(f"{base_url}/demo/settings/account")
     await page.get_by_text("Every number here is made up").wait_for()
     await page.wait_for_timeout(1000)
     await page.screenshot(path=str(output / f"sign-in-demo-account-{width_name}.png"), full_page=True)
     await page.get_by_role("note").get_by_role("link", name="Sign in").click()
-    await page.wait_for_url(f"{base_url}/welcome")
-    await press_sign_in(page, google_page, "/welcome")
+    await page.wait_for_url(f"{base_url}/")
+    await press_sign_in(page, google_page, "/")
     if any(cookie["name"] == "miradhana-demo" for cookie in await context.cookies(base_url)):
         problem("signing in doesn't leave the demo")
     await context.close()
@@ -272,10 +310,11 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
         cookies = [header["value"] for header in answer.headers_array if header["name"].lower() == "set-cookie"]
         if any(cookie.startswith("authjs.session-token=") for cookie in cookies) != renews:
             problem(f"a request accepting {accept} {'did not renew' if renews else 'renewed'} the session")
-    await page.goto(f"{base_url}/demo")
+    await page.goto(f"{base_url}/demo/overview")
     await page.get_by_role("button", name="Sign out and see the demo").wait_for()
     await page.screenshot(path=str(output / f"sign-in-demo-signed-in-{width_name}.png"))
     await page.get_by_role("button", name="Sign out and see the demo").click()
+    await page.wait_for_url(f"{base_url}/demo/overview")
     await page.get_by_text("Every number here is made up").wait_for()
     await page.context.close()
 
@@ -353,20 +392,22 @@ async def main(port: str, output_folder: str) -> int:
     finally:
         stop_app(app)
 
-    # The public demo (made-up data only, no sign-in): the landing page first, then /demo lets you in for good.
+    # The public demo (made-up data only, no sign-in): the landing page at / and the app under /demo.
     app = start_app(port, {"MIRADHANA_DATA_SOURCES": "demo"})
     try:
         async with async_playwright() as playwright:
             browser = await playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
             page = await browser.new_page(viewport={"width": WIDTHS["desktop"], "height": 900})
             await page.goto(f"http://localhost:{port}/")
-            if urllib.parse.urlparse(page.url).path != "/welcome" or await page.get_by_role("button", name="Sign in").count():
+            if urllib.parse.urlparse(page.url).path != "/" or await page.get_by_role("button", name="Sign in").count():
                 problems.append(f"the public demo opened {page.url}, not the landing page without Sign in")
             await page.get_by_role("link", name="See the demo").first.click()
             await page.locator(".acct-btn:visible").wait_for()
-            await page.goto(f"http://localhost:{port}/")
-            if urllib.parse.urlparse(page.url).path != "/":
-                problems.append(f"after See the demo, / opened {page.url}")
+            for path, wanted in [(None, "/demo/overview"), ("/plan?tab=sips", "/demo/plan"), ("/", "/")]:
+                if path:
+                    await page.goto(f"http://localhost:{port}{path}")
+                if urllib.parse.urlparse(page.url).path != wanted:
+                    problems.append(f"in the public demo, {path or 'See the demo'} opened {page.url}, not {wanted}")
             await browser.close()
     finally:
         stop_app(app)
@@ -376,7 +417,10 @@ async def main(port: str, output_folder: str) -> int:
         async with async_playwright() as playwright:
             browser = await playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
             page = await browser.new_page(viewport={"width": WIDTHS["desktop"], "height": 900})
-            await page.goto(f"http://localhost:{port}/")
+            await page.goto(f"http://localhost:{port}/demo/plan")
+            if urllib.parse.urlparse(page.url).path != "/plan":
+                problems.append(f"an install with its own data opened {page.url} for /demo/plan, not /plan")
+            await page.goto(f"http://localhost:{port}/overview")
             await page.locator(".acct-btn:visible").click()
             await page.get_by_text("you@example.com").first.wait_for()
             if await page.get_by_role("menuitem", name="Sign out").count():

@@ -1,9 +1,10 @@
 "use client";
 
+import { HOME_PATH } from "@/lib/appPath";
 import { fmtDate } from "@/lib/format";
 import { usePortfolio, usePortfolioStore } from "@/lib/portfolio";
 import { useToast } from "@/components/Toast";
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { Suspense } from "react";
 import { KiteSignInResult } from "@/components/KiteConnect";
 import { kiteLoginHref, useMe } from "@/lib/me";
@@ -18,7 +19,7 @@ export function DataStatus() {
   const { refreshing, load, error } = usePortfolioStore();
   const toast = useToast();
   const me = useMe((state) => state.me);
-  const here = typeof window !== "undefined" ? window.location.pathname : "/";
+  const here = typeof window !== "undefined" ? window.location.pathname : HOME_PATH;
   const refetch = async () => {
     await load();
     const portfolioState = usePortfolioStore.getState();
@@ -63,7 +64,7 @@ export function DataStatus() {
     text = (
       <>
         {portfolio.asOf ? `Saved snapshot from ${fmtDate(portfolio.asOf, false)}. ` : ""}
-        {canSignIn ? <a href={kiteLoginHref(me, here)}>Connect Kite</a> : <Link href="/settings/brokers">Connect a broker</Link>} for live numbers.
+        {canSignIn ? <a href={kiteLoginHref(me, here)}>Connect Kite</a> : <AppLink href="/settings/brokers">Connect a broker</AppLink>} for live numbers.
       </>
     );
   } else {
@@ -100,9 +101,9 @@ export function PortfolioFailed() {
       <h2 id="failed-pf-h">Your portfolio couldn&apos;t be loaded</h2>
       <p className="mute">{error ?? "Miradhana couldn't be reached. Try again in a moment."}</p>
       {ownDatabase && (
-        <Link href={PERSON_DATABASE_PATH} className="btn primary">
+        <AppLink href={PERSON_DATABASE_PATH} className="btn primary">
           Check your database
-        </Link>
+        </AppLink>
       )}
     </section>
   );
@@ -126,9 +127,9 @@ export function EmptyPortfolio() {
         {sources.includes("groww-mcp") && " connect Groww (read-only too),"}
         {sources.includes("indmoney-mcp") && " connect INDmoney (read-only too),"} or switch on demo data to look around.
       </p>
-      <Link href="/settings#data-sources" className="btn primary">
+      <AppLink href="/settings#data-sources" className="btn primary">
         Open data sources
-      </Link>
+      </AppLink>
     </section>
   );
 }

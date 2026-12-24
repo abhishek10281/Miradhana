@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useMemo, useState } from "react";
 import { useOverviewData } from "@/lib/useOverviewData";
 import { monthsOfWeek, reviewWeeks, weeklyReview } from "@/lib/overview";
@@ -70,7 +70,7 @@ export function WeeklyReview() {
         />
       </div>
       <p className="small" style={{ marginTop: 10 }}>
-        <Link href="/history">Money history</Link> · <Link href="/budget">Budget</Link>
+        <AppLink href="/history">Money history</AppLink> · <AppLink href="/budget">Budget</AppLink>
       </p>
     </details>
   );

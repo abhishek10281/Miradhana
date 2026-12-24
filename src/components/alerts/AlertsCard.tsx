@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useAlerts } from "@/lib/useAlerts";
 import { useSettings } from "@/lib/store";
 import { useUndoable } from "@/lib/undo";
@@ -19,17 +19,17 @@ export function AlertsCard() {
     <section className="section alerts-section" aria-labelledby="alerts-h">
       <div className="section-head">
         <h2 id="alerts-h">Alerts</h2>
-        <Link href="/settings#alerts" className="small">
+        <AppLink href="/settings#alerts" className="small">
           Alert settings
-        </Link>
+        </AppLink>
       </div>
       <ul className="alerts">
         {visible.map((alert) => (
           <li key={alert.id} className="alert-row">
             <span className="alert-mark" aria-hidden />
-            <Link href={alert.href} className="alert-title">
+            <AppLink href={alert.href} className="alert-title">
               {alert.title}
-            </Link>
+            </AppLink>
             <span className="small mute">{alert.detail}</span>
             <div className="alert-actions">
               <select className="btn sm" aria-label={`Snooze: ${alert.title}`} value="" onChange={(event) => undoable(event.target.value === "1" ? "Snoozed until tomorrow" : "Snoozed for a week", () => dismissAlert(alert.id, Number(event.target.value)))}>

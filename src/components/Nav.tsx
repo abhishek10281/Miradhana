@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { AppLink } from "@/components/AppLink";
+import { useAppPath } from "@/lib/useAppPath";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccountMenu } from "./AccountMenu";
+import { HOME_PATH } from "@/lib/appPath";
 import { useMe } from "@/lib/me";
 import { isOutsideApp } from "@/lib/landing";
 import { MODULES, menuModules } from "@/lib/modules";
@@ -12,7 +13,7 @@ import { useAlerts } from "@/lib/useAlerts";
 
 /** 24px stroke icons on one grid so the set reads as a family. */
 const ICON: Record<string, ReactNode> = {
-  "/": <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />,
+  [HOME_PATH]: <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />,
   "/plan": <path d="M4 19h16M5 16l4-4 3 2 7-7M15 7h4v4" />,
   "/insights": (
     <>
@@ -47,7 +48,7 @@ const ICON: Record<string, ReactNode> = {
 /** Phone tab bar: the first four sections + More (iOS pattern, max five tabs). */
 const TAB_COUNT = 4;
 
-const isOn = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+const isOn = (path: string, href: string) => path.startsWith(href);
 const Icon = ({ name }: { name: string }) => (
   <svg className="navicon" viewBox="0 0 24 24" aria-hidden>
     {ICON[name]}
@@ -78,7 +79,7 @@ export function BrandMark() {
 
 /** The menu, everywhere inside the app. The landing page and sign-in have none, and don't load the alerts it counts. */
 export function Nav({ signOut }: { signOut?: ReactNode }) {
-  const path = usePathname();
+  const path = useAppPath();
   return isOutsideApp(path) ? null : <Sections path={path} signOut={signOut} />;
 }
 
@@ -110,11 +111,11 @@ function Sections({ path, signOut }: { path: string; signOut?: ReactNode }) {
         {modules.map((definition) => {
           const on = isOn(path, definition.href);
           return (
-            <Link key={definition.href} href={definition.href} className={`navlink${on ? " on" : ""}`} aria-current={on ? "page" : undefined}>
+            <AppLink key={definition.href} href={definition.href} className={`navlink${on ? " on" : ""}`} aria-current={on ? "page" : undefined}>
               <Icon name={definition.href} />
               <span>{definition.label}</span>
-              {definition.href === "/" && <AlertCount count={alertCount} />}
-            </Link>
+              {definition.href === HOME_PATH && <AlertCount count={alertCount} />}
+            </AppLink>
           );
         })}
         <div className="navfoot">
@@ -127,11 +128,11 @@ function Sections({ path, signOut }: { path: string; signOut?: ReactNode }) {
           const menuItem = modules.find((definition) => definition.href === href)!;
           const on = isOn(path, href);
           return (
-            <Link key={href} href={href} className={`tab${on ? " on" : ""}`} aria-current={on ? "page" : undefined}>
+            <AppLink key={href} href={href} className={`tab${on ? " on" : ""}`} aria-current={on ? "page" : undefined}>
               <Icon name={href} />
               {menuItem.label}
-              {href === "/" && <AlertCount count={alertCount} inTabBar />}
-            </Link>
+              {href === HOME_PATH && <AlertCount count={alertCount} inTabBar />}
+            </AppLink>
           );
         })}
         <button type="button" className={`tab${moreOn ? " on" : ""}`} aria-expanded={more} aria-controls="more-sheet" onClick={() => setMore(true)}>
@@ -144,10 +145,10 @@ function Sections({ path, signOut }: { path: string; signOut?: ReactNode }) {
         <div className="more-panel" role="dialog" aria-label="More sections" onClick={(event) => event.stopPropagation()}>
           <div className="more-grip" />
           {modules.filter((definition) => !tabs.includes(definition.href)).map((definition) => (
-            <Link key={definition.href} href={definition.href} className={`navlink${isOn(path, definition.href) ? " on" : ""}`}>
+            <AppLink key={definition.href} href={definition.href} className={`navlink${isOn(path, definition.href) ? " on" : ""}`}>
               <Icon name={definition.href} />
               {definition.label}
-            </Link>
+            </AppLink>
           ))}
           <div className="more-foot">
             <AccountMenu signOut={signOut} placement="inline" />

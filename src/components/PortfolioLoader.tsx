@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { useAppPath } from "@/lib/useAppPath";
 import { isOutsideApp } from "@/lib/landing";
 import { usePortfolioStore } from "@/lib/portfolio";
 
 /** Fetches the portfolio when Miradhana opens, and again when you come back to the tab after a minute away. */
 export function PortfolioLoader() {
-  const path = usePathname();
+  const path = useAppPath();
   const off = isOutsideApp(path);
   useEffect(() => {
     if (off) return;

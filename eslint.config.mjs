@@ -34,6 +34,17 @@ const config = [
     },
   },
   {
+    // A plain link or path would drop a demo visitor out of /demo (decision 0021).
+    files: ["src/**"],
+    ignores: ["src/components/AppLink.tsx", "src/lib/useAppPath.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [
+        { name: "next/link", message: "Use AppLink from @/components/AppLink, which stays inside the demo." },
+        { name: "next/navigation", importNames: ["usePathname"], message: "Use useAppPath from @/lib/useAppPath." },
+      ] }],
+    },
+  },
+  {
     files: ["scripts/**"],
     rules: { "no-console": "off" },
   },

@@ -1,6 +1,6 @@
 /**
- * The landing page (/welcome): which screens stand outside the app, what a
- * visitor to `/` sees first, and the worked example in its planner. The example
+ * The landing page (/): which screens stand outside the app, what its buttons
+ * open, and the worked example in its planner. The example
  * uses the same goal simulator as Plan, so the page never shows a figure the
  * app would work out differently. Pure; tested in scripts/test-landing.ts.
  */
@@ -11,7 +11,7 @@ import { simulateGoal, type GoalInputs } from "./goalSimulator";
 import { SIGN_IN_DONE_PATH } from "./signIn";
 
 /** Address of the landing page. */
-export const LANDING_PATH = "/welcome";
+export const LANDING_PATH = "/";
 
 /** Screens without the menu, the ask box or anyone's data: the landing page and the page that ends sign-in. */
 export const isOutsideApp = (pathname: string | null) => pathname === LANDING_PATH || pathname === SIGN_IN_DONE_PATH;
@@ -24,10 +24,10 @@ export interface LandingDoors {
   demo: boolean;
 }
 
-/** The ways in from the landing page. A private install without sign-in has neither: there the button opens the app itself, whose data may be real. */
-export const landingDoors = (access: AccessMode, sources: readonly DataSourceKey[]): LandingDoors => ({
-  signIn: access === "google",
-  demo: access === "google" ? sources.includes("demo") : demoOnly(sources),
+/** The ways in from the landing page. Someone already signed in, and a private install without sign-in, have neither: there the button opens the app itself, whose data may be real. */
+export const landingDoors = (access: AccessMode, sources: readonly DataSourceKey[], signedIn = false): LandingDoors => ({
+  signIn: access === "google" && !signedIn,
+  demo: access === "google" ? !signedIn && sources.includes("demo") : demoOnly(sources),
 });
 
 /** Goals the example planner offers, in rupees. */

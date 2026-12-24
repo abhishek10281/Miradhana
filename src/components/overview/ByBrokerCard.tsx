@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { usePortfolio } from "@/lib/portfolio";
 import { brokerSplit } from "@/lib/brokers";
 import { inr, inrFull } from "@/lib/format";
@@ -18,9 +18,9 @@ export function ByBrokerCard() {
     <section className="panel" aria-labelledby="bybroker-h">
       <div className="panel-head">
         <h2 id="bybroker-h">By broker</h2>
-        <Link href="/settings/brokers" className="small">
+        <AppLink href="/settings/brokers" className="small">
           Manage brokers
-        </Link>
+        </AppLink>
       </div>
       <div className="stack" style={{ gap: 6 }} role="list" aria-label="Value today by broker">
         {split.map((share) => (

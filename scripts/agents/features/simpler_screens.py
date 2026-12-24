@@ -8,7 +8,7 @@ from feature_checks import FeatureRun  # type: ignore[import-not-found]
 
 # Each page's tabs in order, with the headings every tab must show (demo data).
 PAGES: dict[str, dict[str, list[str]]] = {
-    "/": {
+    "/overview": {
         "Summary": ["Today", "Alerts", "Where it's invested", "This month", "Weekly review"],
         "Net worth": ["What it's made of", "Assets and loans"],
         "Holdings": ["By broker", "Mutual funds", "By purpose", "Stocks"],
@@ -46,7 +46,7 @@ SETTINGS = {
     "Account": ["Account", "Activity"],
 }
 # Links from before the tabs that must keep working: address, then the heading they open.
-OLD_LINKS = {"/#funds-h": "Mutual funds", "/stocks#sector-h": "By sector", "/insights#sell-h": "Before you sell"}
+OLD_LINKS = {"/overview#funds-h": "Mutual funds", "/stocks#sector-h": "By sector", "/insights#sell-h": "Before you sell"}
 
 
 async def check_page(run: FeatureRun, path: str, tabs: dict[str, list[str]]) -> None:

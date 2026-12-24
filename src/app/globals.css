@@ -999,7 +999,7 @@ tr.subrow td { background: var(--surface-2); }
   .panel .setup-rows, .panel .setup-add { padding-left: 0; }
 }
 
-/* landing page (/welcome): a fan of coloured cards, black pill buttons, the planner in one full-colour panel */
+/* landing page (/): a fan of coloured cards, black pill buttons, the planner in one full-colour panel */
 .main:has(.land) { max-width: none; padding: 0; }
 .land { --land-sun: clamp(120px, 17vw, 230px); background: light-dark(var(--surface-2), var(--bg)); overflow-x: clip; }
 .land-wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 40px); }
@@ -1139,7 +1139,7 @@ tr.subrow td { background: var(--surface-2); }
 @media (max-width: 860px) {
   .land-nav { min-height: 64px; }
   .land-nav nav { display: none; }
-  .land-nav > form { margin-left: auto; }
+  .land-nav > :is(form, .btn) { margin-left: auto; }
   .land-controls { grid-template-columns: minmax(0, 1fr); }
   .land-controls .seg { display: flex; }
   .land-controls .seg button { flex: 1; justify-content: center; padding-inline: 0; text-align: center; }

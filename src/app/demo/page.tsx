@@ -12,7 +12,7 @@ async function endSession() {
 
 /**
  * `/demo` for someone who is signed in. Visitors never see this page:
- * middleware sends them straight into the demo. The demo and your own data
+ * middleware sends them on to `/demo/overview`. The demo and your own data
  * are never open together in one browser, so nothing can cross between them.
  */
 export default function DemoPage() {

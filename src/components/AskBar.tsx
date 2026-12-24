@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { AppLink } from "@/components/AppLink";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { HOME_PATH } from "@/lib/appPath";
 import { askTargets, findTargets, type AskTarget } from "@/lib/ask";
 import { splitName } from "@/lib/fundInsights";
 import { isOutsideApp } from "@/lib/landing";
@@ -10,6 +11,7 @@ import { useMe } from "@/lib/me";
 import { MODULES, menuModules } from "@/lib/modules";
 import { usePortfolio } from "@/lib/portfolio";
 import { useSettings } from "@/lib/store";
+import { useAppHref, useAppPath } from "@/lib/useAppPath";
 
 /** How many question chips Overview shows under the box. */
 const CHIP_COUNT = 5;
@@ -22,7 +24,8 @@ const CHIP_COUNT = 5;
  * the right end of the box. What is typed never leaves the browser.
  */
 export function AskBar() {
-  const path = usePathname();
+  const path = useAppPath();
+  const appHref = useAppHref();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -63,7 +66,7 @@ export function AskBar() {
   const go = (target: AskTarget) => {
     close();
     input.current?.blur();
-    router.push(target.href);
+    router.push(appHref(target.href));
   };
   const onInputKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") return close();
@@ -129,12 +132,12 @@ export function AskBar() {
           </ul>
         )}
       </div>
-      {path === "/" && (
+      {path === HOME_PATH && (
         <nav className="chips ask-chips" aria-label="Common questions">
           {targets.slice(0, CHIP_COUNT).map((target) => (
-            <Link key={target.key} href={target.href} className="chip">
+            <AppLink key={target.key} href={target.href} className="chip">
               {target.label}
-            </Link>
+            </AppLink>
           ))}
         </nav>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { figureText, type Figure, type LookUp } from "@/lib/askAnswers";
 import { fmtDate } from "@/lib/format";
 
@@ -36,7 +36,7 @@ export function AskAnswer({ entry }: { entry: AskEntry }) {
           <ul className="chat-figures">
             {entry.figures.map((figure) => (
               <li key={figure.id}>
-                <Link href={figure.href}>{figure.label}</Link>
+                <AppLink href={figure.href}>{figure.label}</AppLink>
                 <span className="num">{figureText(figure)}</span>
                 {figure.asOf && <span className="cell-sub">as of {fmtDate(figure.asOf)}</span>}
               </li>

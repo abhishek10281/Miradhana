@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { AppLink } from "@/components/AppLink";
+import { useAppPath } from "@/lib/useAppPath";
 import { useMe } from "@/lib/me";
 import { PERSON_DATABASE_PATH } from "@/lib/personPages";
 
@@ -15,16 +15,16 @@ const TABS = [
 
 /** The tabs at the top of Settings: General (modules, alerts, data sources), Brokers (every broker connector), Database (for owners where data is kept and encryption, for invited people their own database) and Account (people, your data, activity). Each is its own page. */
 export function SettingsTabs() {
-  const pathname = usePathname();
+  const pathname = useAppPath();
   const me = useMe((state) => state.me);
   return (
     <nav className="page-tabs" aria-label="Settings">
       {TABS.filter((tab) => tab.shownTo === "everyone" || me?.[tab.shownTo] || pathname === tab.href).map((tab) => {
         const current = pathname === tab.href;
         return (
-          <Link key={tab.href} href={tab.href} aria-current={current ? "page" : undefined}>
+          <AppLink key={tab.href} href={tab.href} aria-current={current ? "page" : undefined}>
             {tab.label}
-          </Link>
+          </AppLink>
         );
       })}
     </nav>

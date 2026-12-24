@@ -1,5 +1,6 @@
 import { BrandMark } from "@/components/Nav";
 import { BrokerLogo } from "@/components/brokers/BrokerLogo";
+import { DEMO_PATH, HOME_PATH } from "@/lib/appPath";
 import type { BrokerId } from "@/lib/brokers";
 import type { LandingDoors } from "@/lib/landing";
 import { PlannerPanel } from "./PlannerPanel";
@@ -55,13 +56,13 @@ const STEPS: { kind: PosterKind; title: string }[] = [
   { kind: "sips", title: "4. Follow your SIPs" },
 ];
 
-/** The two ways in; an install that is simply open gets one button into the app. */
+/** The two ways in. Someone signed in, or an install that is simply open, gets one button into the app. */
 function Doors({ doors, next }: { doors: LandingDoors; next: string }) {
   return (
     <div className="land-doors">
       {(doors.demo || !doors.signIn) && (
         // A plain link: /demo sets a cookie, so nothing should fetch it ahead of the click.
-        <a className="btn primary" href={doors.demo ? "/demo" : "/"}>
+        <a className="btn primary" href={doors.demo ? DEMO_PATH : next}>
           {doors.demo ? "See the demo" : "Open Miradhana"}
         </a>
       )}
@@ -86,13 +87,19 @@ export function LandingPage({ doors, next, problem }: { doors: LandingDoors; nex
           <a href="#privacy">Privacy</a>
           <a href="#questions">Questions</a>
         </nav>
-        {doors.signIn && (
+        {doors.signIn ? (
           <SignInButton next={next} label="Sign in" className="btn sm" />
+        ) : (
+          !doors.demo && (
+            <a className="btn sm" href={next}>
+              Open
+            </a>
+          )
         )}
       </header>
 
       <section className="land-hero">
-        {doors.signIn && (problem || next !== "/") && (
+        {doors.signIn && (problem || next !== HOME_PATH) && (
           <p className="land-notice" role={problem ? "alert" : "status"} data-problem={problem ? "" : undefined}>
             {problem ?? "Sign in to open that page."}
           </p>

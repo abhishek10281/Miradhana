@@ -171,9 +171,9 @@ async def main(port: str, output_folder: str) -> int:
 
                 # Before connecting
                 one, two = await person(FIRST), await person(SECOND)
-                await one.goto(base_url)
+                await one.goto(f"{base_url}/overview")
                 await one.get_by_role("heading", name="Connect your database first").wait_for()
-                await shoot(FIRST, "/", "Connect your database first", "connect-first")
+                await shoot(FIRST, "/overview", "Connect your database first", "connect-first")
                 await shoot(FIRST, "/settings/my-database", "Nowhere yet", "nowhere-yet")
                 for method, path in [("GET", "/api/portfolio"), ("GET", "/api/state"), ("GET", "/api/budget"), ("GET", "/api/account/export")]:
                     status, answer = await call(one, method, path)
@@ -233,8 +233,8 @@ async def main(port: str, output_folder: str) -> int:
                 for path in ("/api/portfolio", "/api/account/export", "/api/finance/insights"):
                     status, answer = await call(one, "GET", path)
                     ok(status in (502, 503) and "same machine" in str(answer), f"{path} says why instead of showing nothing, and never falls back to the install's database ({status})")
-                await shoot(FIRST, "/", "Your portfolio couldn't be loaded", "unreachable")
-                await one.goto(base_url)
+                await shoot(FIRST, "/overview", "Your portfolio couldn't be loaded", "unreachable")
+                await one.goto(f"{base_url}/overview")
                 await one.get_by_text("Your portfolio couldn't be loaded").wait_for()
                 ok(await one.get_by_text("Nothing needs you today").count() == 0, "Overview doesn't guess that nothing is due")
                 stop_app(app)

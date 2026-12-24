@@ -7,7 +7,7 @@ answers again, Try again brings the portfolio back.
 
 from feature_checks import FeatureRun  # type: ignore[import-not-found]
 
-PAGES = ["/", "/stocks", "/plan"]
+PAGES = ["/overview", "/stocks", "/plan"]
 MESSAGE = "Your saved portfolio couldn't be read, so nothing is shown. Try again in a moment."
 
 
