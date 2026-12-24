@@ -35,7 +35,7 @@ request that changes a feature.
 
 | Feature | What it does | Pull request | Left to do |
 | --- | --- | --- | --- |
-| Google sign-in on the live site 🔑 | Sign-in and the demo at `/demo` are done; the live site still runs without them. | [#24](https://github.com/abhishek10281/Miradhana/pull/24), merged | The owner sets up the database and fills in the keys ([steps](../self-hosting.md#3-hosted-for-several-people)) |
+| Google sign-in on the live site 🔑 | Sign-in and the demo at `/demo` are done, and sign-in is switched on (checked 24 Dec 2026). | [#24](https://github.com/abhishek10281/Miradhana/pull/24), merged | A first real sign-in, and the newest migrations on the live database ([steps](../self-hosting.md#3-hosted-for-several-people)) |
 
 ## Planned
 
@@ -151,7 +151,7 @@ See [api.md](../reference/api.md).
 
 ### ✅ Finance as separate modules: Overview, Plan, Insights, Budget, Tax, History
 
-- **Overview** (`/`) opens first, in three tabs. **Summary**: money put in, worth today, gain, monthly SIPs, then
+- **Overview** (`/overview`) opens first, in three tabs. **Summary**: money put in, worth today, gain, monthly SIPs, then
   today, alerts, the month's budget and the weekly review. **Net worth**: assets and loans. **Holdings**: by broker,
   every mutual fund (sortable, SIP and purpose editable, split by purpose, a detail row with NAV history) and stocks in one line.
 - **Plan** (`/plan`): the SIP planner below. **Insights** (`/insights`), in four tabs: Returns (with rebalancing and the FI year),
@@ -399,7 +399,7 @@ worker and a table, so they wait for a pull request of their own:
 2. A migration with the next free number (MEMORY.md lists it), `<number>_alerts.sql`: `push_subscriptions (user_id, endpoint primary
    key, p256dh, auth, created_at)`, re-runnable, RLS on with no policies.
 3. `public/sw.js` with a `push` handler (show the notification) and a
-   `notificationclick` handler (open `/`); register it from the layout.
+   `notificationclick` handler (open `/overview`); register it from the layout.
 4. `POST/DELETE /api/alerts/subscribe` (save or remove this browser's
    subscription, `requireUser()`), and a "Notify me on this device" switch in
    Settings → Alerts.
@@ -480,7 +480,7 @@ The shared tax view (funds and stocks against one ₹1.25 L allowance) is owned 
 
 ### ✅ Landing page: what a goal takes, before you sign in
 
-- `/welcome`, where signed-out visitors to `/` start: a visitor sets a goal, the years and a yearly return to assume, and sees the SIP it takes, worked out
+- `/`, the main address, for everyone: a visitor sets a goal, the years and a yearly return to assume, and sees the SIP it takes, worked out
   by the same code as Plan, next to the SIP it takes if the money earns nothing.
 - A fan of coloured cards shows each part of the app; the sun beside the planner giggles at the best returns, gets angry as they drop, and turns red and explodes when they are really low.
 - Five questions the app answers with made-up figures, the brokers it reads, privacy, and common questions.
@@ -599,9 +599,10 @@ from Insights, over 20 years.
 
 ### ✅ Demo at `/demo`: made-up numbers on the same address as your own
 
-- With Google sign-in on, visitors can open `/demo` (linked from the landing page) without an account; everything
+- With Google sign-in on, visitors can open `/demo/overview` (See the demo on the landing page) without an account; everything
   else asks them to sign in. A bar on every page says the numbers are made up.
 - It has its own in-memory database and saves nothing. Brokers, owner pages and the install's own model stay shut.
+- Every page of the demo has its address under `/demo`, so an address always says whose numbers it shows.
 - Signed in, `/demo` offers to sign out first, so your own money and the demo never share a screen.
 - Take `demo` out of `MIRADHANA_DATA_SOURCES` to switch it off.
 

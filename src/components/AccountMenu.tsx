@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { AppLink } from "@/components/AppLink";
+import { useAppPath } from "@/lib/useAppPath";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useMe } from "@/lib/me";
 import { ThemeToggle } from "./Theme";
@@ -14,7 +14,7 @@ import { ThemeToggle } from "./Theme";
  */
 export function AccountMenu({ signOut, placement = "up" }: { signOut?: ReactNode; placement?: "up" | "inline" }) {
   const me = useMe((state) => state.me);
-  const path = usePathname();
+  const path = useAppPath();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -47,20 +47,20 @@ export function AccountMenu({ signOut, placement = "up" }: { signOut?: ReactNode
             <b>{name}</b>
             {me?.email && <span className="small mute">{me.email}</span>}
           </div>
-          <Link href="/settings" role="menuitem" className={`acct-item${onSettings ? " on" : ""}`} aria-current={onSettings ? "page" : undefined}>
+          <AppLink href="/settings" role="menuitem" className={`acct-item${onSettings ? " on" : ""}`} aria-current={onSettings ? "page" : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden className="navicon">
               <circle cx="12" cy="12" r="3" />
               <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6" />
             </svg>
             Settings
-          </Link>
+          </AppLink>
           {me?.owner && (
-            <Link href="/setup" role="menuitem" className={`acct-item${onSetup ? " on" : ""}`} aria-current={onSetup ? "page" : undefined}>
+            <AppLink href="/setup" role="menuitem" className={`acct-item${onSetup ? " on" : ""}`} aria-current={onSetup ? "page" : undefined}>
               <svg viewBox="0 0 24 24" aria-hidden className="navicon">
                 <path d="M5 12.5 9.5 17 19 7.5" />
               </svg>
               Setup check
-            </Link>
+            </AppLink>
           )}
           <div className="acct-theme">
             <span className="small mute">Theme</span>

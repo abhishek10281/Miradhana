@@ -9,7 +9,7 @@ import re
 
 from feature_checks import FeatureRun  # type: ignore[import-not-found]
 
-PAGES = ["/", "/plan", "/insights", "/budget", "/tax", "/stocks", "/history", "/settings", "/settings/account", "/setup"]
+PAGES = ["/overview", "/plan", "/insights", "/budget", "/tax", "/stocks", "/history", "/settings", "/settings/account", "/setup"]
 LOGO = {"dark": ["rgb(63, 188, 245)", "rgb(245, 175, 23)", "rgb(255, 255, 255)"], "light": ["rgb(38, 112, 234)", "rgb(245, 175, 23)", "rgb(13, 35, 63)"]}
 BACKGROUND = {"dark": "rgb(0, 0, 0)", "light": "rgb(255, 255, 255)"}
 
@@ -21,7 +21,7 @@ def channels(color: str) -> list[int]:
 
 async def check_ask_box(run: FeatureRun) -> None:
     """Typing, arrow keys, Enter, Escape and the chips all work."""
-    await run.open("/")
+    await run.open("/overview")
     box = run.page.get_by_role("combobox", name="Find an answer")
     await run.page.keyboard.press("Control+k")
     if not await box.evaluate("element => element === document.activeElement"):
@@ -41,7 +41,7 @@ async def check_ask_box(run: FeatureRun) -> None:
     await box.press("Escape")
     if await run.page.get_by_role("listbox", name="Matches").count():
         run.problem("Escape doesn't close the ask box's list")
-    await run.open("/")
+    await run.open("/overview")
     await run.page.get_by_role("navigation", name="Common questions").get_by_role("link", name="What SIP do I need?").click()
     await run.page.wait_for_url("**/plan")
 
@@ -63,7 +63,7 @@ async def check_profit_colors(run: FeatureRun, theme: str) -> None:
 
 async def check_money_first(run: FeatureRun) -> None:
     """Overview opens with the money, every page mentions the connection once, and share bars are drawn out of 100%."""
-    await run.open("/")
+    await run.open("/overview")
     hero = await run.page.locator(".hero").bounding_box()
     today = await run.page.locator("#morning-h").bounding_box()
     if not hero or not today or hero["y"] > today["y"]:
@@ -83,7 +83,7 @@ async def check_money_first(run: FeatureRun) -> None:
 
 async def check_logo(run: FeatureRun, theme: str) -> None:
     """The menu's mark has the star, sun and lines in the theme's logo colours, and both icon files are served."""
-    await run.open("/")
+    await run.open("/overview")
     parts = await run.page.locator(".side .brandmark path").evaluate_all("paths => paths.map(path => getComputedStyle(path).fill)")
     if parts != LOGO[theme]:
         run.problem(f"{theme}: the logo's colours are {parts}")

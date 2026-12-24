@@ -77,7 +77,7 @@ flowchart LR
 | --- | --- | --- |
 | Owner | Google sign-in, e-mail in `MIRADHANA_OWNER_EMAILS` | Everything, including people, setup and the database |
 | Invited member | Google sign-in, e-mail in the `members` table | Their own data only, once they connect their own database |
-| Demo visitor | A cookie set by `/demo` | Look at made-up data; nothing is saved |
+| Demo visitor | An address under `/demo`, whose cookie also covers its data requests | Look at made-up data; nothing is saved |
 | Sync script | A personal Kite sync token in the `Authorization` header | Send holdings or withdrawal records for the token's owner, on two routes |
 | Local user | Nothing, on an install with no sign-in | Everything, as the one local person |
 

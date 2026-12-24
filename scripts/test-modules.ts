@@ -17,12 +17,12 @@ ok(parseModuleList(" Tax, plan ").join() === "plan,tax", "parseModuleList: trims
 ok(parseModuleList("plan,goals").join() === "plan", "parseModuleList: unknown names are ignored");
 ok(parseModuleList("goals,health").join() === every, "parseModuleList: no known name falls back to every module");
 ok(unknownModules("plan, goals,all,Health").join() === "goals,health", "unknownModules: lists names that aren't modules");
-ok(moduleForPath("/") === "overview" && moduleForPath("/plan") === "plan" && moduleForPath("/stocks/x") === "stocks", "moduleForPath: pages");
+ok(moduleForPath("/overview") === "overview" && moduleForPath("/") === null && moduleForPath("/plan") === "plan" && moduleForPath("/stocks/x") === "stocks", "moduleForPath: pages");
 ok(moduleForPath("/api/budget/items") === "budget" && moduleForPath("/api/finance/spending") === "budget" && moduleForPath("/api/stocks/trades/import") === "stocks", "moduleForPath: API routes that belong to one module");
 ok(moduleForPath("/settings") === null && moduleForPath("/api/portfolio") === null && moduleForPath("/api/stocks/tax") === null && moduleForPath("/api/finance/history") === null && moduleForPath("/planner") === null, "moduleForPath: shared routes belong to no module");
 ok(menuModules(["overview", "plan", "tax"], ["plan"]).map((definition) => definition.key).join() === "overview,tax", "menuModules: on for the install, minus hidden ones");
 ok(menuModules(["plan"], ["plan"]).map((definition) => definition.key).join() === "plan", "menuModules: hiding everything is ignored");
-ok(homeHref(["plan", "tax"]) === "/plan" && homeHref(["overview", "plan"]) === "/", "homeHref: the first module that is on");
+ok(homeHref(["plan", "tax"]) === "/plan" && homeHref(["overview", "plan"]) === "/overview", "homeHref: the first module that is on");
 
 // --- data sources
 ok(parseDataSources(undefined).join() === DEFAULT_DATA_SOURCES.join() && DEFAULT_DATA_SOURCES.join() === "demo,manual,kite-mcp,groww-mcp,indmoney-mcp", "parseDataSources: by default demo, manual and the brokers that sign in on their own page; your own Kite app stays opt-in");

@@ -34,11 +34,12 @@ ok(sunMood(10_000_000, 15, 4) < -1 && sunMood(10_000_000, 15, 4) > SUN_EXPLODES_
 
 ok(sharePath([0, 0.5, 1], 100, 40) === "M0.0 40.0L50.0 20.0L100.0 0.0", "a path runs from the ground to the top");
 ok(sharePath([1], 100, 40) === "", "one point draws nothing");
-ok(isOutsideApp("/welcome") && isOutsideApp("/signin/done") && !isOutsideApp("/signin") && !isOutsideApp("/") && !isOutsideApp(null), "only the landing page and the end of sign-in stand outside the app");
+ok(isOutsideApp("/") && isOutsideApp("/signin/done") && !isOutsideApp("/signin") && !isOutsideApp("/overview") && !isOutsideApp(null), "only the landing page and the end of sign-in stand outside the app");
 
 const doors = (...arguments_: Parameters<typeof landingDoors>) => JSON.stringify(landingDoors(...arguments_));
 ok(doors("google", ["demo", "manual"]) === '{"signIn":true,"demo":true}', "with sign-in and the demo: both doors");
 ok(doors("google", ["manual"]) === '{"signIn":true,"demo":false}', "with the demo off: sign in only");
+ok(doors("google", ["demo", "manual"], true) === '{"signIn":false,"demo":false}', "already signed in: straight into the app");
 ok(doors("open", ["demo"]) === '{"signIn":false,"demo":true}', "the public demo: the demo only");
 ok(doors("open", ["demo", "manual"]) === '{"signIn":false,"demo":false}', "a private install without sign-in never calls its own data a demo");
 

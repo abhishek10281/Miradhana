@@ -56,7 +56,7 @@ async def check(run: FeatureRun) -> None:
             run.problem(f"portfolio XIRR {xirr:.2%} is outside -100%..200%")
 
     invested = sum(fund["invested"] for fund in funds) + sum(stock["invested"] for stock in stocks)
-    await run.open("/")
+    await run.open("/overview")
     hero = run.page.locator(".hero .figure-hero")
     if not await hero.count():
         run.problem("Overview has no hero figure")

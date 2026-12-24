@@ -52,7 +52,7 @@ export function askTargets(modules: readonly ModuleDefinition[], funds: readonly
     keywords: question.keywords,
   }));
   const pages = modules.map((definition) => ({ key: `page:${definition.key}`, label: definition.label, hint: "Page", href: definition.href, keywords: definition.description }));
-  const fundTargets = shown.has("overview") ? funds.map((fund) => ({ key: `fund:${fund.id}`, label: fund.name, hint: "Fund", href: "/?tab=holdings#funds-h", keywords: "mutual fund" })) : [];
+  const fundTargets = shown.has("overview") ? funds.map((fund) => ({ key: `fund:${fund.id}`, label: fund.name, hint: "Fund", href: "/overview?tab=holdings#funds-h", keywords: "mutual fund" })) : [];
   const stockTargets = shown.has("stocks") ? stocks.map((stock) => ({ key: `stock:${stock.id}`, label: stock.name, hint: "Stock", href: "/stocks#stock-holdings", keywords: "stock share" })) : [];
   return [...questions, ...pages, ...fundTargets, ...stockTargets];
 }

@@ -5,6 +5,7 @@
  * ones they don't use in Settings → Modules. Pure and shared by the server
  * (middleware, /api/me) and the browser (menu). Tested in scripts/test-modules.ts.
  */
+import { HOME_PATH } from "./appPath";
 
 /** The key of a pluggable module. */
 export type ModuleKey = "overview" | "plan" | "insights" | "budget" | "tax" | "stocks" | "history" | "ask";
@@ -29,7 +30,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   {
     key: "overview",
     label: "Overview",
-    href: "/",
+    href: HOME_PATH,
     description: "Money put in, worth today and gain, net worth, every fund and SIP, a today card and a weekly review.",
     needs: "A data source with holdings (demo data works).",
     api: [],
@@ -121,7 +122,7 @@ export function unknownModules(value: string | undefined | null): string[] {
     .filter((part) => part && part !== "all" && !isModuleKey(part));
 }
 
-const under = (path: string, prefix: string) => (prefix === "/" ? path === "/" : path === prefix || path.startsWith(`${prefix}/`));
+const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 /** The module a page or API path belongs to, or null for shared routes (settings, portfolio, sign-in, ...). */
 export function moduleForPath(path: string): ModuleKey | null {
@@ -136,7 +137,7 @@ export function menuModules(enabled: readonly ModuleKey[], hidden: readonly stri
   return visible.length ? visible : MODULES.filter((definition) => enabled.includes(definition.key));
 }
 
-/** Where `/` sends people when Overview is switched off: the first module that is on. */
+/** The page the app starts on: Overview, or the first module that is on when Overview is switched off. */
 export function homeHref(enabled: readonly ModuleKey[]): string {
-  return MODULES.find((definition) => enabled.includes(definition.key))?.href ?? "/";
+  return MODULES.find((definition) => enabled.includes(definition.key))?.href ?? HOME_PATH;
 }

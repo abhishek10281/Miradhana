@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useFunds } from "@/lib/store";
 import { usePortfolio } from "@/lib/portfolio";
 import { categoryTotals } from "@/lib/sim";
@@ -51,9 +51,9 @@ export function PortfolioHero({ planHref }: { planHref: string | null }) {
             </div>
           </dl>
           {planHref && (
-            <Link href={planHref} className="btn hero-link">
+            <AppLink href={planHref} className="btn hero-link">
               See where it&apos;s heading
-            </Link>
+            </AppLink>
           )}
         </div>
         {trend && (

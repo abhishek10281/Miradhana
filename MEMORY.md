@@ -57,7 +57,11 @@ file under 100 lines and delete what stops being true.
   is saved until a person connects one ([0020](docs/decisions/0020-personal-databases.md)). Next, approved
   the same day: a helper program so a database on someone's own computer works from a hosted
   Miradhana, starting with a speed trial ([specs/personal-databases.md](docs/specs/personal-databases.md)).
-- 24 Dec 2026, **a public landing page** at `/welcome`, asked for by the owner. It presents Miradhana as a
+- 24 Dec 2026, **three addresses**, asked for by the owner: `/` is always the landing page (`/welcome`
+  leads there), a signed-in person's app starts at `/overview`, and the demo at `/demo/overview`
+  with its other pages under `/demo`. Inside the app link with `AppLink`, never Next's `Link`,
+  or a demo visitor drops out ([0021](docs/decisions/0021-three-addresses.md)).
+- 24 Dec 2026, **a public landing page** at `/`, asked for by the owner. It presents Miradhana as a
   planner, says it isn't registered with SEBI, and never promises a return: every projection
   on it uses a return the visitor picks, beside the figure with no return. The owner chose the coloured cards over the horizon design, and asked
   for the sun that gets happier or angrier with the numbers, giggles at the best returns and turns red and explodes at really low ones ([specs/landing.md](docs/specs/landing.md)).

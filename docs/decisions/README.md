@@ -32,3 +32,4 @@ required, 0010 makes those optional.
 | [0018](0018-database-in-settings.md) | An owner may set the database in Settings; it is kept encrypted outside the database | Accepted |
 | [0019](0019-own-sql-per-database.md) | Each SQL database gets its own tables and query writer | Accepted |
 | [0020](0020-personal-databases.md) | Each invited person brings their own database | Accepted |
+| [0021](0021-three-addresses.md) | The landing page, the app and the demo each have their own address | Accepted |

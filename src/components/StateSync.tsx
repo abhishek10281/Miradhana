@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useAppPath } from "@/lib/useAppPath";
 import { useSettings } from "@/lib/store";
 import { SYNC_KEYS, type SyncKey } from "@/lib/syncKeys";
 import { isOutsideApp } from "@/lib/landing";
@@ -38,7 +38,7 @@ const pick = (state: Record<string, unknown>) => Object.fromEntries(SYNC_KEYS.ma
  * nothing and the app keeps using this browser's storage.
  */
 export function StateSync() {
-  const path = usePathname();
+  const path = useAppPath();
   return isOutsideApp(path) ? null : <Syncer />;
 }
 

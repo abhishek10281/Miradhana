@@ -29,7 +29,7 @@ Every feature is a module. All are on by default; `MIRADHANA_MODULES` picks a su
 
 | Module (key) | What it does | What it needs |
 | --- | --- | --- |
-| Overview (`overview`) `/` | Money put in, worth today and gain, net worth, every fund and SIP, a today card, alerts and a weekly review | A data source with holdings (demo data works) |
+| Overview (`overview`) `/overview` | Money put in, worth today and gain, net worth, every fund and SIP, a today card, alerts and a weekly review | A data source with holdings (demo data works) |
 | Plan (`plan`) `/plan` | "What SIP do I need by a date?" and "Can my SIP get me there?", step-ups, a chart or table by year, the road ahead, saved plans to compare | Nothing: works from your SIPs, or from numbers you type |
 | Insights (`insights`) `/insights` | Returns and XIRR, rebalancing against a target split, financial-independence year, missed SIPs, SIP calendar, exit load and ELSS lock-in, SWP and STP plans | A data source with holdings; history grows with each snapshot |
 | Budget (`budget`) `/budget` | Monthly budget: salary, fixed costs in groups, bank and card statement import (read in your browser), bills due, spending patterns | A database (the built-in one works) |
@@ -135,7 +135,7 @@ Serverless functions don't keep files, so a deployment needs a hosted database:
 4. Import the repo in Vercel (`vercel.json` pins the framework to Next.js, so there are no build settings to change) and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `MIRADHANA_OWNER_EMAILS`, `MIRADHANA_ENCRYPTION_KEY` and `MIRADHANA_DATA_SOURCES` (e.g. `manual,kite-mcp`). Vercel's Supabase integration sets `NEXT_PUBLIC_SUPABASE_URL`, which also works.
 5. Deploy, sign in with an owner email and open **Setup check** from the account menu.
 
-A Vercel deployment with no database also works as a public demo: set `MIRADHANA_DATA_SOURCES=demo` and it runs the made-up demo in memory on each serverless instance (data doesn't persist, and visitors share it). Visitors see the landing page (`/welcome`) first. With Google sign-in on, the same address serves both: your own data behind sign-in and the demo at `/demo`, as long as `demo` is among the sources.
+A Vercel deployment with no database also works as a public demo: set `MIRADHANA_DATA_SOURCES=demo` and it runs the made-up demo in memory on each serverless instance (data doesn't persist, and visitors share it). The main address is always the landing page. With Google sign-in on, the same site serves both: your own data at `/overview`, behind sign-in, and the demo at `/demo/overview`, as long as `demo` is among the sources.
 
 | Migration | Adds |
 | --- | --- |

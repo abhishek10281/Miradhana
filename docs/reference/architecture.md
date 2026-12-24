@@ -89,13 +89,22 @@ flowchart LR
 | `locked` | sign-in half set up (`src/lib/signIn.ts`), or Supabase or your own database set with no sign-in | nobody: every request answers 503 naming the settings still needed, so an install is never opened by mistake |
 
 **The demo on the same address** ([decision 0017](../decisions/0017-demo-route.md)).
-Signed-out visitors to `/` get the landing page (`/welcome`), which is public and calls no API; every other
-page sends them there too, remembering the page they asked for. An install with no sign-in opens the app at `/`, except the public demo
-(`MIRADHANA_DATA_SOURCES=demo`), which shows the landing page until `/demo` sets its cookie.
+There are three starting points ([decision 0021](../decisions/0021-three-addresses.md)):
 
-In `google` mode with the `demo` source on, `/demo` sets a cookie and opens the
-app as the made-up `demo@example.com`. `src/middleware.ts` alone decides who is a
-demo visitor (no session, and the cookie), marks their requests with a header it
+| Address | What opens |
+| --- | --- |
+| `/` | The landing page, for everyone. It is public and calls no API. `/welcome` leads here |
+| `/overview`, `/plan`, ... | The app, for someone signed in, or on a private install with no sign-in. A signed-out visitor is sent to the landing page, which remembers the page they asked for |
+| `/demo/overview`, `/demo/plan`, ... | The demo, while the `demo` source is on. `/demo` leads to its first page. On the public demo (`MIRADHANA_DATA_SOURCES=demo`, no sign-in) the plain addresses lead here too |
+
+The demo has no pages of its own: middleware serves `/demo/plan` with the page at
+`/plan`. Inside the app `useAppPath` gives a page's plain address, and `AppLink`
+and `useAppHref` (`src/lib/useAppPath.ts`) keep links under `/demo` for a demo visitor.
+
+In `google` mode with the `demo` source on, a page under `/demo` opens as the made-up
+`demo@example.com` and sets a cookie, so that the page's requests to `/api` are answered
+with the demo as well. The cookie opens no page by itself. `src/middleware.ts` alone decides who is a
+demo visitor (no session, and a demo page or the cookie), marks their requests with a header it
 strips from everyone else's, and refuses anything that would save.
 `requireUser` then answers with the demo person, and `src/lib/db.ts` sends
 their queries to a separate in-memory database, never to the install's own. A
@@ -120,13 +129,13 @@ sequenceDiagram
   U->>M: GET /any-page
   M->>M: read session cookie (JWT)
   alt no session
-    M-->>U: redirect /welcome?callbackUrl=…
+    M-->>U: redirect /?callbackUrl=…
     U->>A: "Sign in with Google" (server action, Google opens in a pop-up)
     A->>G: OAuth
     G-->>A: verified email
     A->>DB: isAllowed(email)? owner env or members row (cached 60 s)
     alt not invited
-      A-->>U: /signin/done?error=AccessDenied closes the pop-up, reason on /welcome
+      A-->>U: /signin/done?error=AccessDenied closes the pop-up, reason on the landing page
     else invited
       A-->>U: session cookie, /signin/done closes the pop-up, callbackUrl opens
     end
@@ -1014,7 +1023,8 @@ Details and branch names: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 | `src/app/{page,plan,insights,budget,tax,history}`, `src/components/ModulePage.tsx`, `src/components/finance/` | finance modules: Overview (`src/app/page.tsx`: tabs Summary, Net worth and Holdings with the funds in `Holdings.tsx`), Plan (`SipPlanner.tsx`), Insights, Tax (`tax/TaxYear.tsx`: `src/lib/incomeTax.ts` for both regimes, `src/lib/taxYear.ts` for this year's fund gains, `src/lib/useTaxGains.ts`; salary slips in `tax/SalarySlipsCard.tsx` and `tax/SalarySlipForm.tsx` with `src/lib/salarySlips.ts`, slip PDFs read in the browser by `src/lib/readPdfText.ts` with pdf.js), Budget (budget + earlier totals in `Spending.tsx`), History (`SipHistory.tsx`, `FinanceHistory.tsx`) |
 | `src/lib/overview.ts`, `src/lib/useOverviewData.ts`, `src/components/overview/` | Overview's morning card (change since the last snapshot, SIPs today, bills this week, one suggested action) and weekly review (money in, SIP changes, budget for a Monday–Sunday week); pure and tested, plus a loader that reads `/api/finance/history` and `/api/budget?month=` once per visit |
 | `src/lib/fundInsights.ts` | Overview's fund table: per-fund rows, sorting, summary (best, weakest, largest) |
-| `src/app/welcome`, `src/components/landing/`, `src/lib/landing.ts` | the public landing page: the example planner (Plan's own simulator), questions with made-up answers, and which screens stand outside the app |
+| `src/lib/appPath.ts`, `src/lib/useAppPath.ts`, `src/components/AppLink.tsx` | the app's and the demo's addresses, and links that stay in the demo |
+| `src/app/page.tsx`, `src/components/landing/`, `src/lib/landing.ts` | the public landing page: the example planner (Plan's own simulator), questions with made-up answers, and which screens stand outside the app |
 | `src/components/AskBar.tsx`, `src/lib/ask.ts` | the ask box on top of every page: common questions, pages, funds and stocks, matched in the browser |
 | `src/components/PageTabs.tsx` | splits a long page (Overview, Stocks, Budget, Insights, History, Tax) into tabs; the open one is in the address as `?tab=`, and a `#section` link opens the tab that holds it |
 | `src/components/Sparkline.tsx`, `src/lib/trend.ts` | small trend lines of worth and gain from the saved snapshots |

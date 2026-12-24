@@ -22,7 +22,7 @@ async def check(run: FeatureRun) -> None:
     page = run.page
     asked: list[str] = []
     page.on("request", lambda request: asked.append(request.url) if "/api/" in request.url else None)
-    await run.open("/welcome")
+    await run.open("/")
 
     async def expect_answer(target: float, years: int, rate: float) -> None:
         text = await page.locator(".land-answer b").inner_text()
@@ -82,5 +82,5 @@ async def check(run: FeatureRun) -> None:
     await page.locator("summary").first.click()
     if not await page.get_by_text("It isn't an investment adviser, research analyst or broker").is_visible():
         run.problem("opening a question doesn't show its answer")
-    if await page.locator(".land-doors .btn.primary").first.get_attribute("href") != "/":
+    if await page.locator(".land-doors .btn.primary").first.get_attribute("href") != "/overview":
         run.problem("without sign-in, the main button doesn't open the app")

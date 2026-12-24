@@ -24,7 +24,7 @@ password. Single sign-on with Google does that; the owner chose it on
    Settings → Brokers.
 5. Account menu → Sign out ends the session.
 
-A visitor without an account presses See the demo on the landing page, or opens `/demo`, and gets the whole app with made-up numbers. The bar on
+A visitor without an account presses See the demo on the landing page, or opens `/demo`, and gets the whole app with made-up numbers at `/demo/overview`. The bar on
 top leads back to sign in. Someone signed in who opens `/demo` is asked to sign
 out first.
 
@@ -33,10 +33,10 @@ line saying it hasn't been invited.
 
 ## Screens
 
-- The [landing page](landing.md) (`/welcome`) is the sign-in page too: the
+- The [landing page](landing.md) (`/`) is the sign-in page too: the
   owner asked on 24 Dec 2026 to drop the separate one. Above the headline it says
   why the last try failed, or "Sign in to open that page" to someone sent there
-  from another page. The old `/signin` address leads there.
+  from another page. The old `/signin` and `/welcome` addresses lead there. After sign-in the app opens at `/overview`, or at the page they asked for.
 - `/signin/done`: where Google's sign-in ends. It closes the pop-up; nobody stays on it.
 - The demo: every page as usual under a bar, "Demo. Every number here is made up,
   and changes aren't saved", with Sign in. No Connect Kite line, export or delete.
@@ -58,8 +58,9 @@ Kite sync token, and the demo's reads below.
 
 ## Logic
 
-- `src/middleware.ts` alone decides who is a demo visitor: no session, the
-  `miradhana-demo` cookie that `/demo` sets, and `demo` among the data sources.
+- `src/middleware.ts` alone decides who is a demo visitor: no session, `demo`
+  among the data sources, and a page under `/demo` or, for `/api`, the
+  `miradhana-demo` cookie that those pages set.
   It marks their requests with `x-miradhana-demo` and strips that header from
   every other request. Anything but reading (and `POST /api/ask`, ready-made
   questions only) answers 403; broker sign-ins and setup are shut.

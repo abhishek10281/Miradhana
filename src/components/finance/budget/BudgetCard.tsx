@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useEffect, useState } from "react";
 import { fmtMonth, inr, inrFull } from "@/lib/format";
 import type { BudgetView } from "@/lib/budget";
@@ -21,12 +21,12 @@ export function BudgetCard() {
     <section className="section" aria-labelledby="budget-card-h">
       <div className="section-head">
         <h2 id="budget-card-h">This month</h2>
-        <Link href="/budget" className="small">
+        <AppLink href="/budget" className="small">
           Open budget
-        </Link>
+        </AppLink>
       </div>
       <div className="grid cols-3">
-        <Link href="/budget" className="tile">
+        <AppLink href="/budget" className="tile">
           <span className="tile-name">
             <span className="navdot" style={{ background: "var(--accent-2)" }} />
             Budget · {fmtMonth(summary.month)}
@@ -41,7 +41,7 @@ export function BudgetCard() {
               .filter(Boolean)
               .join(" · ")}
           </span>
-        </Link>
+        </AppLink>
       </div>
     </section>
   );

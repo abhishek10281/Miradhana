@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { PageTabs } from "@/components/PageTabs";
 import { useFunds, useSettings } from "@/lib/store";
 import { usePortfolio } from "@/lib/portfolio";
@@ -103,7 +103,7 @@ export function TaxYear() {
         </p>
         {!rulesForThisYear && <p className="small warn">These are FY {TAX_RULES.fy} rates; FY {fy}&apos;s may differ.</p>}
         {inputs.grossSalary === 0 && (
-          <p className="small warn-box">Add your <Link href="/tax?tab=slips">salary slips</Link>, or your gross salary under &quot;Your figures&quot; (Form 16 Part B, or the salary in your AIS), for a real estimate; until then only your gains and other income are counted.</p>
+          <p className="small warn-box">Add your <AppLink href="/tax?tab=slips">salary slips</AppLink>, or your gross salary under &quot;Your figures&quot; (Form 16 Part B, or the salary in your AIS), for a real estimate; until then only your gains and other income are counted.</p>
         )}
         <div className="figs" style={{ marginTop: 12 }}>
           <Stat label={`Tax for the year (${regimeShown} regime)`} value={inrFull(estimate.chosen.total)} sub={`on ${inr(estimate.chosen.totalIncome)} total income`} />

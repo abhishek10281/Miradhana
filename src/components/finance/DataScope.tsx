@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { inr } from "@/lib/format";
 import { usePortfolio } from "@/lib/portfolio";
 
@@ -29,7 +29,7 @@ export function DataScope({ covers, showLeftOut = false }: { covers: DataCoverag
       </span>
       {stocksLeftOut > 0 && (
         <span>
-          {inr(stocksLeftOut)} put in stocks isn&apos;t counted here · <Link href="/stocks">Stocks</Link>
+          {inr(stocksLeftOut)} put in stocks isn&apos;t counted here · <AppLink href="/stocks">Stocks</AppLink>
         </span>
       )}
     </span>

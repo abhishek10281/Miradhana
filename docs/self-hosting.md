@@ -247,7 +247,7 @@ an install without sign-in uses it to encrypt broker tokens.
 ### The demo at `/demo`
 
 With sign-in on, people without an account can still look around at
-`https://<your-domain>/demo`: made-up numbers in a separate in-memory database,
+`https://<your-domain>/demo/overview`: made-up numbers in a separate in-memory database,
 read-only. It is there while `demo` is in `MIRADHANA_DATA_SOURCES` (it is by
 default); for a private install with no demo, set for example
 `MIRADHANA_DATA_SOURCES=manual,kite-mcp,groww-mcp,indmoney-mcp`.

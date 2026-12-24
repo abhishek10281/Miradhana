@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { fmtDate, fmtMonth, inr, inrFull } from "@/lib/format";
 import type { MonthSummary } from "@/lib/budget";
 import { Stat } from "@/components/ui";
@@ -23,9 +23,9 @@ export function BudgetSummary({ summary }: { summary: MonthSummary }) {
           salary != null ? (
             `of ${inrFull(salary)} salary${summary.stillDue > 0 ? ` · ${inr(summary.stillDue)} still due` : ""}`
           ) : (
-            <Link href="/budget?tab=setup#budget-setup-salary">
+            <AppLink href="/budget?tab=setup#budget-setup-salary">
               Set your salary to see what&apos;s left
-            </Link>
+            </AppLink>
           )
         }
       />

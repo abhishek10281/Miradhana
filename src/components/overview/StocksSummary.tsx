@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { usePortfolio } from "@/lib/portfolio";
 import { inrFull } from "@/lib/format";
 import { brokersHeld } from "@/lib/brokers";
@@ -17,9 +17,9 @@ export function StocksSummary({ stocksHref }: { stocksHref: string | null }) {
       <div className="panel-head">
         <h2 id="stocks-h">Stocks</h2>
         {stocksHref && (
-          <Link href={stocksHref} className="small">
+          <AppLink href={stocksHref} className="small">
             Open Stocks
-          </Link>
+          </AppLink>
         )}
       </div>
       <p className="small" style={{ margin: 0 }}>

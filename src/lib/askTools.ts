@@ -1,4 +1,5 @@
 import "server-only";
+import { HOME_PATH } from "@/lib/appPath";
 import { addMonths, isMonth, summariseMonth } from "@/lib/budget";
 import { loadBudget } from "@/lib/budgetDb";
 import { enabledModules } from "@/lib/config";
@@ -47,7 +48,7 @@ const portfolioTool = (userId: string): AskTool => ({
     const stocks = category === "all" || category === "Stocks" ? portfolio.stocks : category === "Gold" ? portfolio.stocks.filter(isGoldEtf) : [];
     const holdings = [...funds.map((fund) => ({ name: fund.name, invested: fund.invested, current: fund.current })), ...stocks.map((stock) => ({ name: stock.symbol, invested: stock.invested, current: stock.current }))].sort((left, right) => right.current - left.current);
     if (!holdings.length) return { figures: [], note: portfolio.asOf ? "There are no holdings of that kind." : NO_HOLDINGS };
-    const figure = figureMaker(portfolio.asOf, "/");
+    const figure = figureMaker(portfolio.asOf, HOME_PATH);
     const invested = holdings.reduce((total, holding) => total + holding.invested, 0);
     const current = holdings.reduce((total, holding) => total + holding.current, 0);
     const prefix = category === "all" ? "portfolio" : category.toLowerCase();
@@ -78,7 +79,7 @@ const netWorthTool = (userId: string): AskTool => ({
   run: async () => {
     const worth = await financeNetWorth(userId);
     if (!worth.asOf && !worth.assets.length) return { figures: [], note: NO_HOLDINGS };
-    const figure = figureMaker(worth.asOf, "/");
+    const figure = figureMaker(worth.asOf, HOME_PATH);
     return {
       figures: [
         figure("net_worth", "Net worth", worth.total),

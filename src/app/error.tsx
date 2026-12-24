@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useEffect } from "react";
+import { HOME_PATH } from "@/lib/appPath";
 import { reportClientError } from "@/lib/reportError";
 
 /** Route-level error boundary: one broken section never blanks the whole app. */
@@ -20,9 +21,9 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
         <button className="btn primary" onClick={reset}>
           Try again
         </button>
-        <Link className="btn" href="/">
+        <AppLink className="btn" href={HOME_PATH}>
           Back to Overview
-        </Link>
+        </AppLink>
       </div>
       {error.digest && <p className="small mute">Reference: {error.digest}</p>}
     </div>

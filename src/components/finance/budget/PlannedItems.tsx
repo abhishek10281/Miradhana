@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useState } from "react";
 import { fmtDate, fmtMonth, inrFull } from "@/lib/format";
 import type { BudgetView, PlannedRow } from "@/lib/budget";
@@ -85,7 +85,7 @@ export function PlannedItems({ view, reload }: { view: BudgetView; reload: () =>
       {rows.length === 0 ? (
         <div className="empty">
           <strong>No bills with an amount in {fmtMonth(month)}</strong>
-          <Link href="/budget?tab=setup">Fill in your fixed costs</Link> and they show here to tick off.
+          <AppLink href="/budget?tab=setup">Fill in your fixed costs</AppLink> and they show here to tick off.
         </div>
       ) : (
         <div className="scroll">
@@ -153,7 +153,7 @@ export function PlannedItems({ view, reload }: { view: BudgetView; reload: () =>
         {unsetCount ? (
           <>
             {" "}
-            {unsetCount} item{unsetCount === 1 ? " has" : "s have"} no amount: <Link href="/budget?tab=setup">set {unsetCount === 1 ? "it" : "them"} in Your setup</Link>.
+            {unsetCount} item{unsetCount === 1 ? " has" : "s have"} no amount: <AppLink href="/budget?tab=setup">set {unsetCount === 1 ? "it" : "them"} in Your setup</AppLink>.
           </>
         ) : null}
       </p>

@@ -88,7 +88,7 @@ async def check(run: FeatureRun) -> None:
     if "Made-up connection" in page_text:
         run.problem("Settings → Brokers still lists the demo's made-up connections after a real save")
     await run.shot("after-save")
-    await run.open("/")
+    await run.open("/overview")
     if "SUNRISE FLEXI CAP" in (await run.page.locator("main").inner_text()).upper():
         run.problem("Overview still shows the demo's made-up SUNRISE FLEXI CAP FUND")
     await run.shot("overview-after-save")
