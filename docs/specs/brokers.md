@@ -127,6 +127,10 @@ Migration `0010_brokers.sql`:
 - `scripts/agents/features/brokers.py`: Settings lists the connections,
   Overview has the By-broker card and pills, the filter narrows the fund table.
 - `scripts/agents/features/finance_money.py`: broker parts add up to totals.
+- `scripts/test-saved-portfolio.ts`: when saved holdings or SIPs can't be read, a
+  sync fails and saves nothing, so no broker looks sold.
+- `scripts/agents/features/portfolio_error.py`: pages say the portfolio couldn't
+  be loaded, never that it is empty, and Try again brings it back.
 
 ## Open questions
 

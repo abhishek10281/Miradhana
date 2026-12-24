@@ -247,6 +247,11 @@ only when new or changed. When it does write, it calls the SQL function
 - `investments`: opening balance, money invested, withdrawn, fund exits
 - `sip_events`: started, amount changed, paused, resumed, stopped, step-up on/off
 
+A read of the saved portfolio that fails is an error (`PortfolioUnreadable` in
+`src/lib/portfolioDb.ts`), never "nothing saved": the route answers 503, the page
+offers Try again, and a sync saves nothing, or the brokers it couldn't look up
+would be recorded as sold.
+
 Quick-connect snapshots leave the SIP list out, so `ingest_snapshot` doesn't
 mistake "no SIP data" for "every SIP was cancelled".
 

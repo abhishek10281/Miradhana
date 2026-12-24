@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/apiAuth";
 import type { PortfolioPayload } from "@/lib/portfolioData";
 import { syncBrokers } from "@/lib/brokerSync";
 import { lastSnapshot } from "@/lib/portfolioDb";
+import { orUnreadable } from "@/lib/unreadablePortfolio";
 
 export const dynamic = "force-dynamic";
 
@@ -16,16 +17,22 @@ export const dynamic = "force-dynamic";
  * (`brokers`). A read is written to the database only when something changed
  * (holdings, units, money invested, SIPs, or the value on a new day; see
  * src/lib/snapshotChanges.ts). With nothing to read, it returns the last
- * saved snapshot (demo data, a manual import, or the last read).
+ * saved snapshot (demo data, a manual import, or the last read). 503 when the
+ * database can't be read, never an empty portfolio.
  */
 export async function GET() {
   const user = await requireUser();
   if (user.error) return user.error;
-  const sync = await syncBrokers(user.email);
+  return orUnreadable(() => portfolioAnswer(user.email));
+}
+
+/** The portfolio read fresh from the brokers, or as last saved when none can be read now. */
+async function portfolioAnswer(userId: string) {
+  const sync = await syncBrokers(userId);
   if (sync.live) {
     return NextResponse.json({ source: "live", via: sync.via, asOf: new Date().toISOString(), kite: sync.kite, kiteMessage: sync.kiteMessage, funds: sync.funds, stocks: sync.stocks, sips: sync.sips, liveBrokers: sync.liveBrokers } satisfies PortfolioPayload);
   }
-  const saved = await lastSnapshot(user.email);
+  const saved = await lastSnapshot(userId);
   if (!saved) return NextResponse.json({ source: "none", asOf: null, kite: sync.kite, kiteMessage: sync.kiteMessage, funds: [], stocks: [], sips: {} } satisfies PortfolioPayload);
   return NextResponse.json({ ...saved, kite: sync.kite, kiteMessage: sync.kiteMessage } satisfies PortfolioPayload);
 }

@@ -228,6 +228,8 @@ export async function dropDemoBeforeSave(userId: string): Promise<void> {
  * looks sold), and brokers in `drop` lose theirs (a disconnect). Outside the
  * public demo, the made-up stocks and funds the demo seeded are dropped first
  * (`dropDemoHoldings`), so the first real save starts from real data only.
+ * Throws, saving nothing, when what is saved now can't be read: the brokers
+ * not in `reads` would otherwise look sold.
  * Used by the live sync, CSV imports and uploads, the Kite sync token ingest
  * and disconnecting a broker.
  */
@@ -302,14 +304,15 @@ const accountLabel = (id: string | null, name: string | null) => (id ? `${name ?
  * Every connection as Settings → Brokers lists it: Zerodha's quick connect
  * and own app, each MCP broker and upload, manual entry when it holds
  * anything, and made-up connections on a demo install with none of its own.
- * `null` connections means migration 0010 isn't applied yet.
+ * `null` connections means migration 0010 isn't applied yet. Throws when the
+ * saved holdings can't be read, so no broker is listed as holding nothing.
  */
 export async function connectionViews(userId: string): Promise<{ connections: BrokerConnectionView[]; needsMigration: boolean }> {
   const sources = enabledDataSources();
   const now = new Date();
   const [stored, saved, kiteApp, mcp] = await Promise.all([
     brokerConnections(userId).catch(() => null),
-    savedHoldings(userId).catch(() => ({ takenAt: null, source: null, funds: [], stocks: [] })),
+    savedHoldings(userId),
     sources.includes("kite") ? getKite(userId).catch(() => null) : null,
     sources.includes("kite-mcp") ? getMcp(userId).catch(() => null) : null,
   ]);
