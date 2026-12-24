@@ -40,5 +40,5 @@ only outside database was Supabase through its API.
   secrets. That is the limit of any app that must use them unattended.
 - Losing the master key means pasting the connection and signing in to brokers again.
 - Data isn't copied when the database changes.
-- Only Postgres works so far. The owner wants any SQL database (23 Dec 2026);
-  the others need their own dialect of the tables and queries, planned separately.
+- The owner wants any SQL database (23 Dec 2026). Each kind needs its own tables
+  and queries: [0019](0019-own-sql-per-database.md).

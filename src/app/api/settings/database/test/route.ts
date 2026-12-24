@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { testDatabase } from "@/lib/databaseSettings";
-import { DatabaseProblem } from "@/lib/postgresDb";
+import { DatabaseProblem } from "@/lib/databaseUrl";
 import { readConnection } from "@/lib/settingsRequest";
 
 export const dynamic = "force-dynamic";

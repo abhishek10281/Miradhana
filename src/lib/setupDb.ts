@@ -1,5 +1,8 @@
 import "server-only";
+import { storageMode } from "@/lib/config";
 import { db } from "@/lib/db";
+import type { DatabaseKind } from "@/lib/databaseUrl";
+import { currentDatabase } from "@/lib/ownDatabase";
 import { readMigrations } from "@/lib/migrationFiles";
 import { migrationStates, tablesCreatedBy } from "@/lib/migrations";
 import { scrubErrorText } from "@/lib/errorReports";
@@ -8,13 +11,22 @@ import { migrationChecks, type SetupCheck } from "@/lib/setupCheck";
 /** A PostgREST or Postgres error that proves the database answered (as opposed to a network failure). */
 const answeredByDatabase = (error: { code?: string; message?: string }) => /^(PGRST|42|fake)/.test(error.code ?? "") || /does not exist|relation|schema cache/i.test(error.message ?? "");
 
+/** The kind of database in use; one that can't be read counts as Postgres, and the check then says it can't be reached. */
+function kindInUse(): DatabaseKind {
+  try {
+    return storageMode() === "own" ? (currentDatabase()?.settings.kind ?? "postgres") : "postgres";
+  } catch {
+    return "postgres";
+  }
+}
+
 /**
  * Database part of the setup check: is it reachable, which migrations are in
  * place (from `schema_migrations`, or by probing each migration's tables), and
  * which tables exist. Never returns connection details.
  */
 export async function databaseChecks(): Promise<{ database: SetupCheck; migrations: SetupCheck[]; ledgerFound: boolean }> {
-  const files = readMigrations();
+  const files = readMigrations(kindInUse());
   const client = db();
   if (!client) {
     return {

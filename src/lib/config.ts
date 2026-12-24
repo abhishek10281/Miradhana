@@ -32,23 +32,23 @@ export const enabledDataSources = (): DataSourceKey[] => parseDataSources(proces
 /** Owners, comma-separated in `MIRADHANA_OWNER_EMAILS`. */
 export const ownerEmails = parseOwnerEmails(process.env.MIRADHANA_OWNER_EMAILS);
 
-/** Where data is kept: a Supabase (or PostgREST) database, your own Postgres by connection string, the built-in database in a folder, or the built-in database in memory. */
-export type StorageMode = "supabase" | "postgres" | "local" | "memory";
+/** Where data is kept: a Supabase (or PostgREST) database, your own SQL database by connection string, the built-in database in a folder, or the built-in database in memory. */
+export type StorageMode = "supabase" | "own" | "local" | "memory";
 
 /** SUPABASE_URL, or NEXT_PUBLIC_SUPABASE_URL as set by Vercel's Supabase integration. */
 export const supabaseUrl = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 /** The database the environment names, if any. It always wins over one saved in Settings, which then can't be changed there. */
-export function environmentDatabase(): "supabase" | "postgres" | null {
+export function environmentDatabase(): "supabase" | "own" | null {
   if (supabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY) return "supabase";
-  return process.env.MIRADHANA_DATABASE_URL?.trim() ? "postgres" : null;
+  return process.env.MIRADHANA_DATABASE_URL?.trim() ? "own" : null;
 }
 
 /** The storage this install uses; see {@link StorageMode}. */
 export function storageMode(): StorageMode {
   const named = environmentDatabase();
   if (named) return named;
-  if (savedDatabaseVersion()) return "postgres";
+  if (savedDatabaseVersion()) return "own";
   return process.env.MIRADHANA_DATA_DIR ? "local" : "memory";
 }
 
@@ -68,7 +68,7 @@ export function accessMode(): AccessMode {
   const { state } = signInSetup(process.env);
   if (state === "ready") return "google";
   if (openOnPurpose()) return "open";
-  return state === "incomplete" || ["supabase", "postgres"].includes(storageMode()) ? "locked" : "open";
+  return state === "incomplete" || ["supabase", "own"].includes(storageMode()) ? "locked" : "open";
 }
 
 /** What a locked install answers: which variables sign-in still needs (names only, never values) and the way out. */

@@ -77,7 +77,7 @@ flowchart LR
 | --- | --- | --- |
 | `open` | none of sign-in's Google or owner settings set, built-in database (or `MIRADHANA_ALLOW_OPEN=true`) | everyone who can reach the server, as the one local user `you@example.com` (an owner) |
 | `google` | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `MIRADHANA_OWNER_EMAILS` all set | owners and invited members only |
-| `locked` | sign-in half set up (`src/lib/signIn.ts`), or Supabase or your own Postgres set with no sign-in | nobody: every request answers 503 naming the settings still needed, so an install is never opened by mistake |
+| `locked` | sign-in half set up (`src/lib/signIn.ts`), or Supabase or your own database set with no sign-in | nobody: every request answers 503 naming the settings still needed, so an install is never opened by mistake |
 
 **The demo on the same address** ([decision 0017](decisions/0017-demo-route.md)).
 In `google` mode with the `demo` source on, `/demo` sets a cookie and opens the
@@ -341,9 +341,15 @@ otherwise it lives in memory. `/demo` uses a second one, always in memory.
 `npm run db:fake` serves the same thing over HTTP
 on port 54321 for testing the Supabase path.
 
-**Your own Postgres.** With `MIRADHANA_DATABASE_URL`, or a connection saved in
-Settings → Database, the same `fetch` goes to `src/lib/postgresDb.ts`, which runs
-the same translator over postgres.js. `db()` picks per request, so a change in
+**Your own database.** With `MIRADHANA_DATABASE_URL`, or a connection saved in
+Settings → Database, the same `fetch` goes to `src/lib/ownDatabase.ts`, which
+opens the engine the address names: Postgres (`src/lib/postgresDb.ts`, the same
+translator over postgres.js) or MySQL and MariaDB (`src/lib/mysqlDb.ts`, with
+`src/lib/mysqlRest.ts` writing MySQL's SQL for the same calls). MySQL has its own
+table files in `database/mysql/`. It has no `ingest_snapshot` function and no
+history trigger there: `src/lib/snapshotWrites.ts` and the translator do those
+steps in one transaction
+([decision 0019](decisions/0019-own-sql-per-database.md)). `db()` picks per request, so a change in
 Settings applies without a restart. The environment always wins. The saved
 connection is one encrypted file outside the database (`src/lib/databaseFile.ts`);
 an install whose file can't be opened reports that and never falls back to
@@ -863,7 +869,7 @@ without code changes.
 - **Access**: in `google` mode, Google sign-in plus invite list, the session checked in middleware on every
   request and the invite again in every API route (`requireUser`, `requireOwner`).
   `open` mode is for a single person on a private machine or network; Supabase
-  or your own Postgres without sign-in, or a half set up sign-in, is `locked` (503) unless explicitly allowed.
+  or your own database without sign-in, or a half set up sign-in, is `locked` (503) unless explicitly allowed.
 - **Secrets at rest**: broker secrets and tokens and the saved database
   connection use envelope encryption (`src/lib/sealedSecrets.ts`): each has its
   own AES-256-GCM data key, sealed by the master key and bound to its table,
@@ -949,7 +955,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/auth.ts`, `src/lib/access.ts`, `src/lib/apiAuth.ts` | Auth.js config, owner/member checks, API guards |
 | `src/lib/db.ts` | server-only database client: Supabase (10 s timeout) or the built-in database |
 | `src/lib/crypto.ts`, `src/lib/sealedSecrets.ts`, `src/lib/secretColumns.ts`, `src/lib/secretsStore.ts` | envelope encryption, the keys from the environment, every encrypted column, encrypting again after a key change |
-| `src/lib/postgresDb.ts`, `src/lib/databaseUrl.ts`, `src/lib/databaseFile.ts`, `src/lib/databaseSettings.ts`, `src/lib/settingsRequest.ts`, `src/lib/migrationRunner.ts` | your own Postgres: the pool, connection strings and address checks, the encrypted file, what Settings → Database does, its request guards, applying migrations |
+| `src/lib/ownDatabase.ts`, `src/lib/postgresDb.ts`, `src/lib/mysqlDb.ts`, `src/lib/restCall.ts`, `src/lib/postgrest.ts`, `src/lib/mysqlRest.ts`, `src/lib/snapshotWrites.ts`, `src/lib/databaseUrl.ts`, `src/lib/databaseFile.ts`, `src/lib/databaseSettings.ts`, `src/lib/settingsRequest.ts`, `src/lib/migrationRunner.ts` | your own database: the engine for each kind and its pool, reading a database call and turning it into Postgres or MySQL, saving a snapshot without a database function, connection strings and address checks, the encrypted file, what Settings → Database does, its request guards, applying migrations |
 | `src/lib/kite.ts`, `src/lib/kiteStore.ts` | Kite Connect client, mappers, stored app credentials |
 | `src/lib/kiteMcp.ts`, `src/lib/kiteMcpStore.ts` | Kite MCP OAuth + MCP client, stored quick-connect tokens |
 | `src/app/api/portfolio` | live fetch, snapshots, fallback to saved data |

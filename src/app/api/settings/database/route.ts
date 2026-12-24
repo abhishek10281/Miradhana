@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireOwner } from "@/lib/apiAuth";
 import { recordAudit } from "@/lib/auditDb";
 import { createTables, databaseLock, databaseView, saveDatabase, stopUsingDatabase, testDatabase } from "@/lib/databaseSettings";
-import { DatabaseProblem, currentDatabase } from "@/lib/postgresDb";
+import { DatabaseProblem } from "@/lib/databaseUrl";
+import { currentDatabase } from "@/lib/ownDatabase";
 import { ownerChange, readConnection } from "@/lib/settingsRequest";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export async function GET() {
 }
 
 /**
- * PUT /api/settings/database (owners only): connects a Postgres. Body
+ * PUT /api/settings/database (owners only): connects a SQL database. Body
  * `{ url, certificate?, createTables? }`. Signs in first; only a connection
  * that works, with Miradhana's tables up to date, is encrypted and saved.
  * Without `createTables`, missing tables answer 409 with `needsTables`.

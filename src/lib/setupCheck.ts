@@ -66,8 +66,8 @@ export function environmentChecks(env: Environment): SetupCheck[] {
     connectionString && hasUrl && hasKey
       ? { id: "MIRADHANA_DATABASE_URL", label: "MIRADHANA_DATABASE_URL", status: "warn", detail: "Set, but ignored: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are used.", fix: "Remove one of the two." }
       : connectionString
-        ? { id: "MIRADHANA_DATABASE_URL", label: "MIRADHANA_DATABASE_URL", status: "ok", detail: "Your own Postgres, by connection string." }
-        : { id: "MIRADHANA_DATABASE_URL", label: "MIRADHANA_DATABASE_URL", status: "info", detail: "Not set. An owner can also connect a Postgres in Settings → Database, where the server keeps files." },
+        ? { id: "MIRADHANA_DATABASE_URL", label: "MIRADHANA_DATABASE_URL", status: "ok", detail: "Your own database, by connection string." }
+        : { id: "MIRADHANA_DATABASE_URL", label: "MIRADHANA_DATABASE_URL", status: "info", detail: "Not set. An owner can also connect Postgres, MySQL or MariaDB in Settings → Database, where the server keeps files." },
   );
 
   const signInNames = ["AUTH_SECRET", "AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET", "MIRADHANA_OWNER_EMAILS"];

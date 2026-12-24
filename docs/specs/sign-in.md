@@ -73,7 +73,7 @@ Kite sync token, and the demo's reads below.
   `off`: an install without sign-in uses it to encrypt broker tokens.
 - `accessMode` in `src/lib/config.ts`: `ready` is `google`; otherwise
   `MIRADHANA_ALLOW_OPEN=true` is `open`; `incomplete`, or a database of its own
-  (Supabase or your own Postgres), is
+  (Supabase or your own database), is
   `locked`; anything else is `open`. Before 23 Dec 2026 `incomplete` was `open`,
   so one forgotten setting served the app to everyone.
 - Demo data belongs to the open demo's local user, so a signed-in person never
@@ -93,14 +93,14 @@ Kite sync token, and the demo's reads below.
 ## Checks
 
 - `scripts/test-sign-in.ts`: each missing setting makes sign-in incomplete and
-  is named; which access mode follows, with and without Supabase or your own Postgres and
+  is named; which access mode follows, with and without Supabase or your own database and
   `MIRADHANA_ALLOW_OPEN`.
 - `scripts/agents/sign_in_check.py` (in `npm run verify` and CI) runs the build
   with test settings at desktop and phone width: a visitor is sent to sign in
   and gets no data; the button asks Google with the right client, return address
   and scopes; the owner gets in, sees no demo data, has Connect, and signs out;
   an uninvited account gets no data; the demo
-  shows only made-up data, refuses every save (Settings → Database included), never replaces a session and never asks the install's own Postgres; half set up answers 503; the demo still
+  shows only made-up data, refuses every save (Settings → Database included), never replaces a session and never asks the install's own database; half set up answers 503; the demo still
   opens and has no Sign out. It stops at Google's door, so the return from
   Google needs one try with a real client.
 

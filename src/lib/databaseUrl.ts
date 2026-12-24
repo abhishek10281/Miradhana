@@ -6,8 +6,12 @@
  */
 import { BlockList, isIP } from "node:net";
 
-/** A connection string taken apart. `encrypted` is false only for `sslmode=disable`. */
+/** The kinds of database Miradhana can use by connection string. MariaDB counts as MySQL. */
+export type DatabaseKind = "postgres" | "mysql";
+
+/** A connection string taken apart. `encrypted` is false only for `sslmode=disable` (`ssl-mode=DISABLED` on MySQL). */
 export interface DatabaseSettings {
+  kind: DatabaseKind;
   host: string;
   port: number;
   database: string;
@@ -19,13 +23,21 @@ export interface DatabaseSettings {
 }
 
 /** What Settings may show of a connection: where it goes and as whom, never the password. */
-export type DatabaseSummary = Pick<DatabaseSettings, "host" | "port" | "database" | "user" | "encrypted">;
+export type DatabaseSummary = Pick<DatabaseSettings, "kind" | "host" | "port" | "database" | "user" | "encrypted">;
 
 /** The parts of a connection that are safe to show. */
-export const summarizeDatabase = ({ host, port, database, user, encrypted }: DatabaseSettings): DatabaseSummary => ({ host, port, database, user, encrypted });
+export const summarizeDatabase = ({ kind, host, port, database, user, encrypted }: DatabaseSettings): DatabaseSummary => ({ kind, host, port, database, user, encrypted });
 
 /** Parameters providers add that change nothing here: Miradhana always checks the certificate. */
-const HARMLESS_PARAMETERS = new Set(["pgbouncer", "channel_binding", "connect_timeout", "application_name", "supa"]);
+const HARMLESS_PARAMETERS = new Set(["pgbouncer", "channel_binding", "connect_timeout", "application_name", "supa", "sslaccept", "charset"]);
+
+/** What each scheme means: the kind of database, its usual port and an example to show. */
+const SCHEMES: Record<string, { kind: DatabaseKind; port: number; example: string }> = {
+  postgres: { kind: "postgres", port: 5432, example: "postgresql://user:password@host:5432/postgres" },
+  postgresql: { kind: "postgres", port: 5432, example: "postgresql://user:password@host:5432/postgres" },
+  mysql: { kind: "mysql", port: 3306, example: "mysql://user:password@host:3306/database" },
+  mariadb: { kind: "mysql", port: 3306, example: "mariadb://user:password@host:3306/database" },
+};
 const MAX_URL = 2000;
 const MAX_CERTIFICATE = 20_000;
 
@@ -37,40 +49,44 @@ const decode = (part: string) => {
   }
 };
 
-/** Reads `postgresql://user:password@host:port/database`. Problems never repeat what was typed. */
+/** Reads `postgresql://user:password@host:port/database`, or the same with `mysql://` or `mariadb://`. Problems never repeat what was typed. */
 export function parseDatabaseUrl(text: string, certificate?: string): { settings: DatabaseSettings } | { problem: string } {
   const trimmed = text.trim();
   if (!trimmed) return { problem: "Paste your database's connection string." };
   if (trimmed.length > MAX_URL) return { problem: "That's too long to be a connection string." };
-  if (!/^postgres(ql)?:\/\//i.test(trimmed)) return { problem: "The connection string should start with postgresql://" };
+  const scheme = SCHEMES[trimmed.match(/^([a-z]+):\/\//i)?.[1].toLowerCase() ?? ""];
+  if (!scheme) return { problem: "The connection string should start with postgresql://, mysql:// or mariadb://" };
   let url: URL;
   try {
     // An ordinary web scheme, so the host is checked and normalised the way every URL parser does it.
-    url = new URL(trimmed.replace(/^postgres(ql)?:/i, "http:"));
+    url = new URL(trimmed.replace(/^[a-z]+:/i, "http:"));
   } catch {
     return { problem: "That isn't a complete connection string. If the password has symbols like @, # or /, write them percent-encoded (@ is %40)." };
   }
   const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
   const user = decode(url.username);
   const password = decode(url.password);
-  const database = decode(url.pathname.slice(1)) || "postgres";
+  const database = decode(url.pathname.slice(1)) || (scheme.kind === "postgres" ? "postgres" : "");
   if (user === null || password === null) return { problem: "The user name or password has a % that isn't part of a code like %40. Write % as %25." };
   if (host && !isIP(host) && !/^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/.test(host)) return { problem: "Use one plain host name in the connection string." };
-  if (!host || !user) return { problem: "The connection string needs a user and a host: postgresql://user:password@host:5432/postgres" };
+  if (!host || !user) return { problem: "The connection string needs a user and a host: " + scheme.example };
+  if (!database) return { problem: "Put the database's name at the end of the connection string: " + scheme.example };
   if (/^\[.*\]$|^<.*>$|YOUR[-_ ]?PASSWORD/i.test(password)) return { problem: "Replace the password placeholder in the connection string with your database password." };
   if (!password) return { problem: "The connection string has no password in it." };
   if (database.includes("/") || url.hash) return { problem: "That isn't a complete connection string. If the password has symbols like @, # or /, write them percent-encoded (@ is %40)." };
   // The http scheme drops :80 as its default, so read the port from the text when it is missing.
-  const port = Number(url.port || (/:80(?:[/?]|$)/.test(trimmed.slice(trimmed.lastIndexOf("@"))) ? 80 : 5432));
+  const port = Number(url.port || (/:80(?:[/?]|$)/.test(trimmed.slice(trimmed.lastIndexOf("@"))) ? 80 : scheme.port));
   let encrypted = true;
   for (const [name, value] of url.searchParams) {
-    if (name === "sslmode") encrypted = value !== "disable";
+    if (name === "sslmode" || name === "ssl-mode") encrypted = !/^disabled?$/i.test(value);
+    else if (name === "ssl") encrypted = value !== "false";
     else if (!HARMLESS_PARAMETERS.has(name)) return { problem: `Miradhana doesn't use the "${name.slice(0, 40)}" option. Take it out of the connection string.` };
   }
   const authority = certificate?.trim();
   if (authority && (authority.length > MAX_CERTIFICATE || !/^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----$/.test(authority) || authority.includes("PRIVATE KEY")))
     return { problem: "The certificate should be the server's CA file: text that starts with -----BEGIN CERTIFICATE-----" };
-  return { settings: { host, port, database, user, password, encrypted, ...(authority ? { certificate: authority } : {}) } };
+  if (scheme.kind === "mysql" && encrypted && isIP(host)) return { problem: "Use the server's host name instead of its IP address, so its certificate can be checked." };
+  return { settings: { kind: scheme.kind, host, port, database, user, password, encrypted, ...(authority ? { certificate: authority } : {}) } };
 }
 
 /** Where an address is: on the internet, on this machine or its private network, or somewhere no database lives. */
@@ -117,20 +133,25 @@ export function destinationProblem(addresses: string[], options: { allowPrivate:
   const kinds = addresses.map(addressKind);
   if (!kinds.length || kinds.includes("forbidden")) return "Miradhana can't connect to that address.";
   if (kinds.includes("private") && !options.allowPrivate) return "That host is on a private network. Set it as MIRADHANA_DATABASE_URL on the server instead.";
-  if (kinds.includes("public") && !options.encrypted) return "Over the internet the connection has to be encrypted. Take sslmode=disable out of the connection string.";
+  if (kinds.includes("public") && !options.encrypted) return "Over the internet the connection has to be encrypted. Take the option that turns encryption off out of the connection string.";
   return null;
 }
+
+/** A problem worth showing as it is: written by Miradhana, with nothing secret in it. */
+export class DatabaseProblem extends Error {}
 
 /** A failed connection as one plain sentence, from its error code. Never the server's own words, which can name users and hosts. */
 export function connectionProblem(error: unknown): string {
   const code = String((error as { code?: unknown } | null)?.code ?? "");
-  if (code === "28P01" || code === "28000") return "The database refused the user name or password.";
-  if (code === "3D000") return "There is no database with that name on the server.";
-  if (code === "42501") return "That database user isn't allowed to do this. Use the user that owns the tables.";
-  if (code === "53300") return "The database has no free connections left. Try the pooler's connection string.";
+  if (code === "HANDSHAKE_SSL_ERROR") return connectionProblem({ code: "CERT_" });
+  if (code === "PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED") return "That server only takes passwords over an encrypted connection. Take the option that turns encryption off out of the connection string.";
+  if (code === "28P01" || code === "28000" || code === "ER_ACCESS_DENIED_ERROR") return "The database refused the user name or password.";
+  if (code === "3D000" || code === "ER_BAD_DB_ERROR") return "There is no database with that name on the server.";
+  if (code === "42501" || /^ER_(DB|TABLE|COLUMN|SPECIFIC_)ACCESS_DENIED_ERROR$/.test(code)) return "That database user isn't allowed to do this. Use the user that owns the tables.";
+  if (code === "53300" || code === "ER_CON_COUNT_ERROR" || code === "ER_USER_LIMIT_REACHED") return "The database has no free connections left. Try the pooler's connection string.";
   if (code === "ENOTFOUND" || code === "EAI_AGAIN") return "No server has that host name. Check the host in the connection string.";
   if (code === "ECONNREFUSED" || code === "EHOSTUNREACH" || code === "ENETUNREACH") return "Nothing answered at that host and port. For Supabase, use the session pooler's connection string if your server has no IPv6.";
-  if (code === "SSL_NOT_SUPPORTED") return "That server doesn't offer an encrypted connection.";
+  if (code === "SSL_NOT_SUPPORTED" || code === "HANDSHAKE_NO_SSL_SUPPORT") return "That server doesn't offer an encrypted connection.";
   if (/^(SELF_SIGNED|DEPTH_ZERO|UNABLE_TO|CERT_|ERR_TLS)/.test(code)) return "The server's certificate couldn't be checked. Add its CA certificate (Supabase: Project settings → Database → SSL configuration).";
   if (/TIMEOUT|TIMEDOUT/.test(code)) return "The database didn't answer in time. Check the host and port, and that it isn't paused.";
   return "Couldn't connect to the database. Check the connection string.";
