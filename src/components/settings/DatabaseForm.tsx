@@ -85,7 +85,7 @@ export function DatabaseForm({ onConnected, onCancel }: { onConnected: () => voi
         Show it
       </label>
       <p id="database-url-help" className="small mute">
-        Postgres, MySQL or MariaDB. For Supabase: Connect → Session pooler. It&apos;s encrypted before it&apos;s saved and never shown again. Your current data isn&apos;t copied over.
+        Postgres, MySQL or MariaDB, or <code>sqlite:miradhana.db</code> for a file on this server. For Supabase: Connect → Session pooler. It&apos;s encrypted before it&apos;s saved and never shown again. Your current data isn&apos;t copied over.
       </p>
       <details open={certificateOpen} onToggle={(event) => setCertificateOpen(event.currentTarget.open)}>
         <summary className="small">Add a server certificate (Supabase needs one)</summary>
