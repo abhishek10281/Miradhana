@@ -110,6 +110,8 @@ jobs:
       - run: npm ci
       - name: Install Playwright for Python and Chromium
         run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Development mode answers too (it compiles differently from the build)
+        run: scripts/agents/dev-server-check.sh
       - name: Build
         run: npm run build
         env:
