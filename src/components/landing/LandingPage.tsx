@@ -2,7 +2,8 @@ import { BrandMark } from "@/components/Nav";
 import { BrokerLogo } from "@/components/brokers/BrokerLogo";
 import type { BrokerId } from "@/lib/brokers";
 import type { LandingDoors } from "@/lib/landing";
-import { GoalScene } from "./GoalScene";
+import { PlannerPanel } from "./PlannerPanel";
+import { Poster, type PosterKind } from "./Poster";
 import { QuestionShowcase } from "./QuestionShowcase";
 
 const REPOSITORY = "https://github.com/abhishek10281/Miradhana";
@@ -33,6 +34,25 @@ const FAQ = [
   { question: "Where do the projections come from?", answer: "From the money you've put in, your SIPs and one yearly return that you pick. Returns are added monthly. It's a sum, so if the real return is lower, so is the result." },
 ];
 
+/** The fan of cards under the headline, left to right. */
+const FAN: { kind: PosterKind; title: string }[] = [
+  { kind: "brokers", title: "Brokers" },
+  { kind: "sips", title: "SIPs" },
+  { kind: "budget", title: "Budget" },
+  { kind: "sun", title: "Miradhana" },
+  { kind: "goal", title: "Goals" },
+  { kind: "tax", title: "Tax" },
+  { kind: "lots", title: "Stocks" },
+];
+
+/** How a plan comes together, one step a card. */
+const STEPS: { kind: PosterKind; title: string }[] = [
+  { kind: "brokers", title: "1. Connect your brokers" },
+  { kind: "budget", title: "2. Add salary and bills" },
+  { kind: "goal", title: "3. Set a goal" },
+  { kind: "sips", title: "4. Follow your SIPs" },
+];
+
 /** The two ways in; an install that is simply open gets one button into the app. */
 function Doors({ doors }: { doors: LandingDoors }) {
   // Plain links: /demo and /signin set cookies or run on the server, so nothing should fetch them ahead of the click.
@@ -60,6 +80,7 @@ export function LandingPage({ doors }: { doors: LandingDoors }) {
           <span className="wordmark">Miradhana</span>
         </a>
         <nav aria-label="On this page">
+          <a href="#planner">Planner</a>
           <a href="#answers">What it answers</a>
           <a href="#brokers">Brokers</a>
           <a href="#privacy">Privacy</a>
@@ -72,23 +93,31 @@ export function LandingPage({ doors }: { doors: LandingDoors }) {
         )}
       </header>
 
-      <GoalScene>
-        <h1>See what your goal takes each month</h1>
-        <p>Miradhana brings your funds, SIPs, stocks, budget and tax together, and plans from the money you&apos;ve actually put in.</p>
+      <section className="land-hero">
+        <h1 className="land-wrap">Your money and your goals, in one place</h1>
+        <div className="land-fan">
+          {FAN.map((card) => (
+            <Poster key={card.kind} {...card} />
+          ))}
+          <span className="land-bubble land-bubble-sips">One SIP missed in July</span>
+          <span className="land-bubble land-bubble-lots">Long-term in 68 days</span>
+        </div>
+        <p className="land-wrap">Miradhana brings your funds, SIPs, stocks, budget and tax together, and plans from the money you&apos;ve actually put in.</p>
         <Doors doors={doors} />
-      </GoalScene>
-
-      <section id="answers" className="land-wrap land-section">
-        <h2>Questions about your money, answered from your own records</h2>
-        <QuestionShowcase />
+        <small className="land-caveat">The cards show made-up figures.</small>
       </section>
 
-      <section id="brokers" className="land-wrap land-section land-two">
+      <section id="planner" className="land-wrap land-section">
+        <h2>See what your goal takes each month</h2>
+        <PlannerPanel />
+      </section>
+
+      <section id="brokers" className="land-wrap land-section land-strip">
         <div>
           <h2>One portfolio, however many brokers</h2>
-          <p>Connect each one once. Miradhana can read what you hold there and nothing more: it never places an order.</p>
+          <p>Miradhana can read what you hold there and nothing more: it never places an order.</p>
         </div>
-        <ul className="land-sources">
+        <ul>
           {SOURCES.map((source) => (
             <li key={source.broker}>
               <BrokerLogo broker={source.broker} />
@@ -99,26 +128,41 @@ export function LandingPage({ doors }: { doors: LandingDoors }) {
         </ul>
       </section>
 
-      <section className="land-band" aria-labelledby="land-planner">
-        <div className="land-wrap land-section">
-          <h2 id="land-planner">A planner, not an adviser</h2>
-          <div className="land-limits">
-            <div>
-              <h3>What it does</h3>
-              <ul>
-                {DOES.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3>What it doesn&apos;t do</h3>
-              <ul>
-                {DOES_NOT.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
+      <section className="land-wrap land-section land-steps">
+        <div>
+          <h2>From what you hold to what comes next</h2>
+          <p>Each step works on its own, so start with whichever you have to hand.</p>
+        </div>
+        <div className="land-stair">
+          {STEPS.map((card) => (
+            <Poster key={card.kind} {...card} />
+          ))}
+        </div>
+      </section>
+
+      <section id="answers" className="land-wrap land-section">
+        <h2>Questions about your money, answered from your own records</h2>
+        <QuestionShowcase />
+      </section>
+
+      <section className="land-wrap land-section" aria-labelledby="land-planner">
+        <h2 id="land-planner">A planner, not an adviser</h2>
+        <div className="land-limits">
+          <div className="land-tile land-tile-does">
+            <h3>What it does</h3>
+            <ul>
+              {DOES.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="land-tile">
+            <h3>What it doesn&apos;t do</h3>
+            <ul>
+              {DOES_NOT.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
@@ -152,7 +196,6 @@ export function LandingPage({ doors }: { doors: LandingDoors }) {
           <h2>{doors.demo ? "Look around with made-up numbers first" : "Start with your own numbers"}</h2>
           <Doors doors={doors} />
         </div>
-        <div className="land-close-sun" aria-hidden />
       </section>
 
       <footer className="land-foot">
