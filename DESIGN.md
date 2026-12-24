@@ -21,6 +21,9 @@ colors:
     loss-line: "#e5484d"
     warn: "#9c4300"
     bad: "#a3139b"
+    logo-sun: "#f5af17"
+    logo-star: "#2670ea"
+    logo-ink: "#0d233f"
   dark:
     bg: "#000000"
     surface: "#0b0a08"
@@ -40,6 +43,9 @@ colors:
     loss-line: "#f43f5e"
     warn: "#ff9d5c"
     bad: "#ff7df0"
+    logo-sun: "#f5af17"
+    logo-star: "#3fbcf5"
+    logo-ink: "#ffffff"
 typography:
   family: "Inter Variable"
   h1: "650 clamp(24px, 2.3vw, 32px)/1.15"
@@ -70,7 +76,7 @@ Gold and blue replaced violet and cyan on 23 Dec 2026, after the owner compared 
 2. **Show time as time.** Anything dated goes on a time axis: corpus milestones on the road ahead, SIPs by month in History, bills on the budget calendar.
 3. **Projections start from money put in.** Current value is shown for tracking, never as the base of a projection.
 4. **Green and red mean profit and loss, nothing else.** A gain, a loss, a price that rose or fell. Not a loan, a paid bill, a reached target, an error or a category. Those use plain bold text (`.good`), orange (`.warn`) and magenta (`--bad`). `scripts/test-theme.ts` fails when any other token is green or red.
-5. **Gold acts, blue supports.** Gold (with near-black text on it) is every primary button, the selected chip, the active menu item, focus and the ask box. It is not for figures: those are plain text, so a button always stands out. Blue is the second accent: the logo's star, the hero's glow, debt funds. On white, gold text darkens to bronze (`--strong`) to stay readable.
+5. **Gold acts, blue supports.** Gold (with near-black text on it) is every primary button, the selected chip, the active menu item, focus and the ask box. It is not for figures: those are plain text, so a button always stands out. Blue is the second accent: the hero's glow, debt funds. On white, gold text darkens to bronze (`--strong`) to stay readable.
 6. **One hairline, no shadow.** Cards are outlined, not raised. Only the ask box's open list casts a shadow, because it floats over the page. The Overview hero alone carries a soft gold and blue glow. **One box deep**: inside a panel, groups are set apart by lines, never by another box.
 7. **Numbers are type.** Tabular lining figures everywhere; semi-bold for headline figures; full rupees (₹23,09,588) where exactness matters, lakh/crore (₹7.68 Cr) for projections.
 8. **Phone first-class.** Five-tab bar (the first four enabled modules + More), safe areas, 44px targets, tables become two-line rows, chips scroll sideways inside their row.
@@ -87,7 +93,18 @@ A sign (+ or −) always goes with the colour, so it is never the only cue.
 
 ## Logo
 
-A rising sun over the horizon: a half disc on a horizon line, with a shorter second line beneath it and a small star above ("the future" over "the ground"). The sun is gold and the star blue; the lines follow the text colour. App icon: the same on black, square corners (the platform rounds them). Four simple shapes, so it holds at 16 px.
+A rising sun over the horizon: a half disc on a horizon line, a shorter second line beneath it and a four-point star above ("the future over the ground"). Drawn by the owner on 24 Dec 2026, redrawn here as three flat paths, no gradients.
+
+| Part | Day | Night and app icon |
+|---|---|---|
+| Sun, `--logo-sun` | `#f5af17` | `#f5af17` |
+| Star, `--logo-star` | `#2670ea` | `#3fbcf5` |
+| Lines and name, `--logo-ink` | `#0d233f` navy | white |
+
+- **These three tokens are for the logo only**; buttons and data keep gold and blue from the palette above.
+- **Menu**: mark and MIRADHANA in bold capitals (`.wordmark`; the text itself stays "Miradhana" for screen readers). **Sign-in page**: the full lockup with the tagline THE FUTURE OVER THE GROUND, as wide as the name; the tagline goes on phones, where it would be too small to read.
+- **App icon** (`apple-icon.tsx`, `icon.svg`): the mark on black, square corners (the platform rounds them). Below 48 px `icon.svg` switches to a version with thicker lines and a larger star, set on the pixel grid so it stays sharp in a browser tab at 16 px.
+- The same shapes are written in `BrandMark` (`src/components/Nav.tsx`), `icon.svg` and `apple-icon.tsx`: change all three together.
 
 ## Themes
 

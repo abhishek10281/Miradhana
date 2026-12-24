@@ -65,11 +65,12 @@ export default async function SignIn({
       <div className="lp-aura" aria-hidden />
 
       <header className="lp-wrap lp-nav">
-        <a href="#top" className="lp-brand">
-          <span className="lp-brand-mark">
-            <BrandMark />
+        <a href="#top" className="lp-lockup">
+          <BrandMark />
+          <span>
+            <b className="wordmark">Miradhana</b>
+            <small>The future over the ground</small>
           </span>
-          Miradhana
         </a>
         <nav aria-label="Sections">
           <a href="#modules">Modules</a>
@@ -175,11 +176,9 @@ export default async function SignIn({
       </section>
 
       <footer className="lp-wrap lp-foot">
-        <span className="lp-brand sm">
-          <span className="lp-brand-mark">
-            <BrandMark />
-          </span>
-          Miradhana
+        <span className="lp-brand">
+          <BrandMark />
+          <span className="wordmark">Miradhana</span>
         </span>
         <span>© {new Date().getFullYear()} · Plan your future wealth</span>
       </footer>

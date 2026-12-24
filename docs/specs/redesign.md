@@ -2,7 +2,7 @@
 
 - Status: Shipped (PR #8)
 - Owner agent: platform
-- Last updated: 2026-12-23 (gold and blue; layout changes in [simpler-screens.md](simpler-screens.md))
+- Last updated: 2026-12-24 (the owner's logo; gold and blue on 23 Dec; layout changes in [simpler-screens.md](simpler-screens.md))
 
 ## Problem
 
@@ -25,6 +25,7 @@ loss.
 - **Overview**: question chips; the hero shows money put in with trend lines of worth and gain; alerts are cards with their actions.
 - **Stocks**: trend lines under Current value and Gain so far; percentage pills on today's movers.
 - **Phone (390 px)**: the chips scroll sideways inside their row, the trend lines stack under the hero's figures, and no page scrolls sideways.
+- **Logo**: mark and name on top of the side menu, the full lockup with its tagline on the sign-in page, the mark on black as the browser-tab and home-screen icon. Phones have no side menu, so there it shows on sign-in and as the icon.
 - With no saved snapshots, the trend lines are left out.
 
 Tokens, components and the rule for green and red are in [DESIGN.md](../../DESIGN.md).
@@ -54,7 +55,7 @@ server logs). The planned Ask page keeps to the same rule.
 - `scripts/test-theme.ts`: both dark blocks match; text reaches 4.5:1 and marks 3:1 in both themes; no colour except `--gain-*` and `--loss-*` is green or red; no hex colours in components.
 - `scripts/test-ask.ts`: ranking, keywords, hidden modules, and that every link's anchor exists in the app.
 - `scripts/test-trend.ts`: the series, the gain rule and the SVG path.
-- `scripts/agents/features/redesign.py`: the box by keyboard and chip, black and white backgrounds on every page, trend lines, profit green and loss red, no sideways scrolling, at both widths.
+- `scripts/agents/features/redesign.py`: the box by keyboard and chip, black and white backgrounds on every page, trend lines, profit green and loss red, the logo in each theme's colours and its two icon files, no sideways scrolling, at both widths.
 
 ## Open questions
 

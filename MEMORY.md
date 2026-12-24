@@ -39,6 +39,9 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 24 Dec 2026, **the logo is the owner's**: sun, star and two horizon lines, MIRADHANA in
+  capitals, tagline "The future over the ground", with its own three colours
+  ([DESIGN.md](DESIGN.md), Logo).
 - 23 Dec 2026, **one address: the demo is at `/demo`, your own money is behind sign-in.**
   The owner chose this over a second private site. The demo has its own in-memory
   database and is read-only ([0017](docs/decisions/0017-demo-route.md)).
