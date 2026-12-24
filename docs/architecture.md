@@ -81,14 +81,25 @@ flowchart LR
 
 | Mode | When | Who gets in |
 | --- | --- | --- |
-| `open` | sign-in not configured, built-in database (or `MIRADHANA_ALLOW_OPEN=true`) | everyone who can reach the server, as the one local user `you@example.com` (an owner) |
+| `open` | none of sign-in's Google or owner settings set, built-in database (or `MIRADHANA_ALLOW_OPEN=true`) | everyone who can reach the server, as the one local user `you@example.com` (an owner) |
 | `google` | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `MIRADHANA_OWNER_EMAILS` all set | owners and invited members only |
-| `locked` | Supabase set but sign-in isn't | nobody: every request answers 503, so a shared database is never opened by mistake |
+| `locked` | sign-in half set up (`src/lib/signIn.ts`), or Supabase or your own database set with no sign-in | nobody: every request answers 503 naming the settings still needed, so an install is never opened by mistake |
+
+**The demo on the same address** ([decision 0017](decisions/0017-demo-route.md)).
+In `google` mode with the `demo` source on, `/demo` sets a cookie and opens the
+app as the made-up `demo@example.com`. `src/middleware.ts` alone decides who is a
+demo visitor (no session, and the cookie), marks their requests with a header it
+strips from everyone else's, and refuses anything that would save.
+`requireUser` then answers with the demo person, and `src/lib/db.ts` sends
+their queries to a separate in-memory database, never to the install's own. A
+session always wins over the cookie.
 
 In `google` mode Miradhana is invite-only. Owners come from `MIRADHANA_OWNER_EMAILS`; everyone else
 must be in the `members` table (managed in Settings → Account → People). The middleware
 only reads the session (it never imports the database, `src/auth.config.ts`);
-`requireUser` in each API route re-checks the invite.
+`requireUser` in each API route re-checks the invite. Only opening a
+page renews the session; answers to data requests never carry the cookie, so one
+still on its way can't undo a sign-out.
 
 ```mermaid
 sequenceDiagram
@@ -332,7 +343,8 @@ the local user has no snapshots, loads `demoSeedSql()` from `src/lib/demoSeed.ts
 (dates relative to today). With the `demo` source off it runs
 `dropDemoHoldings()` instead, so a database kept on disk loses the demo's
 made-up stocks and funds. `MIRADHANA_DATA_DIR` keeps the database on disk;
-otherwise it lives in memory. `npm run db:fake` serves the same thing over HTTP
+otherwise it lives in memory. `/demo` uses a second one, always in memory.
+`npm run db:fake` serves the same thing over HTTP
 on port 54321 for testing the Supabase path.
 
 **Your own database.** With `MIRADHANA_DATABASE_URL`, or a connection saved in
@@ -865,7 +877,7 @@ without code changes.
 - **Access**: in `google` mode, Google sign-in plus invite list, the session checked in middleware on every
   request and the invite again in every API route (`requireUser`, `requireOwner`).
   `open` mode is for a single person on a private machine or network; Supabase
-  without sign-in is `locked` (503) unless explicitly allowed.
+  or your own database without sign-in, or a half set up sign-in, is `locked` (503) unless explicitly allowed.
 - **Secrets at rest**: broker secrets and tokens and the saved database
   connection use envelope encryption (`src/lib/sealedSecrets.ts`): each has its
   own AES-256-GCM data key, sealed by the master key and bound to its table,
@@ -919,7 +931,7 @@ CI jobs (`.github/workflows/ci.yml`), on every pull request:
 | --- | --- |
 | Type-check and build | `npm run lint`, `npm run knip`, `npm run unused:css`, `npm test`, `npm run docs:schema -- --check`, `npm run docs:check`, `npm run build` |
 | Database migrations | `npm run db:migrate` twice against a fresh Postgres 16 (second run must apply nothing) |
-| Demo-mode smoke test | build, start with no environment, then `scripts/agents/smoke.py` (Python Playwright) opens every page and `scripts/agents/feature_checks.py` runs every feature check, at desktop and phone width; screenshots are uploaded |
+| Demo-mode smoke test | build, start with no environment, then `scripts/agents/smoke.py` (Python Playwright) opens every page and `scripts/agents/feature_checks.py` runs every feature check, at desktop and phone width; `scripts/agents/sign_in_check.py` then runs the build with Google sign-in on; screenshots are uploaded |
 | Commit messages | Conventional Commits, no AI co-author lines, this document kept current, and feature docs kept current (`docs-check.ts --changed`) |
 
 CI also fails a pull request that changes API routes, migrations, the
@@ -977,7 +989,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/lib/stockInsights.ts` | stock concentration warnings and movers |
 | `scripts/test-*.ts` | unit tests (`npm test`, run in CI) |
 | `scripts/dev/fake-supabase.ts` | the built-in database with demo data behind a Supabase-compatible API (`npm run db:fake`) |
-| `scripts/agents/smoke.py`, `verify.sh` | demo-mode smoke test of every page; the full local gate |
+| `scripts/agents/smoke.py`, `sign_in_check.py`, `verify.sh` | demo-mode smoke test of every page; the same build with Google sign-in on; the full local gate |
 | `src/components/KiteConnect.tsx` | the Kite widget on Settings → Brokers, and how a sign-in went (shown by `DataStatus.tsx`, the one line per page about where the numbers come from) |
 | `src/components/StateSync.tsx`, `PortfolioLoader.tsx` | browser ↔ server sync |
 | `supabase/migrations/` | database schema and `ingest_snapshot` |

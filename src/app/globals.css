@@ -181,6 +181,8 @@ p { margin: 0; }
 /* ask box: on top of every page; jumps to pages, answers and holdings (docs/specs/redesign.md) */
 .ask { position: relative; z-index: 20; margin-bottom: var(--s6); }
 .ask-box { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 8px 0 16px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease); }
+.demobar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-bottom: var(--s4); padding: 10px 16px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--on-soft); font-size: var(--t-sm); }
+.demobar a { color: inherit; font-weight: 600; }
 .ask-box:hover { border-color: var(--field-line); }
 .ask-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .ask-box > .navicon { color: var(--accent); }
@@ -577,6 +579,7 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--action); }
 .lp-google:hover { background: #fafafa; transform: translateY(-1px); box-shadow: var(--shadow); }
 .lp-google:active { transform: scale(.99); }
 .lp-google:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.lp-demo { display: block; margin-top: 14px; padding: 6px; text-align: center; font-size: var(--t-sm); color: var(--ink-2); }
 .lp-google.sm { width: auto; height: 38px; padding: 0 16px; font-size: var(--t-sm); border-radius: var(--radius-sm); box-shadow: none; }
 .lp-trust { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: var(--t-xs); color: var(--mute); }
 .lp-trust li { display: inline-flex; align-items: center; gap: 6px; }

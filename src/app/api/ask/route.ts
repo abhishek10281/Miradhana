@@ -4,7 +4,7 @@ import { ASK_LIMITS, SUGGESTIONS, parseAskRequest } from "@/lib/askAnswers";
 import { answerQuestion, answerSuggestion, type AskEvent } from "@/lib/askLoop";
 import { ModelUnavailable, ollamaProblem, sendToOllama } from "@/lib/askOllama";
 import { askTools, indiaToday, modulesFor } from "@/lib/askTools";
-import { askSettings } from "@/lib/config";
+import { askSettings as installAskSettings } from "@/lib/config";
 import { dbConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -13,12 +13,15 @@ export const maxDuration = 60;
 /** The longest one question may take. The first one can wait for the model to load into memory. */
 const TIME_LIMIT = 180_000;
 
+/** The engine for this person: demo visitors get the ready-made answers only, so strangers never use the install's model. */
+const askSettings = (user: { demo?: boolean }) => (user.demo ? { ...installAskSettings(), engine: "builtin" as const, problem: null } : installAskSettings());
+
 /** GET /api/ask: which engine answers here, whether it is ready, and the ready-made questions for this person's modules. */
 export async function GET() {
   const user = await requireUser();
   if (user.error) return user.error;
   if (!dbConfigured()) return NextResponse.json({ configured: false }, { status: 503 });
-  const settings = askSettings();
+  const settings = askSettings(user);
   const modules = await modulesFor(user.email);
   return NextResponse.json({
     engine: settings.engine,
@@ -60,7 +63,7 @@ export async function POST(request: NextRequest) {
   }
   const asked = parseAskRequest(body);
   if (!asked) return NextResponse.json({ error: `ask a question of 1 to ${ASK_LIMITS.question} characters` }, { status: 400 });
-  const settings = askSettings();
+  const settings = askSettings(user);
   if (!asked.suggestion && settings.engine === "builtin") return NextResponse.json({ error: "only suggested questions work here" }, { status: 403 });
 
   const today = indiaToday();

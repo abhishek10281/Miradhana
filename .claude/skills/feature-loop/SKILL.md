@@ -49,7 +49,7 @@ numbered migration if the data model changes.
 npm run verify -- <app port>
 ```
 
-Runs lint, knip, unused CSS, unit tests, the docs check, build, the smoke test
+Runs lint, knip, unused CSS, unit tests, the docs check, `npm run dev`, build, the smoke test
 of every page and every feature check, at desktop and phone width. For each
 failure, read its log (`/tmp/verify-<port>/<step>.log`) and the screenshots
 (`/tmp/verify-<port>/screens`, `/features`), find the root cause and fix it.

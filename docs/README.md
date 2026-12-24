@@ -35,6 +35,7 @@ without a record yet is in [features.md](features.md#planned).
 | Record | Feature | Owner agent | Status |
 | --- | --- | --- | --- |
 | [specs/brokers.md](specs/brokers.md) | Several brokers, one portfolio, broker pills | finance-brokers | Shipped |
+| [specs/sign-in.md](specs/sign-in.md) | Google single sign-on, invites, the demo at `/demo`, and what happens when sign-in is half set up | platform | Shipped |
 | [specs/cas-import.md](specs/cas-import.md) | CAS statement import: read in the browser, only fund rows leave it | finance-brokers | Shipped |
 | [specs/brokers-settings.md](specs/brokers-settings.md) | Settings → Brokers: one list, a Connect for every broker | finance-brokers | Shipped |
 | [specs/demo-makes-way.md](specs/demo-makes-way.md) | The demo's made-up stocks and funds go at the first real save | platform | Shipped |

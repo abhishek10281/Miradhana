@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { requireUser } from "@/lib/apiAuth";
+import { dataSourcesFor, requireUser } from "@/lib/apiAuth";
 import { dbConfigured } from "@/lib/db";
 import { encryptionConfigured } from "@/lib/crypto";
-import { enabledDataSources } from "@/lib/config";
 import { connectorCatalog, demoOnly, type BrokerId } from "@/lib/brokers";
 import { brokerConnections, removeConnection } from "@/lib/brokerStore";
 import { connectionViews, saveConsolidated } from "@/lib/brokerSync";
@@ -14,8 +13,8 @@ import { recordAudit } from "@/lib/auditDb";
 export const dynamic = "force-dynamic";
 
 /** Settings → Brokers in one answer: the person's connections, every connector with its state on this install, and whether it's the demo. */
-async function brokersAnswer(email: string) {
-  const sources = enabledDataSources();
+async function brokersAnswer({ email, demo }: { email: string; demo?: boolean }) {
+  const sources = dataSourcesFor({ demo });
   const { connections, needsMigration } = await connectionViews(email);
   return {
     connections,
@@ -37,7 +36,7 @@ async function brokersAnswer(email: string) {
 export async function GET() {
   const user = await requireUser();
   if (user.error) return user.error;
-  return NextResponse.json(await brokersAnswer(user.email));
+  return NextResponse.json(await brokersAnswer(user));
 }
 
 /**
@@ -73,5 +72,5 @@ export async function DELETE(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Disconnected, but the portfolio couldn't be updated. Refresh to try again." }, { status: 502 });
   }
-  return NextResponse.json(await brokersAnswer(user.email));
+  return NextResponse.json(await brokersAnswer(user));
 }

@@ -94,7 +94,7 @@ is raised and merged. The steps, with commands, are in
    API. Watch it fail. Money features add their figures to `finance_money.py`.
 4. **Build** it, with unit tests for the logic.
 5. **Verify**: `npm run verify -- <app port>` runs lint, knip, the unused-CSS
-   check, unit tests, the docs check, build, then the smoke test of every page
+   check, unit tests, the docs check, `npm run dev`, build, then the smoke test of every page
    and every feature check at desktop and phone width (screenshots in
    `/tmp/verify-<port>/screens` and `/features`).
 6. **Read the failures, fix, repeat.** Find the root cause; never skip,

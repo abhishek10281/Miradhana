@@ -28,5 +28,6 @@ required, 0010 makes those optional.
 | [0014](0014-voice-on-device.md) | Voice questions: speech becomes text on the device | Proposed |
 | [0015](0015-sign-in-brokers-on-by-default.md) | Brokers that sign in on their own page are on by default | Accepted |
 | [0016](0016-broker-mcp-router.md) | One Miradhana MCP server that routes to the brokers | Accepted, not built |
+| [0017](0017-demo-route.md) | The demo lives at `/demo` on the same address as the private app | Accepted |
 | [0018](0018-database-in-settings.md) | An owner may set the database in Settings; it is kept encrypted outside the database | Accepted |
 | [0019](0019-own-sql-per-database.md) | Each SQL database gets its own tables and query writer | Accepted |

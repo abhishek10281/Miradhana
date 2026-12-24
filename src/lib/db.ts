@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { storageMode, supabaseUrl } from "@/lib/config";
+import { isDemoRequest } from "@/lib/demoRequest";
 
 /**
  * Server-only Supabase client. With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
@@ -10,6 +11,9 @@ import { storageMode, supabaseUrl } from "@/lib/config";
  * (src/lib/ownDatabase.ts) or to the built-in database (src/lib/embeddedDb.ts),
  * so every query works unchanged. Which of the two is decided per request,
  * because Settings → Database can change it while the app runs.
+ * A visitor of `/demo` always gets the demo's own in-memory database, whatever
+ * the install uses: that choice comes first and is made here, so no route can
+ * send a demo visitor's query to real data.
  */
 let client: SupabaseClient | undefined;
 
@@ -23,10 +27,13 @@ export function db(): SupabaseClient {
   client = createClient(external ? supabaseUrl()! : EMBEDDED_URL, external ? process.env.SUPABASE_SERVICE_ROLE_KEY! : "embedded", {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
-      fetch: external
-        ? // never let a slow database hang a page or an API call
-          (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) })
-        : async (input, init) => (storageMode() === "own" ? (await import("@/lib/ownDatabase")).ownFetch(input, init) : (await import("@/lib/embeddedDb")).embeddedFetch(input, init)),
+      fetch: async (input, init) => {
+        if (await isDemoRequest()) return (await import("@/lib/embeddedDb")).embeddedFetch(input, init, "demo");
+        // never let a slow database hang a page or an API call
+        if (external) return fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) });
+        if (storageMode() === "own") return (await import("@/lib/ownDatabase")).ownFetch(input, init);
+        return (await import("@/lib/embeddedDb")).embeddedFetch(input, init, "install");
+      },
     },
   });
   return client;
