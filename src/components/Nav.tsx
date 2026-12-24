@@ -61,14 +61,16 @@ const AlertCount = ({ count, inTabBar }: { count: number; inTabBar?: boolean }) 
     </span>
   ) : null;
 
-/** Brand mark: a sun rising over two horizon lines (Mirai, the future; Dhana, wealth). The sun carries the accent. */
+/**
+ * Brand mark: a sun rising over two horizon lines with a star above ("the future over the ground").
+ * The same shapes as src/app/icon.svg and apple-icon.tsx, in the logo's own colours for each theme.
+ */
 export function BrandMark() {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden>
-      <path d="M17 41a15 15 0 0 1 30 0z" fill="var(--accent)" />
-      <rect x="10" y="44" width="44" height="4" rx="2" fill="currentColor" opacity=".55" />
-      <rect x="18" y="51" width="28" height="4" rx="2" fill="currentColor" opacity=".32" />
-      <circle cx="32" cy="14" r="3.5" fill="var(--accent-2)" />
+    <svg className="brandmark" viewBox="5 6 54 52" aria-hidden>
+      <path d="M32 12.3l1.7 3.7 3.7 1.7-3.7 1.7L32 23.1l-1.7-3.7-3.7-1.7 3.7-1.7z" fill="var(--logo-star)" />
+      <path d="M19 42.8a13 13 0 0 1 26 0z" fill="var(--logo-sun)" />
+      <path d="M5.8 42.8h52.4v2.1H5.8zM14.6 49.4h34.8v2.1H14.6z" fill="var(--logo-ink)" />
     </svg>
   );
 }
@@ -98,7 +100,7 @@ export function Nav({ signOut }: { signOut?: ReactNode }) {
       <nav className="side" aria-label="Sections">
         <div className="brand">
           <BrandMark />
-          Miradhana
+          <span className="wordmark">Miradhana</span>
         </div>
         {modules.map((definition) => {
           const on = isOn(path, definition.href);

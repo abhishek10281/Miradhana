@@ -39,6 +39,9 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 24 Dec 2026, **the logo is the owner's**: sun, star and two horizon lines, MIRADHANA in
+  capitals, tagline "The future over the ground", with its own three colours
+  ([DESIGN.md](DESIGN.md), Logo).
 - 23 Dec 2026, **The demo makes way for real data.** The owner asked to drop
   the demo's stocks and funds so the broker connectors are what he sees. The
   first real save, outside the public demo, deletes exactly what the seed wrote
