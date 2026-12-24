@@ -4,7 +4,8 @@ switched on (test values, never a real Google client) and walks through it at
 desktop and phone width. The feature checks run without sign-in, so this is
 the one place that proves a private install is private:
 
-- a visitor lands on the sign-in page, and every API route asked answers 401;
+- a visitor to / lands on the landing page, whose buttons lead to the demo and
+  to sign-in; any other page leads to sign-in, and every API route asked answers 401;
 - the button goes to Google with the right client, return address and scopes;
 - the owner gets in, sees an empty portfolio (never the demo's made-up one),
   can reach a broker's Connect, and can sign out;
@@ -102,6 +103,11 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
     # A visitor
     context = await browser.new_context(viewport={"width": WIDTHS[width_name], "height": 900})
     page = await context.new_page()
+    await page.goto(base_url)
+    doors = [await door.get_attribute("href") for door in await page.locator(".land-hero .land-doors a").all()]
+    if urllib.parse.urlparse(page.url).path != "/welcome" or doors != ["/demo", "/signin"]:
+        problem(f"a visitor to / got {page.url} with the buttons {doors}, not the landing page with the demo and sign-in")
+    await page.screenshot(path=str(output / f"landing-{width_name}.png"))
     await page.goto(f"{base_url}/settings/brokers")
     if urllib.parse.urlparse(page.url).path != "/signin":
         problem(f"a visitor to Settings, Brokers got {page.url}, not the sign-in page")
@@ -274,6 +280,24 @@ async def main(port: str, output_folder: str) -> int:
             status, body = status_and_body(port, path)
             if status != 503 or "AUTH_SECRET, MIRADHANA_OWNER_EMAILS" not in body:
                 problems.append(f"with sign-in half set up, {path} answered {status}: {body[:80]}")
+    finally:
+        stop_app(app)
+
+    # The public demo (made-up data only, no sign-in): the landing page first, then /demo lets you in for good.
+    app = start_app(port, {"MIRADHANA_DATA_SOURCES": "demo"})
+    try:
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+            page = await browser.new_page(viewport={"width": WIDTHS["desktop"], "height": 900})
+            await page.goto(f"http://localhost:{port}/")
+            if urllib.parse.urlparse(page.url).path != "/welcome" or await page.get_by_role("link", name="Sign in").count():
+                problems.append(f"the public demo opened {page.url}, not the landing page without Sign in")
+            await page.get_by_role("link", name="See the demo").first.click()
+            await page.locator(".acct-btn:visible").wait_for()
+            await page.goto(f"http://localhost:{port}/")
+            if urllib.parse.urlparse(page.url).path != "/":
+                problems.append(f"after See the demo, / opened {page.url}")
+            await browser.close()
     finally:
         stop_app(app)
 

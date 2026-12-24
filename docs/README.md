@@ -33,6 +33,7 @@ documents that fit none of these.
 | [schema.md](database/schema.md) | Every table, column and index, generated from `supabase/migrations/`. Kept as the reference for a hosted database: never delete it | `npm run docs:schema` (CI checks) |
 | [api.md](reference/api.md) | Every API route with method, request, response and auth, plus a change log | changes under `src/app/api/` (CI checks) |
 | [../DESIGN.md](../DESIGN.md) | The design system: tokens (colour, type, spacing, shape, motion), components, data-visualisation rules | UI changes |
+| [design/](design/README.md) | Pictures of designs the owner asked to keep: both landing pages | when the owner asks |
 | [features.md](planning/features.md) | Every feature and where it stands: done, in progress or planned, and [how to plan a new one](planning/features.md#plan-a-new-feature) | every feature |
 | [specs/](specs/TEMPLATE.md) | One design record per feature: problem, flow, screens, data model, API, logic, privacy, checks | every feature (see below) |
 | [decisions/](decisions/README.md) | Decisions between real alternatives, with their reasons | when a change picks one way over another |
@@ -58,6 +59,7 @@ without a record yet is in [features.md](planning/features.md#planned).
 | [specs/brokers-settings.md](specs/brokers-settings.md) | Settings → Brokers: one list, a Connect for every broker | finance-brokers | Shipped |
 | [specs/demo-makes-way.md](specs/demo-makes-way.md) | The demo's made-up stocks and funds go at the first real save | platform | Shipped |
 | [specs/secure-settings.md](specs/secure-settings.md) | Settings → Database: your own database by connection string, envelope encryption, key changes | platform | Shipped |
+| [specs/landing.md](specs/landing.md) | The public landing page: a working example planner, what the app answers, what it is not | platform | Shipped |
 | [specs/any-sql-database.md](specs/any-sql-database.md) | MySQL, MariaDB and SQLite beside Postgres | platform | Shipped |
 | [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |
 | [specs/simpler-screens.md](specs/simpler-screens.md) | Gold and blue theme, money first, calmer warnings, one box deep, long pages split into tabs | platform | Shipped |

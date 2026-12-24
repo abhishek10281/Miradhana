@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { askTargets, findTargets, type AskTarget } from "@/lib/ask";
 import { splitName } from "@/lib/fundInsights";
+import { isOutsideApp } from "@/lib/landing";
 import { useMe } from "@/lib/me";
 import { MODULES, menuModules } from "@/lib/modules";
 import { usePortfolio } from "@/lib/portfolio";
@@ -52,7 +53,7 @@ export function AskBar() {
   }, []);
 
   // The Ask page has its own box for questions; two boxes would confuse.
-  if (path === "/signin" || path === "/ask") return null;
+  if (isOutsideApp(path) || path === "/ask") return null;
 
   const close = () => {
     setOpen(false);

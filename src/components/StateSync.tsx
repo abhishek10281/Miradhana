@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSettings } from "@/lib/store";
 import { SYNC_KEYS, type SyncKey } from "@/lib/syncKeys";
+import { isOutsideApp } from "@/lib/landing";
 import { useMe } from "@/lib/me";
 import { usePortfolioStore } from "@/lib/portfolio";
 
@@ -38,7 +39,7 @@ const pick = (state: Record<string, unknown>) => Object.fromEntries(SYNC_KEYS.ma
  */
 export function StateSync() {
   const path = usePathname();
-  return path?.startsWith("/signin") ? null : <Syncer />;
+  return isOutsideApp(path) ? null : <Syncer />;
 }
 
 function Syncer() {

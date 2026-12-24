@@ -27,7 +27,7 @@ request that changes a feature.
 | Overview | Morning card, alerts, weekly review, by-broker split |
 | Ask | Ask box on every page, 24 ready-made questions, typed questions with a local model |
 | Brokers | Zerodha (quick connect or own app), Groww, INDmoney, Angel One by file, CAS statement, one portfolio with a pill per broker |
-| Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs |
+| Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs, a public landing page with a goal planner |
 | Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites, the demo at `/demo`, export and deletion |
 | Self-hosting | Runs with no settings, modules and data sources to switch on, one-command migrations, setup check, guide |
 
@@ -36,7 +36,6 @@ request that changes a feature.
 | Feature | What it does | Pull request | Left to do |
 | --- | --- | --- | --- |
 | Google sign-in on the live site 🔑 | Sign-in and the demo at `/demo` are done; the live site still runs without them. | [#24](https://github.com/abhishek10281/Miradhana/pull/24), merged | The owner sets up the database and fills in the keys ([steps](../self-hosting.md#3-hosted-for-several-people)) |
-| Landing page | A public first page that says what Miradhana is: a planner, not SEBI-registered advice. | None yet | Build |
 | Settings → Database clean-up | A clearer form, from a design review. | None yet | Build |
 
 ## Planned
@@ -477,6 +476,14 @@ The shared tax view (funds and stocks against one ₹1.25 L allowance) is owned 
 ---
 
 ## Overview and app-wide
+
+### ✅ Landing page: what a goal takes, before you sign in
+
+- `/welcome`, where signed-out visitors to `/` start: a visitor sets a goal, the years and a yearly return to assume, and sees the SIP it takes, worked out
+  by the same code as Plan, next to the SIP it takes if the money earns nothing.
+- A fan of coloured cards shows each part of the app; the sun beside the planner smiles as the return or the goal goes up and gets angry as they go down.
+- Five questions the app answers with made-up figures, the brokers it reads, privacy, and common questions.
+- Says plainly that Miradhana is a planner, not an adviser, and isn't registered with SEBI. Design record: [specs/landing.md](../specs/landing.md).
 
 ### ✅ Ask box: find a page, an answer, a fund or a stock from anywhere
 

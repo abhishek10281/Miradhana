@@ -16,7 +16,8 @@ password. Single sign-on with Google does that; the owner chose it on
 1. The owner fills in four settings once: `AUTH_SECRET`, `AUTH_GOOGLE_ID`,
    `AUTH_GOOGLE_SECRET` and `MIRADHANA_OWNER_EMAILS`
    ([self-hosting.md](../self-hosting.md#set-up-google-sign-in)).
-2. A visitor to any page lands on `/signin` and clicks Continue with Google.
+2. A visitor to `/` lands on the [landing page](landing.md) and clicks Sign in; a visitor to any other page
+   lands on `/signin`. There they click Continue with Google.
 3. Google confirms the account and sends them back to the page they asked for.
 4. They see their own portfolio, empty at first, and connect a broker in
    Settings → Brokers.
