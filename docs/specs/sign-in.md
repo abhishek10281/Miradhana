@@ -1,8 +1,8 @@
 # Sign in with Google, and the demo at /demo
 
-- Status: Shipped (PR #24)
+- Status: Shipped (PR #24); sign-in moved to the landing page on 24 Dec 2026
 - Owner agent: platform
-- Last updated: 2026-12-23
+- Last updated: 2026-12-24
 
 ## Problem
 
@@ -16,25 +16,28 @@ password. Single sign-on with Google does that; the owner chose it on
 1. The owner fills in four settings once: `AUTH_SECRET`, `AUTH_GOOGLE_ID`,
    `AUTH_GOOGLE_SECRET` and `MIRADHANA_OWNER_EMAILS`
    ([self-hosting.md](../self-hosting.md#set-up-google-sign-in)).
-2. A visitor to `/` lands on the [landing page](landing.md) and clicks Sign in; a visitor to any other page
-   lands on `/signin`. There they click Continue with Google.
-3. Google confirms the account and sends them back to the page they asked for.
+2. A visitor to any page lands on the [landing page](landing.md) and presses Sign in with Google.
+   On a desktop Google opens in a pop-up; on a phone, or when the browser blocks
+   the pop-up, it opens in the same tab.
+3. Google confirms the account. The pop-up closes and the page they asked for opens.
 4. They see their own portfolio, empty at first, and connect a broker in
    Settings → Brokers.
 5. Account menu → Sign out ends the session.
 
-A visitor without an account clicks "Just looking? See the demo" on the sign-in
-page, or opens `/demo`, and gets the whole app with made-up numbers. The bar on
+A visitor without an account presses See the demo on the landing page, or opens `/demo`, and gets the whole app with made-up numbers. The bar on
 top leads back to sign in. Someone signed in who opens `/demo` is asked to sign
 out first.
 
-An account that is neither an owner nor invited returns to `/signin` with a
+An account that is neither an owner nor invited returns to the landing page with a
 line saying it hasn't been invited.
 
 ## Screens
 
-- `/signin`: what Miradhana is, a card with Continue with Google, privacy
-  facts. One column on the phone.
+- The [landing page](landing.md) (`/welcome`) is the sign-in page too: the
+  owner asked on 24 Dec 2026 to drop the separate one. Above the headline it says
+  why the last try failed, or "Sign in to open that page" to someone sent there
+  from another page. The old `/signin` address leads there.
+- `/signin/done`: where Google's sign-in ends. It closes the pop-up; nobody stays on it.
 - The demo: every page as usual under a bar, "Demo. Every number here is made up,
   and changes aren't saved", with Sign in. No Connect Kite line, export or delete.
 - `/demo` when signed in: one line and "Sign out and see the demo".
@@ -60,6 +63,13 @@ Kite sync token, and the demo's reads below.
   It marks their requests with `x-miradhana-demo` and strips that header from
   every other request. Anything but reading (and `POST /api/ask`, ready-made
   questions only) answers 403; broker sign-ins and setup are shut.
+- The pop-up (`SignInButton`) opens empty within the click, because browsers
+  block one that opens later; a server action then returns Google's address for
+  it. `/signin/done` reports back over a `BroadcastChannel`, since Google's pages
+  may cut the link between the two windows. A pop-up rather than Google's own
+  button: that needs a script from Google, which the content security policy
+  forbids, and Google doesn't allow its sign-in inside a frame.
+- `safeReturnPath` drops any address that would leave Miradhana after sign-in.
 - `src/lib/db.ts` picks the database per request, so no route can send a demo
   visitor to real data. The demo's own database is always in memory: rows left
   by the no-sign-in user in `MIRADHANA_DATA_DIR` may be real, so they are not reused.

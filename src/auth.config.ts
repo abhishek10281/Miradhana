@@ -1,5 +1,7 @@
 import type { NextAuthConfig } from "next-auth";
 import Google from "next-auth/providers/google";
+import { LANDING_PATH } from "@/lib/landing";
+import { SIGN_IN_DONE_PATH } from "@/lib/signIn";
 
 /**
  * The part of the Auth.js setup that needs no database, shared by middleware
@@ -8,7 +10,7 @@ import Google from "next-auth/providers/google";
  */
 export const authConfig = {
   providers: [Google],
-  pages: { signIn: "/signin", error: "/signin" },
+  pages: { signIn: LANDING_PATH, error: SIGN_IN_DONE_PATH },
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
   trustHost: true,
 } satisfies NextAuthConfig;

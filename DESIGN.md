@@ -102,7 +102,7 @@ A rising sun over the horizon: a half disc on a horizon line, a shorter second l
 | Lines and name, `--logo-ink` | `#0d233f` navy | white |
 
 - **These three tokens are for the logo only**; buttons and data keep gold and blue from the palette above. The one other place is the landing page's sun with a face (`MoodSun`).
-- **Menu**: mark and MIRADHANA in bold capitals (`.wordmark`; the text itself stays "Miradhana" for screen readers). **Sign-in page**: the full lockup with the tagline THE FUTURE OVER THE GROUND, as wide as the name; the tagline goes on phones, where it would be too small to read.
+- **Menu**: mark and MIRADHANA in bold capitals (`.wordmark`; the text itself stays "Miradhana" for screen readers). **Landing page**, which is also where people sign in: the same mark and name. The full lockup with the tagline THE FUTURE OVER THE GROUND was on the old sign-in page only (removed 24 Dec 2026).
 - **App icon** (`apple-icon.tsx`, `icon.svg`): the mark on black, square corners (the platform rounds them). Below 48 px `icon.svg` switches to a version with thicker lines and a larger star, set on the pixel grid so it stays sharp in a browser tab at 16 px.
 - The same shapes are written in `BrandMark` (`src/components/Nav.tsx`), `icon.svg` and `apple-icon.tsx`: change all three together.
 

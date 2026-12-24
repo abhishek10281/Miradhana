@@ -8,12 +8,13 @@ import { demoOnly } from "./brokers";
 import type { AccessMode } from "./config";
 import type { DataSourceKey } from "./dataSources";
 import { simulateGoal, type GoalInputs } from "./goalSimulator";
+import { SIGN_IN_DONE_PATH } from "./signIn";
 
 /** Address of the landing page. */
 export const LANDING_PATH = "/welcome";
 
-/** Screens without the menu, the ask box or anyone's data: the landing page and sign-in. */
-export const isOutsideApp = (pathname: string | null) => pathname === LANDING_PATH || pathname === "/signin";
+/** Screens without the menu, the ask box or anyone's data: the landing page and the page that ends sign-in. */
+export const isOutsideApp = (pathname: string | null) => pathname === LANDING_PATH || pathname === SIGN_IN_DONE_PATH;
 
 /** What the landing page's buttons can open, which depends on how the install is set up. */
 export interface LandingDoors {

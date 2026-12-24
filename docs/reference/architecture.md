@@ -87,7 +87,7 @@ flowchart LR
 
 **The demo on the same address** ([decision 0017](../decisions/0017-demo-route.md)).
 Signed-out visitors to `/` get the landing page (`/welcome`), which is public and calls no API; every other
-page sends them to `/signin`. An install with no sign-in opens the app at `/`, except the public demo
+page sends them there too, remembering the page they asked for. An install with no sign-in opens the app at `/`, except the public demo
 (`MIRADHANA_DATA_SOURCES=demo`), which shows the landing page until `/demo` sets its cookie.
 
 In `google` mode with the `demo` source on, `/demo` sets a cookie and opens the
@@ -117,15 +117,15 @@ sequenceDiagram
   U->>M: GET /any-page
   M->>M: read session cookie (JWT)
   alt no session
-    M-->>U: redirect /signin?callbackUrl=…
-    U->>A: "Continue with Google" (server action)
+    M-->>U: redirect /welcome?callbackUrl=…
+    U->>A: "Sign in with Google" (server action, Google opens in a pop-up)
     A->>G: OAuth
     G-->>A: verified email
     A->>DB: isAllowed(email)? owner env or members row (cached 60 s)
     alt not invited
-      A-->>U: /signin?error=AccessDenied
+      A-->>U: /signin/done?error=AccessDenied closes the pop-up, reason on /welcome
     else invited
-      A-->>U: session cookie, back to callbackUrl
+      A-->>U: session cookie, /signin/done closes the pop-up, callbackUrl opens
     end
   else session present
     M-->>U: page (or 401 JSON for /api/*)

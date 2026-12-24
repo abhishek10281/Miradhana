@@ -60,7 +60,8 @@ file under 100 lines and delete what stops being true.
 - 23 Dec 2026, **sign-in is single sign-on with Google**, asked for by the owner.
   Half set up, the app locks instead of opening. "Sign in, connect, then switch the
   demo off" as one path is on the feature list, not built
-  ([specs/sign-in.md](docs/specs/sign-in.md)).
+  ([specs/sign-in.md](docs/specs/sign-in.md)). Since 24 Dec 2026 there is no
+  separate sign-in page, at the owner's request: Google opens in a pop-up from the landing page.
 - 23 Dec 2026, **brokers and the database are set up in the app, encrypted**, at the
   owner's request. The database connection is the one setting that may live outside
   the environment: in an encrypted file, only on installs with sign-in or marked

@@ -10,7 +10,7 @@ export function SignOut() {
     <form
       action={async () => {
         "use server";
-        await signOut({ redirectTo: "/signin" });
+        await signOut({ redirectTo: "/welcome" });
       }}
     >
       <button className="acct-item" type="submit" role="menuitem">

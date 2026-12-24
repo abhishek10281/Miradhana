@@ -12,7 +12,7 @@ export function DemoBar() {
         <b>Demo.</b> Every number here is made up, and changes aren&apos;t saved.
       </span>
       {/* A full page load, so nothing the demo loaded is kept. */}
-      <a href="/signin">Sign in</a>
+      <a href="/welcome">Sign in</a>
     </div>
   );
 }

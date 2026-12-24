@@ -5,6 +5,7 @@ import type { LandingDoors } from "@/lib/landing";
 import { PlannerPanel } from "./PlannerPanel";
 import { Poster, type PosterKind } from "./Poster";
 import { QuestionShowcase } from "./QuestionShowcase";
+import { SignInButton } from "./SignInButton";
 
 const REPOSITORY = "https://github.com/abhishek10281/Miradhana";
 
@@ -30,6 +31,7 @@ const PRIVACY = [
 const FAQ = [
   { question: "Is Miradhana registered with SEBI?", answer: "No. It isn't an investment adviser, research analyst or broker. It does the arithmetic on your own numbers, and what you do with them is your decision." },
   { question: "Can I get an account?", answer: "Accounts here are by invitation. Anyone can look around the demo, or run their own copy, which needs no invitation." },
+  { question: "What does signing in with Google share?", answer: "Your name and email address, to check them against the invite list. Miradhana can't read your Gmail, Drive or Calendar." },
   { question: "What does it cost?", answer: "Nothing. The code is open source under the MIT licence. If you host your own copy, you pay only for the hosting you choose." },
   { question: "Where do the projections come from?", answer: "From the money you've put in, your SIPs and one yearly return that you pick. Returns are added monthly. It's a sum, so if the real return is lower, so is the result." },
 ];
@@ -54,24 +56,22 @@ const STEPS: { kind: PosterKind; title: string }[] = [
 ];
 
 /** The two ways in; an install that is simply open gets one button into the app. */
-function Doors({ doors }: { doors: LandingDoors }) {
-  // Plain links: /demo and /signin set cookies or run on the server, so nothing should fetch them ahead of the click.
+function Doors({ doors, next }: { doors: LandingDoors; next: string }) {
   return (
     <div className="land-doors">
-      <a className="btn primary" href={doors.demo ? "/demo" : doors.signIn ? "/signin" : "/"}>
-        {doors.demo ? "See the demo" : doors.signIn ? "Sign in" : "Open Miradhana"}
-      </a>
-      {doors.demo && doors.signIn && (
-        <a className="btn" href="/signin">
-          Sign in
+      {(doors.demo || !doors.signIn) && (
+        // A plain link: /demo sets a cookie, so nothing should fetch it ahead of the click.
+        <a className="btn primary" href={doors.demo ? "/demo" : "/"}>
+          {doors.demo ? "See the demo" : "Open Miradhana"}
         </a>
       )}
+      {doors.signIn && <SignInButton next={next} className={doors.demo ? "btn" : "btn primary"} />}
     </div>
   );
 }
 
-/** The public landing page: what Miradhana works out, where the numbers come from, and what it is not. */
-export function LandingPage({ doors }: { doors: LandingDoors }) {
+/** The public landing page: what Miradhana works out, where the numbers come from, and what it is not. Sign-in opens from here and goes on to `next`; `problem` says why the last try failed. */
+export function LandingPage({ doors, next, problem }: { doors: LandingDoors; next: string; problem: string | null }) {
   return (
     <div className="land">
       <header className="land-wrap land-nav">
@@ -87,13 +87,16 @@ export function LandingPage({ doors }: { doors: LandingDoors }) {
           <a href="#questions">Questions</a>
         </nav>
         {doors.signIn && (
-          <a className="btn sm" href="/signin">
-            Sign in
-          </a>
+          <SignInButton next={next} label="Sign in" className="btn sm" />
         )}
       </header>
 
       <section className="land-hero">
+        {doors.signIn && (problem || next !== "/") && (
+          <p className="land-notice" role={problem ? "alert" : "status"} data-problem={problem ? "" : undefined}>
+            {problem ?? "Sign in to open that page."}
+          </p>
+        )}
         <h1 className="land-wrap">Your money and your goals, in one place</h1>
         <div className="land-fan">
           {FAN.map((card) => (
@@ -103,7 +106,7 @@ export function LandingPage({ doors }: { doors: LandingDoors }) {
           <span className="land-bubble land-bubble-lots">Long-term in 68 days</span>
         </div>
         <p className="land-wrap">Miradhana brings your funds, SIPs, stocks, budget and tax together, and plans from the money you&apos;ve actually put in.</p>
-        <Doors doors={doors} />
+        <Doors doors={doors} next={next} />
         <small className="land-caveat">The cards show made-up figures.</small>
       </section>
 
@@ -194,7 +197,7 @@ export function LandingPage({ doors }: { doors: LandingDoors }) {
       <section className="land-close">
         <div className="land-wrap">
           <h2>{doors.demo ? "Look around with made-up numbers first" : "Start with your own numbers"}</h2>
-          <Doors doors={doors} />
+          <Doors doors={doors} next={next} />
         </div>
       </section>
 

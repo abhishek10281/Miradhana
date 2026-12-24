@@ -505,7 +505,7 @@ split into tabs kept in the address. Design record: [specs/simpler-screens.md](.
 
 ### ✅ Logo: sun, star and horizon, "The future over the ground"
 
-The owner's logo in the side menu, on the sign-in page, and as the browser-tab and home-screen icon.
+The owner's logo in the side menu, on the landing page, and as the browser-tab and home-screen icon.
 Shapes and colours: [DESIGN.md](../../DESIGN.md#logo).
 
 ### ✅ Morning card: today's numbers and one thing to do
@@ -575,7 +575,7 @@ from Insights, over 20 years.
 
 ### ✅ Google sign-in with invites: only people you invite get in
 
-- One click on Google's own page (single sign-on); Miradhana holds no passwords. Owners invite by email; everyone else
+- **Sign in with Google** on the landing page opens Google in a pop-up (in the same tab on a phone); Miradhana holds no passwords. Owners invite by email; everyone else
   is turned away. Off until its four settings are filled in ([self-hosting.md](../self-hosting.md#set-up-google-sign-in)).
 - A signed-in person starts with their own empty portfolio, never the demo's made-up one.
 - Half set up, the app serves nothing and names the settings it still needs (since 23 Dec 2026).
@@ -583,7 +583,7 @@ from Insights, over 20 years.
 
 ### ✅ Demo at `/demo`: made-up numbers on the same address as your own
 
-- With Google sign-in on, visitors can open `/demo` (linked from the sign-in page) without an account; everything
+- With Google sign-in on, visitors can open `/demo` (linked from the landing page) without an account; everything
   else asks them to sign in. A bar on every page says the numbers are made up.
 - It has its own in-memory database and saves nothing. Brokers, owner pages and the install's own model stay shut.
 - Signed in, `/demo` offers to sign out first, so your own money and the demo never share a screen.

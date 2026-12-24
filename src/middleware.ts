@@ -7,9 +7,9 @@ import { LANDING_PATH, isOutsideApp } from "@/lib/landing";
 import { homeHref, moduleForPath } from "@/lib/modules";
 import { demoOnly } from "@/lib/brokers";
 import { dataSourceForPath } from "@/lib/dataSources";
-import { opensPage, withoutSessionRenewal } from "@/lib/signIn";
+import { SIGN_IN_DONE_PATH, landingAddress, opensPage, safeReturnPath, withoutSessionRenewal } from "@/lib/signIn";
 
-/** Routes with no session: the landing page, sign-in itself, and the token routes that check their own Kite sync token. */
+/** Routes with no session: the landing page, the end of sign-in, and the token routes that check their own Kite sync token. */
 const isPublicPath = (pathname: string) => isOutsideApp(pathname) || pathname.startsWith("/api/auth") || pathname === "/api/portfolio/ingest" || pathname === "/api/finance/coin-ingest";
 
 const notFound = (request: NextRequest) => (request.nextUrl.pathname.startsWith("/api/") ? NextResponse.json({ error: "not found" }, { status: 404 }) : NextResponse.redirect(new URL(homeHref(enabledModules()), request.nextUrl.origin)));
@@ -75,11 +75,11 @@ const googleGate = auth((request) => {
     if (demoOn && pathname === "/demo") return enterDemo(request);
     if (demoOn && request.cookies.has(DEMO_COOKIE)) return demoGate(request);
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    if (pathname === "/") return toLanding(request);
-    const url = new URL("/signin", request.nextUrl.origin);
-    url.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(url);
+    if (pathname === "/signin") return NextResponse.redirect(new URL(landingAddress(request.nextUrl.searchParams.get("error"), safeReturnPath(request.nextUrl.searchParams.get("callbackUrl"))), request.nextUrl.origin));
+    return NextResponse.redirect(new URL(landingAddress(null, safeReturnPath(pathname)), request.nextUrl.origin));
   }
+  // The old sign-in page, which people may have bookmarked.
+  if (pathname === "/signin") return NextResponse.redirect(new URL(safeReturnPath(request.nextUrl.searchParams.get("callbackUrl")), request.nextUrl.origin));
   if (isOwnerOnlyPath(pathname) && !ownerEmails.includes(email)) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "owners only" }, { status: 403 });
     return NextResponse.redirect(new URL("/", request.nextUrl.origin));
@@ -104,7 +104,7 @@ export default async function middleware(request: NextRequest, event: Parameters
       if (request.nextUrl.pathname === "/demo") return enterDemo(request);
       if (request.nextUrl.pathname === "/" && opensPage(request) && !request.cookies.has(DEMO_COOKIE)) return toLanding(request);
     }
-    if (request.nextUrl.pathname === "/signin" || request.nextUrl.pathname === "/demo") return NextResponse.redirect(new URL("/", request.nextUrl.origin));
+    if (["/signin", SIGN_IN_DONE_PATH, "/demo"].includes(request.nextUrl.pathname)) return NextResponse.redirect(new URL("/", request.nextUrl.origin));
     return pluginGate(request) ?? NextResponse.next();
   }
   const response = await googleGate(request, event);

@@ -38,7 +38,7 @@ export function AccountSection() {
     } catch {
       // storage may be unavailable
     }
-    window.location.assign("/signin");
+    window.location.assign("/welcome");
   };
 
   return (
