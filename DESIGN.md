@@ -101,7 +101,7 @@ A rising sun over the horizon: a half disc on a horizon line, a shorter second l
 | Star, `--logo-star` | `#2670ea` | `#3fbcf5` |
 | Lines and name, `--logo-ink` | `#0d233f` navy | white |
 
-- **These three tokens are for the logo only**; buttons and data keep gold and blue from the palette above.
+- **These three tokens are for the logo only**; buttons and data keep gold and blue from the palette above. The one other place is the landing page's scene, which is the logo drawn large.
 - **Menu**: mark and MIRADHANA in bold capitals (`.wordmark`; the text itself stays "Miradhana" for screen readers). **Sign-in page**: the full lockup with the tagline THE FUTURE OVER THE GROUND, as wide as the name; the tagline goes on phones, where it would be too small to read.
 - **App icon** (`apple-icon.tsx`, `icon.svg`): the mark on black, square corners (the platform rounds them). Below 48 px `icon.svg` switches to a version with thicker lines and a larger star, set on the pixel grid so it stays sharp in a browser tab at 16 px.
 - The same shapes are written in `BrandMark` (`src/components/Nav.tsx`), `icon.svg` and `apple-icon.tsx`: change all three together.
@@ -119,6 +119,7 @@ A rising sun over the horizon: a half disc on a horizon line, a shorter second l
 | Component | Use |
 |---|---|
 | Ask box (`AskBar`) | On top of every page, Ctrl or ⌘ K. Jumps to a page, an answer already in the app, a fund or a stock. Not shown on the Ask page, which has its own box. |
+| Landing scene (`.land-scene`) | `/welcome` only: the logo as a working planner. The horizon is the ground, the curve climbs to the goal (the star), the sun rises under it. The headline sits in the empty sky; controls and the answer sit below the ground. Sections after it stay quiet: no cards, one hairline or fill each. |
 | Ask page (`.chat`) | The one full-screen page: it fills the window beside the menu (above the tab bar on phones) and only the conversation scrolls. Topics and ready-made questions first, then question bubbles on the right and plain answers on the left in a 760px column, with the box and its round gold button fixed below. |
 | Page tabs | `PageTabs`: plain words under the page heading with a gold line under the open one. One subject per tab, the main answer in the first; the open tab is in the address. Chips filter, tabs change what you look at. |
 | Question chips | Under the ask box on Overview: five common questions, each a link to its answer. |

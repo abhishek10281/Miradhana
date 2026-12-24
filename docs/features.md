@@ -393,6 +393,13 @@ zero line; small moves still show as short bars.
 
 ## Overview and app-wide
 
+### ✅ Landing page: what a goal takes, before you sign in
+
+- `/welcome`: a visitor sets a goal, the years and a yearly return to assume, and sees the SIP it takes, worked out
+  by the same code as Plan, next to the SIP it takes if the money earns nothing.
+- Five questions the app answers with made-up figures, the brokers it reads, privacy, and common questions.
+- Says plainly that Miradhana is a planner, not an adviser, and isn't registered with SEBI. Design record: [specs/landing.md](specs/landing.md).
+
 ### ✅ Ask box: find a page, an answer, a fund or a stock from anywhere
 
 On top of every page (Ctrl or ⌘ K), with common questions as chips on

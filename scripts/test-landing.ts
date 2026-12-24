@@ -1,0 +1,35 @@
+/* Unit tests for the landing page's example planner and figures: src/lib/landing.ts. */
+import { EXAMPLE_RATES, EXAMPLE_TARGETS, EXAMPLE_TAX, EXAMPLE_YEARS, examplePlan, isOutsideApp, sharePath } from "../src/lib/landing";
+import { EMPTY_TAX_INPUTS, NO_GAINS, taxUnderRegime } from "../src/lib/incomeTax";
+
+let pass = 0;
+let fail = 0;
+const ok = (condition: boolean, message: string) => {
+  if (condition) pass++;
+  else fail++;
+  console.log(condition ? "✓" : "✗", message);
+};
+
+const plan = examplePlan(10_000_000, 15, 10);
+// By hand: monthly rate 1.1^(1/12) - 1 = 0.797414%; ₹1 Cr × rate / (1.1^15 - 1) = ₹25,098.
+const monthlyRate = Math.pow(1.1, 1 / 12) - 1;
+const byFormula = (10_000_000 * monthlyRate) / (Math.pow(1.1, 15) - 1);
+ok(Math.abs(plan.monthlySip - byFormula) <= 1, `₹1 Cr in 15 years at 10% matches the annuity formula (${plan.monthlySip}, ${byFormula.toFixed(1)})`);
+ok(plan.putIn === plan.monthlySip * 180 && plan.putIn + plan.fromReturns === 10_000_000, "money put in is 180 SIPs, the rest is returns");
+ok(plan.monthlySipWithoutReturns === 55_556, "with no returns ₹1 Cr takes ₹55,556 a month for 15 years");
+ok(plan.worthShare.length === 181 && plan.worthShare[0] === 0, "the curve starts from nothing and has a point a month");
+
+const everyPlan = EXAMPLE_TARGETS.flatMap((target) => EXAMPLE_RATES.flatMap((rate) => [EXAMPLE_YEARS.min, 15, EXAMPLE_YEARS.max].map((years) => examplePlan(target, years, rate))));
+ok(everyPlan.every((example) => (example.worthShare.at(-1) ?? 0) >= 1 && (example.worthShare.at(-1) ?? 0) < 1 + 2 / example.monthlySip), "every choice ends on the goal, over it by no more than rounding the SIP up to a rupee");
+ok(everyPlan.every((example) => example.monthlySip > 0 && example.monthlySip < example.monthlySipWithoutReturns), "returns always lower the SIP, never to nothing");
+
+ok(sharePath([0, 0.5, 1], 100, 40) === "M0.0 40.0L50.0 20.0L100.0 0.0", "a path runs from the ground to the top");
+ok(sharePath([1], 100, 40) === "", "one point draws nothing");
+ok(isOutsideApp("/welcome") && isOutsideApp("/signin") && !isOutsideApp("/") && !isOutsideApp(null), "only the landing page and sign-in stand outside the app");
+
+const salaryYear = { ...EMPTY_TAX_INPUTS, grossSalary: EXAMPLE_TAX.salary, deductions: { ...EMPTY_TAX_INPUTS.deductions, section80C: EXAMPLE_TAX.section80C } };
+ok(taxUnderRegime("new", salaryYear, NO_GAINS).total === EXAMPLE_TAX.newRegime, `the new regime figure is what the Tax tab works out (${taxUnderRegime("new", salaryYear, NO_GAINS).total})`);
+ok(taxUnderRegime("old", salaryYear, NO_GAINS).total === EXAMPLE_TAX.oldRegime, `so is the old regime's (${taxUnderRegime("old", salaryYear, NO_GAINS).total})`);
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

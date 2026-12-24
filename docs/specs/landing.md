@@ -1,0 +1,80 @@
+# Landing page
+
+- Status: Building
+- Owner agent: platform
+- Last updated: 2026-12-24
+
+## Problem
+
+Someone who hears about Miradhana needs to know what it does, whether it is
+safe and what it is not, before signing in or running a copy. Until now a
+visitor met either the sign-in page or a demo with no introduction. The owner
+asked for a landing page on 24 Dec 2026, and that it be clear Miradhana isn't
+registered with SEBI and is only a planner.
+
+## User flow
+
+1. The visitor opens the landing page and sees an example: ₹1 Cr in 15 years at 10%.
+2. They change the goal, the years or the return, and the curve and the SIP follow.
+3. Further down they tap a question to see how the app answers it.
+4. They open the demo, or sign in.
+
+## Screens
+
+`/welcome`, without the menu and the ask box:
+
+- **Scene**: headline and buttons over the start of the curve; the star is the
+  goal, the dashed line is the money put in. Below the horizon: goal, time,
+  assumed return, the SIP a month, the SIP if the money earns nothing, and a
+  line saying it is arithmetic, not a forecast or advice.
+- **Questions**: five questions and, beside them, a small copy of the app's
+  answer, marked "Made-up figures".
+- **Brokers**, **A planner, not an adviser** (what it does and doesn't do),
+  **privacy**, **common questions**, a last pair of buttons, and a footer with
+  the full disclaimer.
+
+On the phone the scene stacks (headline, curve, answer, controls), questions
+sit above their answer and every list is one column. No loading or error
+states: the page asks the server for nothing.
+
+The buttons follow the install: **See the demo** when the `demo` source is on,
+**Sign in** when Google sign-in is on, otherwise **Open Miradhana**.
+
+Layout ideas came from Tapetide's landing page (ask first, questions as a way
+in); none of its branding or words are used.
+
+## Data model
+
+None.
+
+## API
+
+None. The menu and the settings sync stay off on this page, so it makes no API calls.
+
+## Logic
+
+`src/lib/landing.ts`: `examplePlan` runs Plan's own `simulateGoal` from
+nothing, with a flat SIP and one return added monthly; `isOutsideApp` names
+the screens that stand outside the app. The tax example is checked against
+`src/lib/incomeTax.ts`, so a change of rules fails a test rather than leaving
+an old figure on the page.
+
+## Privacy and security
+
+No cookies, no tracking, nothing sent. Wording rules: planning and analytics
+only; no recommendation of a fund or stock; no promised, past or "expected"
+return; every projection sits beside the figure with no return.
+
+## Checks
+
+- `scripts/test-landing.ts`: the example SIP against the annuity formula, every
+  choice ends on the goal, returns never make the SIP nothing, the tax figures
+  match the Tax tab's rules.
+- `scripts/agents/features/landing.py`: works every control and compares the
+  answer with the formula, opens every question, checks the SEBI and
+  made-up-figure wording, that no menu shows, that no API is called and that
+  nothing scrolls sideways.
+
+## Open questions
+
+None.
