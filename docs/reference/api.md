@@ -144,8 +144,8 @@ this file). Earlier routes are described in the sections above.
 
 | Date | Pull request | Change |
 | --- | --- | --- |
-| 2026-12-24 | — | Invited people bring their own database: added `GET`, `PUT` and `DELETE /api/me/database` and `POST /api/me/database/test`. Until one is connected, every route that needs their data answers `409` with `needsDatabase: true`. `GET /api/me` adds `ownDatabase` and `needsDatabase`, `GET /api/members` adds `ownDatabases`. |
-| 2026-12-24 | — | `GET /api/account/export` answers `503 { error }` when the database can't be read, instead of half an export. The `503` of `GET /api/portfolio` gives the reason when an invited person's own database can't be reached. |
+| 2026-12-24 | #39 | Invited people bring their own database: added `GET`, `PUT` and `DELETE /api/me/database` and `POST /api/me/database/test`. Until one is connected, every route that needs their data answers `409` with `needsDatabase: true`. `GET /api/me` adds `ownDatabase` and `needsDatabase`, `GET /api/members` adds `ownDatabases`. |
+| 2026-12-24 | #39 | `GET /api/account/export` answers `503 { error }` when the database can't be read, instead of half an export. The `503` of `GET /api/portfolio` gives the reason when an invited person's own database can't be reached. |
 | 2026-12-24 | #38 | `GET /api/portfolio`, `GET /api/brokers` and `POST /api/brokers/sync` answer `503 { error }` when the saved portfolio can't be read, instead of an empty portfolio. A sync then saves nothing. |
 | 2026-12-24 | — | `/api/settings/database` and its test take `sqlite:<file name>`; `connection.kind` can be `sqlite`, with only `database` filled in. |
 | 2026-12-24 | — | `/api/settings/database` and its test take MySQL and MariaDB addresses; `connection` has a `kind`. `storage` in `GET /api/me` says `own` instead of `postgres` for any database by connection string. |

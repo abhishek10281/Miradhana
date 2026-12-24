@@ -1,6 +1,6 @@
 # Each invited person's own database
 
-- Status: Building
+- Status: Shipped (PR #39: cloud databases); localhost through a helper program is planned
 - Owner agent: platform
 - Last updated: 2026-12-24
 
