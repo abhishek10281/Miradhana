@@ -4,7 +4,7 @@
 
 The schema the migrations in `supabase/migrations/` create, table by table, and a change log by migration.
 Every table has row level security on with no policies: only the server, with the service role key, reads or writes it,
-and every query is filtered to the signed-in person (`requireUser()`). See `docs/api.md` for the routes that use these tables.
+and every query is filtered to the signed-in person (`requireUser()`). See `docs/reference/api.md` for the routes that use these tables.
 
 ## Tables
 

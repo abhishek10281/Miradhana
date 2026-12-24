@@ -23,7 +23,7 @@ Write "None", or for each new migration in supabase/migrations/:
 - Re-runnable (`if not exists`), RLS on with no policies, runs on plain Postgres
 - Backfill or data change, if any, and whether it can be undone
 - Applied to production? (the owner applies it from /setup or `npm run db:migrate` before merging)
-docs/database.md is generated: run `npm run docs:schema` and commit it.
+docs/database/schema.md is generated: run `npm run docs:schema` and commit it.
 -->
 
 ## API changes
@@ -31,7 +31,7 @@ docs/database.md is generated: run `npm run docs:schema` and commit it.
 <!--
 Write "None", or for each route in src/app/api/ added, changed or removed:
 | Method and path | Added / changed / removed | Request | Response | Auth |
-Then the matching entry in docs/api.md, including its "Change log".
+Then the matching entry in docs/reference/api.md, including its "Change log".
 -->
 
 ## How I checked it
@@ -40,7 +40,7 @@ Then the matching entry in docs/api.md, including its "Change log".
 - [ ] Design record in `docs/specs/` written or updated, and listed in `docs/README.md`
 - [ ] Feature check in `scripts/agents/features/` added or updated (money figures also in `finance_money.py`)
 - [ ] Screenshots attached for every visible change, from the demo database
-- [ ] Database changes recorded above and `docs/database.md` regenerated (`npm run docs:schema`)
-- [ ] API changes recorded above and in `docs/api.md`
+- [ ] Database changes recorded above and `docs/database/schema.md` regenerated (`npm run docs:schema`)
+- [ ] API changes recorded above and in `docs/reference/api.md`
 - [ ] No secrets, personal data or `.env` files in the diff
-- [ ] Architecture changed? `docs/architecture.md` updated and a decision record added in `docs/decisions/`
+- [ ] Architecture changed? `docs/reference/architecture.md` updated and a decision record added in `docs/decisions/`

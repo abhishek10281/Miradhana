@@ -20,6 +20,8 @@ Copy `docs/specs/TEMPLATE.md` to `docs/specs/<feature>.md`, fill in every
 section (problem, user flow, screens on desktop and phone, data model, API,
 logic, privacy and security, checks, open questions) and list it in
 `docs/README.md`. Changing an existing feature: update its record instead.
+Move the feature's row in `docs/planning/features.md` from Planned to In progress; the
+pull request that finishes it turns the row into a ✅ entry.
 
 ## 3. Write the feature check first
 
@@ -63,7 +65,7 @@ Look at the screenshots of what you changed even when everything passes.
 ## 6. Clean up and document
 
 Delete what the change left unused. Update the docs the change touches (the
-`docs` agent's table: design record, api.md, architecture.md, database.md via
+`docs` agent's table: design record, api.md, architecture.md, database/schema.md via
 `npm run docs:schema`, DESIGN.md, features.md, README). Verify again: the docs
 check runs in verify and CI.
 

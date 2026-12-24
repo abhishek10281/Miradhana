@@ -1,6 +1,6 @@
 # Simpler screens
 
-- Status: Shipped (23 Dec 2026, in four pull requests)
+- Status: Shipped (PRs #18, #20, #22, #23)
 - Owner agent: platform
 - Last updated: 2026-12-23
 
@@ -46,7 +46,7 @@ Part 4, History, Tax, Settings and Plan:
 
 - **History**: SIPs (by financial year, changes) and Money in and out (worth over time, put in by month, redemptions, recent changes).
 - **Tax**: Estimate (with advance tax), Salary slips, and Gains (booked and not sold yet).
-- **Settings** has three tabs, each its own page: General (modules, alerts, data sources), Brokers, and Account (people, your data, activity). Four were planned; modules and data sources fit in General.
+- **Settings** has three tabs, each its own page: General (modules, alerts, data sources), Brokers, and Account (people, your data, activity). Four were planned; modules and data sources fit in General. Settings → Database joined them as a fourth, for owners, on 24 Dec 2026 ([secure-settings.md](secure-settings.md)).
 - **Plan** stays one page, without the line that repeated the figures above it and the "returns" label that overlapped others on a phone.
 - **Phone**: the money logs are two-line rows, and the capital gains table no longer breaks words.
 

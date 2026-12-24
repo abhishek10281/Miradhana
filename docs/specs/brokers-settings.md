@@ -1,6 +1,6 @@
 # Brokers settings page
 
-- Status: Shipped
+- Status: Shipped (PRs #10, #13, #15)
 - Owner agent: finance-brokers
 - Last updated: 2026-12-23
 

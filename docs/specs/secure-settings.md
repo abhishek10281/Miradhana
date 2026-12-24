@@ -1,6 +1,6 @@
 # Secure settings: database and encryption
 
-- Status: Shipped
+- Status: Shipped (PR #26)
 - Owner agent: platform
 - Last updated: 2026-12-23
 
@@ -52,7 +52,7 @@ connection is the file `database.sealed` in `MIRADHANA_SECRETS_DIR` (folder 0700
 ## API
 
 `GET`, `PUT`, `DELETE /api/settings/database`, `POST /api/settings/database/test`,
-`GET`, `POST /api/settings/encryption`. Owners only; details in [api.md](../api.md).
+`GET`, `POST /api/settings/encryption`. Owners only; details in [api.md](../reference/api.md).
 
 ## Logic
 

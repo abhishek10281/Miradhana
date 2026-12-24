@@ -1,6 +1,6 @@
 # The demo makes way for real data
 
-- Status: Shipped
+- Status: Shipped (PR #21)
 - Owner agent: platform
 - Last updated: 2026-12-23
 

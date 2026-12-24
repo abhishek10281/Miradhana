@@ -1,6 +1,6 @@
 # Any SQL database
 
-- Status: Postgres, MySQL, MariaDB and SQLite shipped; SQL Server skipped
+- Status: Shipped (PRs #26, #28, #29: Postgres, MySQL, MariaDB and SQLite); SQL Server skipped
 - Owner agent: platform
 - Last updated: 2026-12-24
 

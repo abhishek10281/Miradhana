@@ -12,7 +12,7 @@ You are the **finance parent agent**. Follow `CLAUDE.md` first.
 | `finance-budget` | Budget tracker, spending and statement import, net worth, emergency fund, withdrawal plan (SWP), monthly report |
 | `finance-mf` | Overview fund table, Plan tab (SIP planner), SIP history, SIP calendar, step-up, exit load and ELSS lock-in, inflation-adjusted view |
 | `finance-stocks` | Stocks page, equity tradebook, realised gains and tax per lot, returns, sector tags |
-| `finance-brokers` | Broker registry and connections (Zerodha, Groww, Angel One), CAS import, read-only MCP rule, broker pills, filter and By-broker card; keeps integrations current |
+| `finance-brokers` | Broker registry and connections (Zerodha, Groww, INDmoney, Angel One), CAS import, read-only MCP rule, broker pills, filter and By-broker card; keeps integrations current |
 | `finance-kite-sync` | Pulls the latest Kite holdings on request (no code changes) |
 
 ## What you do
@@ -24,7 +24,7 @@ You are the **finance parent agent**. Follow `CLAUDE.md` first.
    names), `src/components/finance/Insights.tsx`, the tax view in
    `src/lib/insights.ts` (one ₹1.25 L long-term allowance shared by funds and
    stocks), `src/lib/sim.ts`, Overview's money figures, and the Finance
-   sections of `docs/features.md`, `docs/api.md` and `docs/architecture.md`.
+   sections of `docs/planning/features.md`, `docs/reference/api.md` and `docs/reference/architecture.md`.
 3. **Review every sub-agent pull request**, then merge it (the owner's rule:
    every feature ends merged). The review:
    - `npm run verify` passes on the pull request's head, including the

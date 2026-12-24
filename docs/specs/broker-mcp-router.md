@@ -111,7 +111,7 @@ was tried on a live account.
 
 | Broker | Official MCP server | Holdings it gives | Can it trade? | Sign-in lasts |
 | --- | --- | --- | --- | --- |
-| Zerodha | `mcp.kite.trade/mcp` | Stocks, funds; no SIPs ([roadmap](../roadmap.md)) | Yes, behind Kite's own approval ([roadmap](../roadmap.md), checked 16 Dec); open-source tool list in [its repo][kite] | Until 6 AM the next day |
+| Zerodha | `mcp.kite.trade/mcp` | Stocks, funds; no SIPs ([roadmap](../planning/roadmap.md)) | Yes, behind Kite's own approval ([roadmap](../planning/roadmap.md), checked 16 Dec); open-source tool list in [its repo][kite] | Until 6 AM the next day |
 | Groww | `mcp.groww.in/mcp` | Stocks and F&O; funds "planned" ([Groww][groww]) | Yes ([Groww][groww]) | About a day ([comparison][journal]) |
 | INDmoney | `mcp.indmoney.com/mcp` | Indian and US stocks, funds, bonds, EPF, NPS, deposits and more, **and accounts linked from other brokers** ([INDmoney][indmoney]) | No | Short-lived tokens, renewed automatically; per-person rate limits |
 | Upstox | `mcp.upstox.com/mcp` | Holdings, funds, positions ([Upstox][upstox]) | No | One day |
