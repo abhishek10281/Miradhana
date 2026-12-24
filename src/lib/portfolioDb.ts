@@ -4,6 +4,7 @@ import type { PortfolioPayload, SipInfo, StockHolding } from "@/lib/portfolioDat
 import type { Category, Holding } from "@/lib/types";
 import { asBrokerId, brokerForSource, brokerParts, demoOnly, mergeFunds, mergeStocks, snapshotRows, type BrokerId } from "@/lib/brokers";
 import { enabledDataSources } from "@/lib/config";
+import { isDemoRequest } from "@/lib/demoRequest";
 import { comparableSips, snapshotChanges, type ComparableHolding, type SavedPortfolio } from "@/lib/snapshotChanges";
 
 /** Reading and writing a user's portfolio in the database (shared by the API routes). */
@@ -88,11 +89,12 @@ export async function savedHoldings(userId: string): Promise<{ takenAt: string |
   return { takenAt: latest.takenAt, source: latest.source, funds: mergeFunds(funds), stocks: mergeStocks(stocks) };
 }
 
-/** The latest saved snapshot, used when no broker is read live. `madeUp` marks the demo's portfolio where a real save will replace it (not on the public demo, where it stays). */
+/** The latest saved snapshot, used when no broker is read live. `madeUp` marks the demo's portfolio where a real save will replace it (not on the public demo or `/demo`, where it stays). */
 export async function lastSnapshot(userId: string): Promise<Omit<PortfolioPayload, "kite"> | null> {
-  const [saved, sips] = await Promise.all([savedHoldings(userId), knownSips(userId)]);
+  const [saved, sips, demoVisitor] = await Promise.all([savedHoldings(userId), knownSips(userId), isDemoRequest()]);
   if (!saved.takenAt) return null;
-  return { source: "saved", asOf: saved.takenAt, funds: saved.funds, stocks: saved.stocks, sips, ...(saved.source === "demo" && !demoOnly(enabledDataSources()) ? { madeUp: true } : {}) };
+  const makesWay = saved.source === "demo" && !demoVisitor && !demoOnly(enabledDataSources());
+  return { source: "saved", asOf: saved.takenAt, funds: saved.funds, stocks: saved.stocks, sips, ...(makesWay ? { madeUp: true } : {}) };
 }
 
 type SipRow = { fund_id: string; fund: string | null; amount: number; status: string; step_up: boolean | null };

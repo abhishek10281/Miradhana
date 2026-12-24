@@ -1,11 +1,11 @@
-import { auth, signOut } from "@/auth";
-import { accessMode } from "@/lib/config";
+import { signOut } from "@/auth";
 
-/** Sign-out button (a server action), only with Google sign-in. The account flyout in the menu places it. */
-export async function SignOut() {
-  if (accessMode() !== "google") return null;
-  const session = await auth();
-  if (!session?.user) return null;
+/**
+ * Sign-out button (a server action). It reads no settings or session, because
+ * the layout around it is prerendered at build time: the account menu, which
+ * knows how this install is accessed, decides whether to show it.
+ */
+export function SignOut() {
   return (
     <form
       action={async () => {

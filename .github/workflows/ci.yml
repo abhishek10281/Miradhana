@@ -110,6 +110,8 @@ jobs:
       - run: npm ci
       - name: Install Playwright for Python and Chromium
         run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Development mode answers too (it compiles differently from the build)
+        run: scripts/agents/dev-server-check.sh
       - name: Build
         run: npm run build
         env:
@@ -120,6 +122,8 @@ jobs:
           sleep 8
           python scripts/agents/smoke.py 3200 /tmp/screens
           python scripts/agents/feature_checks.py 3200 /tmp/screens/features
+      - name: Google sign-in lets the owner in and keeps everyone else out
+        run: python scripts/agents/sign_in_check.py 3300 /tmp/screens/sign-in
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

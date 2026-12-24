@@ -103,6 +103,9 @@ function Syncer() {
       for (const key of SYNC_KEYS) if (server[key] !== undefined) patch[key] = server[key].value;
       if (Object.keys(patch).length) useSettings.setState(patch as never);
 
+      // The demo is read-only: changes stay in this browser and go when someone signs in.
+      if (me?.access === "demo") return setStatus("off");
+
       const local = pick(useSettings.getState() as unknown as Record<string, unknown>);
       const missing = Object.fromEntries(SYNC_KEYS.filter((key) => server[key] === undefined).map((key) => [key, local[key]]));
       for (const syncKey of SYNC_KEYS) last.current[syncKey] = JSON.stringify(local[syncKey]);

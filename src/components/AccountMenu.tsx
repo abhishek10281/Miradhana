@@ -8,7 +8,8 @@ import { ThemeToggle } from "./Theme";
 
 /**
  * The account button at the bottom of the menu. Opens a flyout with who you're
- * signed in as, Settings, the setup check (owners), the theme switch and Sign out.
+ * signed in as, Settings, the setup check (owners), the theme switch and, with Google sign-in,
+ * Sign out.
  * `placement` "up" for the side menu, "inline" inside the phone's More sheet.
  */
 export function AccountMenu({ signOut, placement = "up" }: { signOut?: ReactNode; placement?: "up" | "inline" }) {
@@ -65,8 +66,13 @@ export function AccountMenu({ signOut, placement = "up" }: { signOut?: ReactNode
             <span className="small mute">Theme</span>
             <ThemeToggle />
           </div>
-          <div className="acct-sep" />
-          {signOut}
+          {/* Shown to an account whose invite was removed too (no profile loads for it), so it can leave. */}
+          {me?.access !== "open" && me?.access !== "demo" && (
+            <>
+              <div className="acct-sep" />
+              {signOut}
+            </>
+          )}
         </div>
       )}
       <button type="button" className={`acct-btn${open || onSettings || onSetup ? " on" : ""}`} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((previous) => !previous)}>

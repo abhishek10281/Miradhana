@@ -1,17 +1,27 @@
 /**
  * What this install has plugged in, read from environment variables (no
  * database), so middleware can use it too. The one exception is whether a
- * database connection was saved in Settings (decision 0018). Nothing here is required: with no
- * variables at all Miradhana runs in demo mode with the built-in database and
+ * database connection was saved in Settings (decision 0018). Nothing here is
+ * required: with no variables at all Miradhana runs in demo mode with the built-in database and
  * no sign-in.
  */
 import { parseModuleList, type ModuleKey } from "./modules";
 import { readAskSettings } from "./askAnswers";
 import { parseDataSources, type DataSourceKey } from "./dataSources";
+import { parseOwnerEmails, signInSetup } from "./signIn";
 import { savedDatabaseVersion } from "./databaseFile";
 
 /** Who the app serves when Google sign-in isn't configured. */
 export const LOCAL_USER = { email: "you@example.com", name: "You" } as const;
+
+/** Who a visitor of `/demo` is, on an install with Google sign-in. Never an owner. */
+export const DEMO_USER = { email: "demo@example.com", name: "Demo" } as const;
+
+/** The cookie that keeps a visitor in the demo until the browser closes or they sign in. */
+export const DEMO_COOKIE = "miradhana-demo";
+
+/** The request header middleware marks a demo visitor's requests with. Dropped from any request that arrives with it. */
+export const DEMO_HEADER = "x-miradhana-demo";
 
 /** Modules switched on for this install (`MIRADHANA_MODULES`, default all). */
 export const enabledModules = (): ModuleKey[] => parseModuleList(process.env.MIRADHANA_MODULES);
@@ -20,13 +30,7 @@ export const enabledModules = (): ModuleKey[] => parseModuleList(process.env.MIR
 export const enabledDataSources = (): DataSourceKey[] => parseDataSources(process.env.MIRADHANA_DATA_SOURCES);
 
 /** Owners, comma-separated in `MIRADHANA_OWNER_EMAILS`. */
-export const ownerEmails = (process.env.MIRADHANA_OWNER_EMAILS ?? "")
-  .split(",")
-  .map((part) => part.trim().toLowerCase())
-  .filter(Boolean);
-
-/** True when Google sign-in has everything it needs: a session secret, a Google client and at least one owner. */
-const googleSignInConfigured = () => Boolean(process.env.AUTH_SECRET && process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET && ownerEmails.length);
+export const ownerEmails = parseOwnerEmails(process.env.MIRADHANA_OWNER_EMAILS);
 
 /** Where data is kept: a Supabase (or PostgREST) database, your own SQL database by connection string, the built-in database in a folder, or the built-in database in memory. */
 export type StorageMode = "supabase" | "own" | "local" | "memory";
@@ -51,18 +55,27 @@ export function storageMode(): StorageMode {
 /** True when the owner said that running without sign-in is meant (`MIRADHANA_ALLOW_OPEN=true`, private networks only). */
 export const openOnPurpose = () => process.env.MIRADHANA_ALLOW_OPEN === "true";
 
-/** How people get in: Google sign-in, or open (one local user, no sign-in). */
+/** How people get in: Google sign-in, open (one local user, no sign-in), or locked (nobody, until sign-in is set up). */
 export type AccessMode = "google" | "open" | "locked";
 
 /**
  * Google when it's configured. Otherwise open, as the one local user, except
- * on a database of its own (Supabase or a connection string): real data there
- * is never served without sign-in unless `MIRADHANA_ALLOW_OPEN=true` says so on purpose.
+ * when sign-in is half set up or the data is on a database of its own (Supabase
+ * or a connection string): neither is served without sign-in unless
+ * `MIRADHANA_ALLOW_OPEN=true` says so on purpose.
  */
 export function accessMode(): AccessMode {
-  if (googleSignInConfigured()) return "google";
-  if (["supabase", "own"].includes(storageMode()) && !openOnPurpose()) return "locked";
-  return "open";
+  const { state } = signInSetup(process.env);
+  if (state === "ready") return "google";
+  if (openOnPurpose()) return "open";
+  return state === "incomplete" || ["supabase", "own"].includes(storageMode()) ? "locked" : "open";
+}
+
+/** What a locked install answers: which variables sign-in still needs (names only, never values) and the way out. */
+export function lockedMessage(): string {
+  const { state, missing } = signInSetup(process.env);
+  const reason = state === "incomplete" ? "Google sign-in is only partly set up" : "this install has a database of its own but no sign-in";
+  return `Miradhana is locked: ${reason}. Set ${missing.join(", ")}, or MIRADHANA_ALLOW_OPEN=true to serve it without sign-in.`;
 }
 
 /** Groww's MCP server: `GROWW_MCP_URL`, or Groww's hosted one. */
