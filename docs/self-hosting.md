@@ -238,9 +238,19 @@ works for Docker: copy the repo, `npm ci && npm run build`, run `npm start`
 with the environment variables set. Keep `supabase/migrations/` in the image:
 the setup check and account export read it.
 
-With Supabase set and sign-in missing, Miradhana answers 503 to everything
-instead of opening a shared database to anyone (`MIRADHANA_ALLOW_OPEN=true`
-overrides this, for private networks only).
+With Supabase set and sign-in missing, or with only some of sign-in's four
+settings filled in, Miradhana answers 503 to everything and names the settings
+it still needs, instead of opening to anyone (`MIRADHANA_ALLOW_OPEN=true`
+overrides this, for private networks only). `AUTH_SECRET` on its own is fine:
+an install without sign-in uses it to encrypt broker tokens.
+
+### The demo at `/demo`
+
+With sign-in on, people without an account can still look around at
+`https://<your-domain>/demo`: made-up numbers in a separate in-memory database,
+read-only. It is there while `demo` is in `MIRADHANA_DATA_SOURCES` (it is by
+default); for a private install with no demo, set for example
+`MIRADHANA_DATA_SOURCES=manual,kite-mcp,groww-mcp,indmoney-mcp`.
 
 ### Sign in as the first owner
 

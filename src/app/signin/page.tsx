@@ -1,8 +1,9 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth, signIn } from "@/auth";
 import { BrandMark } from "@/components/Nav";
 import { MODULES } from "@/lib/modules";
-import { enabledModules } from "@/lib/config";
+import { DEMO_COOKIE, enabledDataSources, enabledModules } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -42,9 +43,10 @@ export default async function SignIn({
   const on = enabledModules();
   const modules = MODULES.filter((definition) => on.includes(definition.key));
 
-  /** One click: straight to Google's own sign-in, then back to Miradhana. */
+  /** One click: straight to Google's own sign-in, then back to Miradhana. Leaves the demo first. */
   async function google() {
     "use server";
+    (await cookies()).delete(DEMO_COOKIE);
     await signIn("google", { redirectTo: next });
   }
 
@@ -105,6 +107,12 @@ export default async function SignIn({
               </p>
             )}
             <Button />
+            {enabledDataSources().includes("demo") && (
+              // A full page load: /demo sets a cookie, so it must not be fetched ahead of the click.
+              <a className="lp-demo" href="/demo">
+                Just looking? See the demo
+              </a>
+            )}
           </div>
 
           <ul className="lp-trust">

@@ -7,7 +7,7 @@ The two ingest routes take a Kite sync token instead. Routes of a module that
 is off for the install (`MIRADHANA_MODULES`, see `src/lib/modules.ts`) or of a
 data source that is off (`MIRADHANA_DATA_SOURCES`: `/api/kite/*`,
 `/api/kite-mcp/*`, `/api/portfolio/import`) answer `404`. With Supabase and no
-sign-in (and `MIRADHANA_ALLOW_OPEN` unset) every route answers `503`. Numbers
+sign-in, or a half set up one (and `MIRADHANA_ALLOW_OPEN` unset), every route answers `503`. Numbers
 are rupees. Times are ISO 8601.
 
 Finance numbers are worked out from the database: the latest saved snapshot
@@ -19,7 +19,7 @@ Logic lives in `src/lib/insights.ts` (pure, unit-tested) and
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/api/me` | email, name, owner flag, `modules` (on for this install), `dataSources` (on for this install), `access` (`google` or `open`), `storage` (`supabase`, `own`, `local` or `memory`), server setup (`database`, `encryption`), Kite app and quick-connect status |
+| GET | `/api/me` | email, name, owner flag, `modules` (on for this install), `dataSources` (on for this install), `access` (`google`, `open`, or `demo` for a visitor of `/demo`), `storage` (`supabase`, `own`, `local` or `memory`), server setup (`database`, `encryption`), Kite app and quick-connect status |
 | GET / POST / DELETE | `/api/members` | owner only, Google sign-in with Supabase: list, invite (`{email}`), remove (`?email=`) |
 | GET / PUT | `/api/state` | saved settings by key (simulator dials, saved plans, target split, hidden modules, FIRE inputs, assets, spending totals, alert rules and dismissed alerts…); PUT `{key: value}` |
 
@@ -142,8 +142,9 @@ this file). Earlier routes are described in the sections above.
 | --- | --- | --- |
 | 2026-12-24 | — | `/api/settings/database` and its test take `sqlite:<file name>`; `connection.kind` can be `sqlite`, with only `database` filled in. |
 | 2026-12-24 | — | `/api/settings/database` and its test take MySQL and MariaDB addresses; `connection` has a `kind`. `storage` in `GET /api/me` says `own` instead of `postgres` for any database by connection string. |
+| 2026-12-23 | #24 | With Google sign-in and the `demo` source on, a visitor of `/demo` gets the demo from every reading route: `GET /api/me` answers `access: "demo"`, `dataSources: ["demo"]` and `storage: "memory"`; anything that would save answers `403` except `POST /api/ask` (ready-made questions only); broker sign-ins, `/api/setup` and `/api/settings/*` answer `404`. With sign-in half set up every route answers `503`. |
 | 2026-12-23 | — | Added `GET`, `PUT` and `DELETE /api/settings/database`, `POST /api/settings/database/test`, `GET` and `POST /api/settings/encryption`, all owners only. `storage` in `GET /api/me` can be `postgres`. |
-| 2026-12-23 | — | The first real save (a broker sync, `POST /api/brokers/upload`, `POST /api/portfolio/ingest`, a CSV import or a disconnect) drops the demo's made-up stocks and funds, outside the public demo. `GET /api/portfolio` adds `madeUp: true` while the portfolio is the demo's. |
+| 2026-12-23 | — | The first real save (a broker sync, `POST /api/brokers/upload`, `POST /api/portfolio/ingest`, a CSV import or a disconnect) drops the demo's made-up stocks and funds, outside the public demo. `GET /api/portfolio` adds `madeUp: true` while the portfolio is the demo's (never for a visitor of `/demo`, whose demo stays). |
 | 2026-12-23 | — | Brokers: `indmoney` joins Groww on `GET /api/brokers/<broker>/login` and `/callback` (INDmoney MCP, its own data source `indmoney-mcp`, on by default), on `POST /api/brokers/sync` and `DELETE /api/brokers?id=indmoney`. `GET /api/brokers` lists its connector. |
 | 2026-12-23 | — | `GET /api/ask`: each of `suggestions` also has its `topic` and whether it is `popular` (shown first). There are 24 now. |
 | 2026-12-23 | #18 | `GET /api/stocks/insights`: `concentration.warnings` has one line naming every stock over the limit, instead of one line per stock. |

@@ -1,10 +1,11 @@
 import NextAuth from "next-auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
-import { accessMode, enabledDataSources, enabledModules, ownerEmails } from "@/lib/config";
+import { DEMO_COOKIE, DEMO_HEADER, accessMode, enabledDataSources, enabledModules, lockedMessage, ownerEmails } from "@/lib/config";
 import { isOwnerOnlyPath } from "@/lib/ownerOnly";
 import { homeHref, moduleForPath } from "@/lib/modules";
 import { dataSourceForPath } from "@/lib/dataSources";
+import { opensPage, withoutSessionRenewal } from "@/lib/signIn";
 
 /** Routes with no session: sign-in itself, and the token routes that check their own Kite sync token. */
 const isPublicPath = (pathname: string) => pathname === "/signin" || pathname.startsWith("/api/auth") || pathname === "/api/portfolio/ingest" || pathname === "/api/finance/coin-ingest";
@@ -31,12 +32,43 @@ function pluginGate(request: NextRequest): NextResponse | null {
 
 const { auth } = NextAuth(authConfig);
 
-/** With Google sign-in: a session is needed everywhere but the public routes. Owners and invites are re-checked in every API route (`requireUser`). */
+/** Lets a request through, marked as a demo visitor's or not. Whatever the browser sent under that name is dropped. */
+function proceed(request: NextRequest, demo = false): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.delete(DEMO_HEADER);
+  if (demo) headers.set(DEMO_HEADER, "1");
+  return NextResponse.next({ request: { headers } });
+}
+
+/** `/demo` with nobody signed in: remembers the choice until the browser closes and opens the first page. */
+function enterDemo(request: NextRequest): NextResponse {
+  const response = NextResponse.redirect(new URL(homeHref(enabledModules()), request.nextUrl.origin));
+  response.cookies.set(DEMO_COOKIE, "1", { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/" });
+  return response;
+}
+
+/**
+ * What a demo visitor may do: read, and ask the ready-made questions. Nothing
+ * they send is saved, because everyone shares the one demo; owner pages and
+ * broker sign-ins stay shut.
+ */
+function demoGate(request: NextRequest): NextResponse {
+  const { pathname } = request.nextUrl;
+  const reads = request.method === "GET" || request.method === "HEAD";
+  if (!reads && pathname !== "/api/ask") return NextResponse.json({ error: "Saving is off on the demo. Sign in to use your own data." }, { status: 403 });
+  if (isOwnerOnlyPath(pathname) || dataSourceForPath(pathname)) return notFound(request);
+  return pluginGate(request) ?? proceed(request, true);
+}
+
+/** With Google sign-in: a session is needed everywhere but the public routes and the demo (`/demo`, while the `demo` data source is on). A session always wins over the demo. Owners and invites are re-checked in every API route (`requireUser`). */
 const googleGate = auth((request) => {
   const { pathname } = request.nextUrl;
-  if (isPublicPath(pathname)) return pluginGate(request) ?? NextResponse.next();
+  if (isPublicPath(pathname)) return pluginGate(request) ?? proceed(request);
   const email = request.auth?.user?.email?.toLowerCase();
+  const demoOn = enabledDataSources().includes("demo");
   if (!email) {
+    if (demoOn && pathname === "/demo") return enterDemo(request);
+    if (demoOn && request.cookies.has(DEMO_COOKIE)) return demoGate(request);
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     const url = new URL("/signin", request.nextUrl.origin);
     if (pathname !== "/") url.searchParams.set("callbackUrl", pathname);
@@ -46,24 +78,28 @@ const googleGate = auth((request) => {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "owners only" }, { status: 403 });
     return NextResponse.redirect(new URL("/", request.nextUrl.origin));
   }
-  return pluginGate(request) ?? NextResponse.next();
+  if (pathname === "/demo" && !demoOn) return notFound(request);
+  return pluginGate(request) ?? proceed(request);
 });
 
 /**
  * Every request: open mode (no Google sign-in configured) serves the one
- * local user; Google mode needs a session; a hosted database with no sign-in
- * serves nothing rather than opening real data up by accident.
+ * local user; Google mode needs a session; a half set up sign-in, or a hosted
+ * database with none, serves nothing rather than opening up by accident.
  */
 export default async function middleware(request: NextRequest, event: Parameters<typeof googleGate>[1]) {
   const mode = accessMode();
   if (mode === "locked") {
-    return new NextResponse("Miradhana is locked: this install uses a hosted database but no sign-in. Set AUTH_SECRET, AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET and MIRADHANA_OWNER_EMAILS, or MIRADHANA_ALLOW_OPEN=true to serve it without sign-in.", { status: 503 });
+    return new NextResponse(lockedMessage(), { status: 503 });
   }
   if (mode === "open") {
-    if (request.nextUrl.pathname === "/signin") return NextResponse.redirect(new URL("/", request.nextUrl.origin));
+    if (request.nextUrl.pathname === "/signin" || request.nextUrl.pathname === "/demo") return NextResponse.redirect(new URL("/", request.nextUrl.origin));
     return pluginGate(request) ?? NextResponse.next();
   }
-  return googleGate(request, event);
+  const response = await googleGate(request, event);
+  // Opening a page keeps the session alive; anything else must not, or signing out could be undone by an answer still on its way.
+  if (response && !opensPage(request)) withoutSessionRenewal(response.headers);
+  return response;
 }
 
 export const config = {

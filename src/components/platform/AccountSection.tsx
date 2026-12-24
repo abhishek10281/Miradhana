@@ -16,7 +16,8 @@ export function AccountSection() {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!me) return null;
+  // The demo has no account to export or delete.
+  if (!me || me.access === "demo") return null;
 
   const matches = typed.trim().toLowerCase() === me.email.toLowerCase();
   const remove = async (event: React.FormEvent) => {
