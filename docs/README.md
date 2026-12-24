@@ -60,6 +60,7 @@ without a record yet is in [features.md](planning/features.md#planned).
 | [specs/demo-makes-way.md](specs/demo-makes-way.md) | The demo's made-up stocks and funds go at the first real save | platform | Shipped |
 | [specs/secure-settings.md](specs/secure-settings.md) | Settings → Database: your own database by connection string, envelope encryption, key changes | platform | Shipped |
 | [specs/landing.md](specs/landing.md) | The public landing page: a working example planner, what the app answers, what it is not | platform | Shipped |
+| [specs/personal-databases.md](specs/personal-databases.md) | Each invited person connects a database of their own; invitations by email | platform | Building |
 | [specs/any-sql-database.md](specs/any-sql-database.md) | MySQL, MariaDB and SQLite beside Postgres | platform | Shipped |
 | [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |
 | [specs/simpler-screens.md](specs/simpler-screens.md) | Gold and blue theme, money first, calmer warnings, one box deep, long pages split into tabs | platform | Shipped |

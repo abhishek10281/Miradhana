@@ -42,7 +42,7 @@ jobs:
   migrations:
     name: Database migrations
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
@@ -93,6 +93,12 @@ jobs:
           export CHECK_DATABASE_CA="$(cat /tmp/certificates/certificate.pem)"
           CHECK_DATABASE_URL=mysql://root:mysql@localhost:3306/ npx tsx scripts/agents/database-settings-check.ts 3291
           CHECK_DATABASE_URL=mariadb://root:mariadb@localhost:3307/ npx tsx scripts/agents/database-settings-check.ts 3292
+      - name: Install Playwright for Python and Chromium
+        run: pip install playwright && python3 -m playwright install --with-deps chromium
+      - name: Invited people each use their own database, on Postgres and MySQL
+        run: |
+          CHECK_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres?sslmode=disable" python3 scripts/agents/people_check.py 3294 /tmp/people/postgres
+          CHECK_DATABASE_CA="$(cat /tmp/certificates/certificate.pem)" CHECK_DATABASE_URL=mysql://root:mysql@localhost:3306/ python3 scripts/agents/people_check.py 3295 /tmp/people/mysql
 
   smoke:
     name: Demo-mode smoke test

@@ -19,8 +19,12 @@ Logic lives in `src/lib/insights.ts` (pure, unit-tested) and
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/api/me` | email, name, owner flag, `modules` (on for this install), `dataSources` (on for this install), `access` (`google`, `open`, or `demo` for a visitor of `/demo`), `storage` (`supabase`, `own`, `local` or `memory`), server setup (`database`, `encryption`), Kite app and quick-connect status |
-| GET / POST / DELETE | `/api/members` | owner only, Google sign-in with Supabase: list, invite (`{email}`), remove (`?email=`) |
+| GET | `/api/me` | email, name, owner flag, `modules` (on for this install), `dataSources` (on for this install), `access` (`google`, `open`, or `demo` for a visitor of `/demo`), `storage` (`supabase`, `own`, `local` or `memory`), server setup (`database`, `encryption`), `ownDatabase` (this person keeps their data in a database of their own), `needsDatabase` (and hasn't connected it yet), Kite app and quick-connect status |
+| GET / POST / DELETE | `/api/members` | owner only, with Google sign-in: list (`ownDatabases` says whether invited people bring their own), invite (`{email}`), remove (`?email=`; also forgets the connection to their database, whose data stays) |
+| GET | `/api/me/database` | **invited people only** (`403` for owners, and where everyone shares the install's database): `{ connection: { kind, host, port, database, user, encrypted } \| null, lock: "no-key" \| null, problem, report: { version, milliseconds, pending, strangers } \| null }`. Never the password |
+| POST | `/api/me/database/test` | body `{ url, certificate? }`, Postgres, MySQL or MariaDB: signs in and answers `{ report }`; saves nothing. Errors as for `/api/settings/database/test` |
+| PUT | `/api/me/database` | body `{ url, certificate?, createTables? }`: tests, then encrypts and saves this person's connection; answers as GET. `409` with `needsTables` until `createTables` is true. Logged as `database_connected` |
+| DELETE | `/api/me/database` | forgets this person's connection; their database keeps its data. Logged as `database_disconnected` |
 | GET / PUT | `/api/state` | saved settings by key (simulator dials, saved plans, target split, hidden modules, FIRE inputs, assets, spending totals, alert rules and dismissed alerts…); PUT `{key: value}` |
 
 ## Platform: setup, account data, activity and errors
@@ -140,6 +144,8 @@ this file). Earlier routes are described in the sections above.
 
 | Date | Pull request | Change |
 | --- | --- | --- |
+| 2026-12-24 | — | Invited people bring their own database: added `GET`, `PUT` and `DELETE /api/me/database` and `POST /api/me/database/test`. Until one is connected, every route that needs their data answers `409` with `needsDatabase: true`. `GET /api/me` adds `ownDatabase` and `needsDatabase`, `GET /api/members` adds `ownDatabases`. |
+| 2026-12-24 | — | `GET /api/portfolio` and `GET /api/account/export` answer `502` with `error` when the database can't be reached, instead of an empty portfolio or half an export. |
 | 2026-12-24 | — | `/api/settings/database` and its test take `sqlite:<file name>`; `connection.kind` can be `sqlite`, with only `database` filled in. |
 | 2026-12-24 | — | `/api/settings/database` and its test take MySQL and MariaDB addresses; `connection` has a `kind`. `storage` in `GET /api/me` says `own` instead of `postgres` for any database by connection string. |
 | 2026-12-23 | #24 | With Google sign-in and the `demo` source on, a visitor of `/demo` gets the demo from every reading route: `GET /api/me` answers `access: "demo"`, `dataSources: ["demo"]` and `storage: "memory"`; anything that would save answers `403` except `POST /api/ask` (ready-made questions only); broker sign-ins, `/api/setup` and `/api/settings/*` answer `404`. With sign-in half set up every route answers `503`. |

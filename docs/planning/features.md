@@ -28,7 +28,7 @@ request that changes a feature.
 | Ask | Ask box on every page, 24 ready-made questions, typed questions with a local model |
 | Brokers | Zerodha (quick connect or own app), Groww, INDmoney, Angel One by file, CAS statement, one portfolio with a pill per broker |
 | Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs, a public landing page with a goal planner |
-| Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites, the demo at `/demo`, export and deletion |
+| Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites by email, a database of their own for each invited person, the demo at `/demo`, export and deletion |
 | Self-hosting | Runs with no settings, modules and data sources to switch on, one-command migrations, setup check, guide |
 
 ## In progress
@@ -96,6 +96,7 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 | Feature | What it would do | Waits on |
 | --- | --- | --- |
 | Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026. Design notes: [specs/sign-in.md](../specs/sign-in.md#open-questions). | Google sign-in on the live site |
+| Databases on your own computer | An invited person pastes a localhost address on a hosted Miradhana and runs a small helper program that links the two. Approved by the owner on 24 Dec 2026. Design notes: [specs/personal-databases.md](../specs/personal-databases.md#open-questions). | A speed trial |
 | Copy data between databases | Move what you have into a newly connected database. Design notes: [specs/any-sql-database.md](../specs/any-sql-database.md#open-questions). | Nothing |
 | Deploy button | One-click Vercel deploy that asks for each variable. | Nothing |
 | Docker image for the app | Run Miradhana with a data volume with one `docker run`. | Nothing |
@@ -579,6 +580,16 @@ from Insights, over 20 years.
 - A signed-in person starts with their own empty portfolio, never the demo's made-up one.
 - Half set up, the app serves nothing and names the settings it still needs (since 23 Dec 2026).
   Design: [specs/sign-in.md](../specs/sign-in.md).
+
+### ✅ Each invited person's own database: Miradhana runs the service, they keep the data
+
+- An owner invites by Google email; the invitation is written and opens in Gmail or a mail app, ready to send.
+- The invited person signs in and pastes a MySQL, MariaDB or Postgres connection string in Settings → Database.
+  Miradhana makes its tables there. Until then nothing of theirs is shown or saved.
+- Their holdings, budget and settings live only in that database. Miradhana keeps the connection string, encrypted.
+- When the database doesn't answer, the app says so and why, instead of showing an empty portfolio.
+- `MIRADHANA_SHARED_DATABASE=true` keeps everyone in the install's database instead.
+  Design: [specs/personal-databases.md](../specs/personal-databases.md).
 
 ### ✅ Demo at `/demo`: made-up numbers on the same address as your own
 

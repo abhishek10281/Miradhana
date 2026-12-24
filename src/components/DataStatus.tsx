@@ -65,8 +65,8 @@ export function DataStatus() {
   return (
     <>
       <p className={`data-status small ${tone}`} role="status">
-        <i aria-hidden />
-        <span>{text}</span>
+        {text && <i aria-hidden />}
+        {text && <span>{text}</span>}
         {error && <span className="field-error"> {error}</span>}
         <button type="button" className="btn refetch" onClick={refetch} disabled={refreshing} aria-label="Refetch portfolio from your brokers">
           <svg viewBox="0 0 24 24" aria-hidden className={refreshing ? "spin" : ""}>

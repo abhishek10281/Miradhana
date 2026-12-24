@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useHydrated } from "@/lib/store";
-import { usePortfolio } from "@/lib/portfolio";
+import { usePortfolio, usePortfolioStore } from "@/lib/portfolio";
 import { firstName, useMe } from "@/lib/me";
 import { parseISO, todayISO } from "@/lib/format";
 import { useModuleHref, useModuleOn } from "@/lib/useModules";
@@ -25,6 +25,7 @@ const greeting = (hour: number) => (hour < 5 ? "Good night" : hour < 12 ? "Good 
 export default function Overview() {
   const ok = useHydrated();
   const portfolio = usePortfolio();
+  const unread = usePortfolioStore((state) => state.status === "error");
   const me = useMe((state) => state.me);
   const planHref = useModuleHref("plan");
   const stocksHref = useModuleHref("stocks");
@@ -58,7 +59,8 @@ export default function Overview() {
       {portfolio.empty ? (
         <>
           <EmptyPortfolio />
-          {today}
+          {/* When the data can't be read, "nothing due today" would be a guess. */}
+          {!unread && today}
         </>
       ) : (
         <PageTabs

@@ -47,6 +47,11 @@ file under 100 lines and delete what stops being true.
 
 ## Key decisions
 
+- 24 Dec 2026, **each invited person brings their own database**, asked for by the owner: Miradhana runs
+  the service, and its database keeps only invites, activity and encrypted connections. Nothing
+  is saved until a person connects one ([0020](docs/decisions/0020-personal-databases.md)). Next, approved
+  the same day: a helper program so a database on someone's own computer works from a hosted
+  Miradhana, starting with a speed trial ([specs/personal-databases.md](docs/specs/personal-databases.md)).
 - 24 Dec 2026, **a public landing page** at `/welcome`, asked for by the owner. It presents Miradhana as a
   planner, says it isn't registered with SEBI, and never promises a return: every projection
   on it uses a return the visitor picks, beside the figure with no return. The owner chose the coloured cards over the horizon design, and asked
@@ -131,5 +136,5 @@ What is in progress, planned and waiting for the owner is in
 - Ask box: `src/components/AskBar.tsx` only finds pages and
   existing answers; the chat's hand-over and microphone button go there later.
 - INDmoney can list holdings linked from other brokers; count those shares once.
-- Numbers taken: decisions up to 0019, migrations up to 0011.
+- Numbers taken: decisions up to 0020, migrations up to 0012.
 - Groww and Zerodha sign-in haven't been tried with real accounts yet.
