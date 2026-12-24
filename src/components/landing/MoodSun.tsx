@@ -135,7 +135,7 @@ export function MoodSun({ mood }: { mood: number }) {
         </g>
         <g className="land-sun-whole">
           <g className="land-sun-swell" style={{ transform: `scale(${(1 + face * 0.07 + fury * 0.09).toFixed(4)})` }}>
-            <path className="land-sun-body" d="M0 100a100 100 0 0 1 200 0z" style={{ fill: `color-mix(in srgb, var(--loss-line) ${Math.round(fury * 100)}%, ${heated})` }} />
+            <path className="land-sun-body" d="M0 130V100a100 100 0 0 1 200 0V130z" style={{ fill: `color-mix(in srgb, var(--loss-line) ${Math.round(fury * 100)}%, ${heated})` }} />
             <g className="land-sun-soot">
               <ellipse cx="28" cy="72" rx="13" ry="8" />
               <ellipse cx="104" cy="16" rx="17" ry="8" />
