@@ -16,6 +16,7 @@
     "knip": "knip",
     "unused:css": "tsx scripts/agents/unused-css.ts",
     "docs:check": "tsx scripts/agents/docs-check.ts",
+    "traces:check": "tsx scripts/agents/traces-check.ts",
     "features": "python3 scripts/agents/feature_checks.py",
     "verify": "scripts/agents/verify.sh",
     "loop": "scripts/agents/loop.sh",

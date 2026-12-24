@@ -340,6 +340,7 @@ addresses, long numbers or tokens, and owners see them in the setup check.
 | Database | Any, including built-in on disk and SQLite | One reached over the network; files are not kept |
 | Database address | Settings or environment | Environment only |
 | Local model for Ask | Yes | No |
+| Size limits | None | Vercel's free plan takes 12 functions a deployment. Routes share 6 as long as `npm run traces:check` passes |
 | Several copies at once | One, for the built-in database and SQLite | Yes, sharing nothing but the database |
 
 The server keeps no state that matters. Copies hold only short-lived notes in

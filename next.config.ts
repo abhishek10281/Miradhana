@@ -35,6 +35,13 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./supabase/migrations/*.sql", "./supabase/plain-postgres-roles.sql", "./database/**/*.sql", "./node_modules/@electric-sql/pglite/dist/**"],
   },
+  // Some server code opens a folder named by a setting (.miradhana-secrets, .miradhana-sqlite), which the
+  // tracer can't follow, so it takes the whole project. Next's build cache alone is hundreds of MB: with it
+  // Vercel can't group routes, and past 12 functions its free plan refuses the deployment.
+  // `npm run traces:check` keeps this list honest.
+  outputFileTracingExcludes: {
+    "/**": ["./.next/cache/**", "./.next/types/**", "./.next/diagnostics/**", "./.git/**", "./.github/**", "./.githooks/**", "./.claude/**", "./.vercel/**", "./.miradhana-*/**", "./.env*", "./docs/**", "./scripts/**", "./src/**", "./*.md", "./*.ts", "./*.mjs", "./*.tsbuildinfo", "./tsconfig.json", "./vercel.json", "./knip.json", "./package-lock.json", "./LICENSE", "./.gitignore", "./.git"],
+  },
   async headers() {
     return [
       {

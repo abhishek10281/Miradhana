@@ -38,6 +38,8 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+      - name: Server functions carry only what they need (Vercel's free plan allows 12)
+        run: npm run traces:check
 
   migrations:
     name: Database migrations

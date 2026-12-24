@@ -32,6 +32,7 @@ step unit-tests npm test
 if git rev-parse --verify --quiet origin/main > /dev/null; then step docs npm run docs:check -- --changed origin/main; else step docs npm run docs:check; fi
 step dev-server scripts/agents/dev-server-check.sh "$((app_port + 2))"
 step build npm run build
+step traces npm run traces:check
 
 if [ ${#failures[@]} -eq 0 ]; then
   # Demo mode: no environment at all, like a fresh clone.

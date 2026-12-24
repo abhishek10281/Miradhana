@@ -962,7 +962,7 @@ CI jobs (`.github/workflows/ci.yml`), on every pull request:
 
 | Job | Runs |
 | --- | --- |
-| Type-check and build | `npm run lint`, `npm run knip`, `npm run unused:css`, `npm test`, `npm run docs:schema -- --check`, `npm run docs:check`, `npm run build` |
+| Type-check and build | `npm run lint`, `npm run knip`, `npm run unused:css`, `npm test`, `npm run docs:schema -- --check`, `npm run docs:check`, `npm run build`, `npm run traces:check` (server functions carry only what they need) |
 | Database migrations | `npm run db:migrate` twice against a fresh Postgres 16 (second run must apply nothing) |
 | Demo-mode smoke test | build, start with no environment, then `scripts/agents/smoke.py` (Python Playwright) opens every page and `scripts/agents/feature_checks.py` runs every feature check, at desktop and phone width; `scripts/agents/sign_in_check.py` then runs the build with Google sign-in on; screenshots are uploaded |
 | Commit messages | Conventional Commits, no AI co-author lines, this document kept current, and feature docs kept current (`docs-check.ts --changed`) |
