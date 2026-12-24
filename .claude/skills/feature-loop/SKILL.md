@@ -20,6 +20,8 @@ Copy `docs/specs/TEMPLATE.md` to `docs/specs/<feature>.md`, fill in every
 section (problem, user flow, screens on desktop and phone, data model, API,
 logic, privacy and security, checks, open questions) and list it in
 `docs/README.md`. Changing an existing feature: update its record instead.
+Move the feature's row in `docs/features.md` from Planned to In progress; the
+pull request that finishes it turns the row into a ✅ entry.
 
 ## 3. Write the feature check first
 

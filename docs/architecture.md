@@ -36,15 +36,18 @@ flowchart LR
 
   subgraph next["Next.js 15 (App Router) · Vercel or any Node host"]
     mw["middleware.ts<br/>access mode + module / data-source gate"]
-    pages["Pages (one per enabled module)<br/>Overview · Plan · Insights · Budget · Tax · Stocks · History<br/>Settings · Setup (owners)"]
-    api["API routes<br/>/api/me · /api/portfolio(/import, /ingest) · /api/state · /api/members<br/>/api/kite/* · /api/kite-mcp/* · /api/brokers/*<br/>/api/finance/* · /api/budget/* · /api/stocks/*<br/>/api/setup · /api/account · /api/audit · /api/errors"]
-    embedded[("Built-in Postgres<br/>PGlite, in memory or MIRADHANA_DATA_DIR<br/>(when Supabase isn't set)")]
+    pages["Pages (one per enabled module)<br/>Overview · Plan · Insights · Budget · Tax · Stocks · History · Ask<br/>Settings · Setup (owners)"]
+    api["API routes<br/>/api/me · /api/portfolio(/import, /ingest) · /api/state · /api/members<br/>/api/kite/* · /api/kite-mcp/* · /api/brokers/*<br/>/api/finance/* · /api/budget/* · /api/stocks/* · /api/ask<br/>/api/settings/* · /api/setup · /api/account · /api/audit · /api/errors"]
+    embedded[("Built-in Postgres<br/>PGlite, in memory or MIRADHANA_DATA_DIR<br/>(when no other database is set)")]
   end
 
   google["Google OAuth<br/>(Auth.js v5, optional)"]
   db[("Supabase Postgres<br/>service role, server-only<br/>(optional)")]
   kc["Kite Connect API<br/>api.kite.trade<br/>(user's own app, optional)"]
+  own[("Your own SQL database<br/>by connection string<br/>(optional)")]
   mcp["Kite MCP<br/>mcp.kite.trade<br/>(quick connect, optional)"]
+  brokers["Groww MCP · INDmoney MCP<br/>(read tools only, optional)"]
+  ollama["Ollama<br/>same machine or private network<br/>(typed questions in Ask, optional)"]
   mfapi["mfapi.in<br/>public NAV history<br/>(no key, cached a day)"]
 
   user -->|HTTPS| mw --> pages
@@ -54,8 +57,11 @@ flowchart LR
   mw <-->|sign in| google
   api --> db
   api --> embedded
+  api --> own
   api -->|holdings, MF, SIPs, MF orders| kc
   api -->|holdings, MF| mcp
+  api -->|holdings| brokers
+  api -->|question and figures| ollama
   api -->|fund NAVs| mfapi
 ```
 
@@ -63,7 +69,7 @@ flowchart LR
   backend ([decision 0007](decisions/0007-next-js-only.md)).
 - Every outside piece is optional. With no environment variables the app runs
   on the built-in database with demo data and no sign-in ([section 4c](#4c-modules-data-sources-and-the-built-in-database)).
-- The browser never talks to the database, Kite or mfapi.in directly. Every call goes through
+- The browser never talks to the database, a broker, Ollama or mfapi.in directly. Every call goes through
   an API route that resolves the user first.
 - The database is used as plain Postgres through supabase-js with the service
   role key, from the server only. Row-level security is on with no policies, so the anon key can
@@ -681,10 +687,10 @@ Settings lists the demo's made-up connections only then. Design record:
 [demo-makes-way](specs/demo-makes-way.md).
 
 Everything about brokers lives on its own page, **Settings → Brokers**
-(`/settings/brokers`, tabs General | Brokers | Account): the connections, then **All
-connectors**, one card per connector from `connectorCatalog` (on, off on this
-install with the data source that switches it on, or connected), then your own
-Kite app, the Kite sync token and manual holdings. Every sign-in returns there.
+(`/settings/brokers`): one list with a row per broker from `connectorCatalog`,
+its connections under it. **Connect** always does something: it signs in, opens
+the upload, or says which data source or key this install is missing. Your own
+Kite app, the Kite sync token and manual holdings follow. Every sign-in returns there.
 
 ```mermaid
 sequenceDiagram
@@ -909,7 +915,7 @@ CI jobs (`.github/workflows/ci.yml`), on every pull request:
 
 | Job | Runs |
 | --- | --- |
-| Type-check and build | `npm run lint`, `npm run knip`, `npm test`, `npm run docs:check`, `npm run build` |
+| Type-check and build | `npm run lint`, `npm run knip`, `npm run unused:css`, `npm test`, `npm run docs:schema -- --check`, `npm run docs:check`, `npm run build` |
 | Database migrations | `npm run db:migrate` twice against a fresh Postgres 16 (second run must apply nothing) |
 | Demo-mode smoke test | build, start with no environment, then `scripts/agents/smoke.py` (Python Playwright) opens every page and `scripts/agents/feature_checks.py` runs every feature check, at desktop and phone width; screenshots are uploaded |
 | Commit messages | Conventional Commits, no AI co-author lines, this document kept current, and feature docs kept current (`docs-check.ts --changed`) |
@@ -939,7 +945,7 @@ Details and branch names: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `src/middleware.ts`, `src/auth.config.ts` | access mode (open, google, locked) and module / data-source gate for every request (the ingest routes check their own token) |
 | `src/lib/config.ts`, `src/lib/modules.ts`, `src/lib/dataSources.ts`, `src/lib/useModules.ts` | configuration from the environment: access and storage mode, modules and data sources on for the install; module and source registries |
 | `src/lib/embeddedDb.ts`, `src/lib/postgrest.ts`, `src/lib/demoSeed.ts` | built-in database: PGlite with the migrations, a PostgREST subset for supabase-js, the demo data |
-| `src/lib/holdingsCsv.ts`, `src/app/api/portfolio/import`, `src/components/settings/`, `src/app/settings/` | manual data source: holdings CSV; Settings → General (modules, alerts, data sources), Settings → Brokers and Settings → Account (people, your data, activity), each a page inside `SettingsPage`; `SettingsTabs` switches between them |
+| `src/lib/holdingsCsv.ts`, `src/app/api/portfolio/import`, `src/components/settings/`, `src/app/settings/` | manual data source: holdings CSV; Settings → General (modules, alerts, data sources), Settings → Brokers, Settings → Database (owners) and Settings → Account (people, your data, activity), each a page inside `SettingsPage`; `SettingsTabs` switches between them |
 | `src/auth.ts`, `src/lib/access.ts`, `src/lib/apiAuth.ts` | Auth.js config, owner/member checks, API guards |
 | `src/lib/db.ts` | server-only database client: Supabase (10 s timeout) or the built-in database |
 | `src/lib/crypto.ts`, `src/lib/sealedSecrets.ts`, `src/lib/secretColumns.ts`, `src/lib/secretsStore.ts` | envelope encryption, the keys from the environment, every encrypted column, encrypting again after a key change |

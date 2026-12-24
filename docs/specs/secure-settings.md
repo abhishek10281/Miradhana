@@ -1,6 +1,6 @@
 # Secure settings: database and encryption
 
-- Status: Shipped
+- Status: Shipped (PR #26)
 - Owner agent: platform
 - Last updated: 2026-12-23
 

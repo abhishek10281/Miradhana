@@ -18,6 +18,8 @@ file under 100 lines and delete what stops being true.
 - 22 Dec 2026: every feature goes through the test-and-fix loop, keeps its
   documentation current, and ends with its pull request merged through
   `scripts/agents/ship.sh` ([decision 0012](docs/decisions/0012-feature-loop-and-merging.md)).
+- 24 Dec 2026: features.md marks what is done and always has a place to plan what's
+  next ([Planned](docs/features.md#planned)).
 - 22 Dec 2026: this file remembers the key decisions; add a row under "Key
   decisions" in the pull request that makes one.
 - 23 Dec 2026: every pull request that changes the screen shows screenshots, desktop
@@ -103,12 +105,8 @@ file under 100 lines and delete what stops being true.
 
 ## In flight
 
-- 22 Dec 2026, **Ask Miradhana**: a chat screen for typed and spoken questions.
-  Typed questions are built (suggested ones everywhere, free-form with Ollama);
-  goals, voice and the hand-over from the find box are next. Plan:
-  [specs/ask-miradhana.md](docs/specs/ask-miradhana.md).
-- 23 Dec 2026, **broker MCP router**: research and feature list only, not built.
-  Plan: [specs/broker-mcp-router.md](docs/specs/broker-mcp-router.md).
+What is in progress, planned and waiting for the owner is in
+[docs/features.md](docs/features.md#in-progress), not here.
 
 ## Good to know
 

@@ -1,8 +1,8 @@
 # Miradhana research: ideas still being worked out
 
 Ideas that need research, an experiment or a decision before they can be built.
-When an idea is decided, it moves to [features.md](features.md) as a 📋 planned
-row (or a pull request) and its section here becomes a short "Decided" note with
+When an idea is decided, it moves to the [Planned](features.md#planned) tables in
+features.md (or straight to a pull request) and its section here becomes a short "Decided" note with
 a link. Update this file in the same pull request that changes what we know.
 
 Status: 🔍 researching · 🧪 experiment planned · ❓ needs the owner's decision ·

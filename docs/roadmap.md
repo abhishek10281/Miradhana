@@ -1,9 +1,20 @@
 # Miradhana roadmap: fund data, optimizer and Order Assistant (phases 3–8)
 
-Status: **plan, nothing here is built yet.** Written 16 December 2026 from the
-owner's product brief and carried over when Miradhana was split out as its own
-app. Phases 1 (Plan refinement) and 2 (reverse SIP simulator) are shipped in
-Plan; this document starts where they stop. Branch names and migration numbers
+Status: **plan for phases 3–8, checked against the app on 24 December 2026.**
+Written 16 December 2026 from the owner's product brief and carried over when
+Miradhana was split out as its own app. Every other feature, done or planned, is
+in [features.md](features.md).
+
+| Phase | Status |
+| --- | --- |
+| 1. Plan refinement, 2. Reverse SIP simulator | ✅ Done, in Plan |
+| Projection basis | ✅ Decided: returns are added monthly |
+| Scaling first (decisions 0008 and 0009) | 📋 Waits for the owner |
+| 3. Fund data, 4. Fund Discovery, 5. Optimizer, 6. Scenarios | 📋 Planned |
+| 7. Saved plans | Saving, duplicating and comparing ✅ done; versions, tracking and export 📋 planned |
+| 8. Kite Order Assistant | 📋 Planned |
+
+This document starts where phase 2 stops. Branch names and migration numbers
 below are proposals.
 
 The brief's principle stays the frame: Miradhana is the investment intelligence
@@ -97,7 +108,7 @@ service role key, in 21 files under `src/lib`. Any host that isn't Supabase
 needs a plain Postgres driver for the tables it holds. The plan uses that as
 a seam: **fund data is public market data and gets its own database and its
 own server-only module** (`src/lib/fundDb.ts`, using the `postgres` package
-already in devDependencies). Personal data (Kite tokens, snapshots, plans,
+the app already uses for your own database). Personal data (Kite tokens, snapshots, plans,
 orders, budget, health) stays in Supabase, untouched.
 
 | Option | Free limit | Paid step | Fits 4 GB? | Work for Miradhana | Verdict |
@@ -128,7 +139,7 @@ public data, a breach exposes nothing personal.
 | Runner | Free limits | Fits |
 | --- | --- | --- |
 | Vercel Cron (Hobby) | 100 jobs per project, **once a day at most**, fires anywhere in the hour ([docs](https://vercel.com/docs/cron-jobs/usage-and-pricing)); functions run up to **300 s** with 2 GB ([limits](https://vercel.com/docs/functions/limitations)) | Daily scheme master and NAV sync (a 1.5 MB file, ~14,000 upserts) |
-| GitHub Actions (private repo) | $12 of included compute a month on GitHub Free, Linux 2-core at $0.006/minute, i.e. about 2,000 minutes ([billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)); schedules every 5 minutes at the shortest, can be delayed or dropped at busy times ([events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)) | One-off backfill (manual run), monthly AUM, TER, riskometer and holdings jobs, nightly metrics |
+| GitHub Actions (figures for a private repository; Miradhana's is public since the split, where standard runners are free) | $12 of included compute a month on GitHub Free, Linux 2-core at $0.006/minute, i.e. about 2,000 minutes ([billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)); schedules every 5 minutes at the shortest, can be delayed or dropped at busy times ([events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)) | One-off backfill (manual run), monthly AUM, TER, riskometer and holdings jobs, nightly metrics |
 | Supabase Cron (pg_cron) + Edge Functions | Edge Functions: 256 MB, 150 s wall clock on Free, 2 s CPU ([limits](https://supabase.com/docs/guides/functions/limits)); Cron recommends jobs under 10 minutes ([docs](https://supabase.com/docs/guides/cron)) | Not used: the fund data won't be in Supabase on the recommended path |
 | Cloudflare Workers Cron | 5 cron triggers per account, **10 ms CPU** per run, 128 MB ([limits](https://developers.cloudflare.com/workers/platform/limits/)) | Too little CPU to parse NAVAll.txt; rejected |
 | systemd timer on the Oracle VM | no limit | Possible, but jobs on the VM die with the VM; keep them in the repo instead |
@@ -264,24 +275,17 @@ flowchart LR
 
 ## Projection basis: returns once a year or monthly
 
-The owner wants a switch between **returns credited once a year (default)**,
-which is how Plan works today (`growWithReturns` in `src/lib/sipPlan.ts`),
-and **monthly compounding**, which the brief asks for in phase 2.
+✅ **Decided and done: monthly, with no switch.** The first plan was a setting to
+choose between returns credited once a year and monthly. Plan now always adds
+them monthly at `(1 + r)^(1/12) − 1`, and a SIP earns from the month after it is
+paid ([projections.md](projections.md)). For the phases below that means:
 
-- One synced setting, `projectionCompounding: "yearly" | "monthly"`, default
-  `"yearly"`, in the zustand store and `SYNC_KEYS`.
-- **Monthly** uses the effective monthly rate `(1 + r)^(1/12) − 1`, so a lump
-  sum grows by exactly `r` a year either way; only the timing of SIP returns
-  differs. Each SIP instalment is invested at the start of its month and earns
-  from that month. Both rules are written on screen under the chart.
 - Every projection in phases 5–7 (optimizer output, scenarios, saved plans,
-  progress tracking) takes the same setting, so numbers never disagree between
+  progress tracking) uses the same rule, so numbers never disagree between
   sections.
 - The Python service must reproduce the TypeScript projection exactly: a
   shared file of test cases (`scripts/fixtures/projection-cases.json`) runs in
   both test suites.
-- If phases 1–2 ship the switch, later phases just use it; if not, it is the
-  first pull request of phase 5 (owner: `finance`, which owns `src/lib/sim.ts`).
 
 ## Phase 3: Mutual fund data infrastructure
 
@@ -514,8 +518,7 @@ minimise `wᵀΣw` subject to `Σwᵢ = 1`, `wᵢ ≥ 0`, `wᵀμ ≥ R_required
 phase 4 to ≤ 150 funds before the solver).
 
 **Data model (Supabase, personal).** `optimization_runs`: `user_id`, `id`,
-`created_at`, `inputs jsonb` (goal, SIP, profile, constraints, universe,
-compounding setting), `model_version`, `fund_data_as_of`, `status`,
+`created_at`, `inputs jsonb` (goal, SIP, profile, constraints, universe), `model_version`, `fund_data_as_of`, `status`,
 `result jsonb` (weights, SIPs, risk contribution, rationale),
 `validation jsonb`. Migration `0013` or the next free number.
 
@@ -530,8 +533,7 @@ Simulator, profile, mode), then per fund: category, allocation bar (never a
 pie), SIP, risk contribution, expense ratio and a one-line reason. Assumptions
 and the out-of-sample table sit under a closed "How this was worked out".
 
-**Dependencies.** Phases 2, 3 and 4; decision 0008 accepted; the projection
-switch.
+**Dependencies.** Phases 2, 3 and 4; decision 0008 accepted.
 
 **Risks.** Bundle size on Vercel (measure first); a solver failing on a badly
 conditioned matrix (shrinkage, and a clear error rather than a guess); false
@@ -750,7 +752,7 @@ confirmation gate and a report template, and works with no direct execution.
 ```mermaid
 flowchart TD
   s0["Decisions 0008 and 0009 accepted"] --> s1
-  p12["Phases 1–2<br/>(feat/plan-goal-simulator)"] --> p5
+  p12["Phases 1–2<br/>(done)"] --> p5
   s1["Fund database plumbing<br/>(platform)"] --> p3a["Daily NAV sync<br/>(finance-mf)"]
   p3a --> p3b["Backfill + quality<br/>(finance-mf, platform)"]
   p3b --> p3c["Metadata: TER, AUM, riskometer,<br/>managers, benchmarks"]
@@ -759,7 +761,6 @@ flowchart TD
   p3d --> p4
   s2["Optimizer service skeleton<br/>(platform)"] --> p5["Phase 5 optimizer"]
   p4 --> p5
-  sw["Projection switch<br/>(if not in phases 1–2)"] --> p5
   p5 --> p6["Phase 6 scenarios"]
   p5 --> p7["Phase 7 saved plans"]
   p7 --> p8["Phase 8 Order Assistant"]
@@ -775,15 +776,14 @@ flowchart TD
 | 6 | Holdings and sector allocation (owner's AMCs first) | `feat/mf-data-holdings` | `finance-mf` | L |
 | 7 | Optimizer service skeleton: FastAPI, signing, health, CI, hosting | `feat/optimizer-service` | `platform` | M |
 | 8 | Metrics job and Fund Discovery | `feat/fund-discovery` | `finance-mf` | M |
-| 9 | Projection switch (if not already shipped) | `feat/projection-compounding` | `finance` | S |
-| 10 | Optimizer model, validation and UI | `feat/portfolio-optimizer` | `finance-optimizer` | L |
-| 11 | Scenarios and stress tests | `feat/plan-scenarios` | `finance` | M |
-| 12 | Saved plans and tracking | `feat/saved-plans` | `finance-mf` | M |
-| 13 | Order Assistant: capabilities, change planner, Prompt Generator, verification | `feat/kite-order-assistant` | `finance` | L |
+| 9 | Optimizer model, validation and UI | `feat/portfolio-optimizer` | `finance-optimizer` | L |
+| 10 | Scenarios and stress tests | `feat/plan-scenarios` | `finance` | M |
+| 11 | Saved plan versions and tracking | `feat/saved-plans` | `finance-mf` | M |
+| 12 | Order Assistant: capabilities, change planner, Prompt Generator, verification | `feat/kite-order-assistant` | `finance` | L |
 
 Sizes: **S** about a day, **M** a few days, **L** one to two weeks of focused
 work. Migration numbers are taken at the time of each pull request (the next
-free number after `0012` in `supabase/migrations/`; the fund database numbers
+free number after `0011` in `supabase/migrations/`; the fund database numbers
 its own from `0001`).
 
 ## Open questions for the owner

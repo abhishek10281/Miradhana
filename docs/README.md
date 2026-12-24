@@ -15,7 +15,7 @@ this map and the records current.
 | [database.md](database.md) | Every table, column and index, generated from `supabase/migrations/` | `npm run docs:schema` (CI checks) |
 | [api.md](api.md) | Every API route with method, request, response and auth, plus a change log | changes under `src/app/api/` (CI checks) |
 | [../DESIGN.md](../DESIGN.md) | The design system: tokens (colour, type, spacing, shape, motion), components, data-visualisation rules | UI changes |
-| [features.md](features.md) | Every feature and its status (shipped, planned, needs outside data) | every feature |
+| [features.md](features.md) | Every feature and where it stands: done, in progress or planned, and [how to plan a new one](features.md#plan-a-new-feature) | every feature |
 | [specs/](specs/TEMPLATE.md) | One design record per feature: problem, flow, screens, data model, API, logic, privacy, checks | every feature (see below) |
 | [decisions/](decisions/README.md) | Decisions between real alternatives, with their reasons | when a change picks one way over another |
 | [self-hosting.md](self-hosting.md) | Running your own Miradhana with your own database | platform changes |
@@ -28,7 +28,9 @@ this map and the records current.
 ## Feature design records
 
 Written before the code (step 1 of the loop) from [specs/TEMPLATE.md](specs/TEMPLATE.md),
-and updated in the same pull request as any change to the feature.
+and updated in the same pull request as any change to the feature. Status is
+Planned, Building or Shipped, the same as in the record itself; what is planned
+without a record yet is in [features.md](features.md#planned).
 
 | Record | Feature | Owner agent | Status |
 | --- | --- | --- | --- |
@@ -39,9 +41,9 @@ and updated in the same pull request as any change to the feature.
 | [specs/secure-settings.md](specs/secure-settings.md) | Settings → Database: your own database by connection string, envelope encryption, key changes | platform | Shipped |
 | [specs/any-sql-database.md](specs/any-sql-database.md) | MySQL, MariaDB, SQL Server and SQLite beside Postgres | platform | MySQL and MariaDB shipped |
 | [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |
-| [specs/simpler-screens.md](specs/simpler-screens.md) | Gold and blue theme, money first, calmer warnings, one box deep, long pages split into tabs | platform | Building |
+| [specs/simpler-screens.md](specs/simpler-screens.md) | Gold and blue theme, money first, calmer warnings, one box deep, long pages split into tabs | platform | Shipped |
 | [specs/broker-mcp-router.md](specs/broker-mcp-router.md) | One MCP server that routes an assistant to your connected brokers (research) | architect, then finance-brokers and platform | Planned |
-| [specs/ask-miradhana.md](specs/ask-miradhana.md) | Ask Miradhana: typed and spoken questions about your own data | architect, then platform and finance | Planned |
+| [specs/ask-miradhana.md](specs/ask-miradhana.md) | Ask Miradhana: typed and spoken questions about your own data | architect, then platform and finance | Typed questions shipped; goals, tax and voice planned |
 
 Features shipped before records existed are described in architecture.md and
 features.md; the `docs` agent adds their records as they next change.

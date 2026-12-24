@@ -17,7 +17,7 @@ isn't done until its docs are.
 | `docs/architecture.md` | routes, migrations, middleware, modules, data sources or brokers change: diagrams, code map, data model |
 | `docs/database.md` | a migration is added: run `npm run docs:schema`, never edit it by hand |
 | `DESIGN.md` | tokens, components or visual rules change |
-| `docs/features.md` | a feature's status changes |
+| `docs/features.md` | a feature is planned, started or finished: its row moves from Planned to In progress, then becomes a ✅ entry (steps under "Plan a new feature") |
 | `README.md` | anything a person setting up or using Miradhana sees: modules, data sources, settings |
 | `docs/decisions/` | a change picks one way over real alternatives |
 

@@ -73,7 +73,8 @@ Every pull request fills in the template's three records:
 - Configuration comes only from environment variables, read in `src/lib/config.ts`
   (one exception: an owner may save the database connection in Settings, decision 0018);
   every add-on stays optional and the app must keep running with none set.
-- Docs in the same pull request: `docs/features.md` (status), `docs/research.md`
+- Docs in the same pull request: `docs/features.md` (move the feature between Planned,
+  In progress and Done; steps under "Plan a new feature"), `docs/research.md`
   (ideas still being worked out; move a decided idea to features.md), `docs/architecture.md`
   (CI requires it when API routes, migrations, middleware, modules or data sources change),
   `docs/api.md`, README when user-facing.
@@ -125,7 +126,7 @@ finance (parent: routes finance work, owns shared finance code, reviews and merg
 ├── finance-mf         mutual funds, SIPs, plan and insights
 ├── finance-stocks     stocks and the tradebook
 ├── finance-budget     budget, spending, net worth, SWP and STP
-├── finance-brokers    broker connections (Zerodha, Groww, Angel One), CAS import, read-only rule; keeps integrations current
+├── finance-brokers    broker connections (Zerodha, Groww, INDmoney, Angel One), CAS import, read-only rule; keeps integrations current
 └── finance-kite-sync  pulls the latest records from Kite (read-only) into the database, on request
 architect              researches and plans features that aren't designed yet: design and decision records, in a loop that attacks its own plan; no feature code
 docs                   documentation: design records, api, architecture, database, design system; reviews every pull request's docs
