@@ -5,6 +5,9 @@ is wired: a new service, data store, sign-in route, API route group, or a change
 to the release flow. Record the reasoning behind bigger choices as an
 [architecture decision](../decisions/README.md).
 
+This document says how things are wired. Why they are designed that way, what
+happens when they fail and the known limits are in the [system design](system-design.md).
+
 Diagrams are [Mermaid](https://mermaid.js.org); GitHub renders them inline.
 
 - [1. System overview](#1-system-overview)

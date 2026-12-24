@@ -95,6 +95,7 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 
 | Feature | What it would do | Waits on |
 | --- | --- | --- |
+| Database trouble shown as an error | When the saved portfolio can't be read, say so instead of showing an empty one, save nothing, and keep two syncs at once apart ([known limits](../reference/system-design.md#11-known-limits)). | Nothing |
 | Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026. Design notes: [specs/sign-in.md](../specs/sign-in.md#open-questions). | Google sign-in on the live site |
 | Copy data between databases | Move what you have into a newly connected database. Design notes: [specs/any-sql-database.md](../specs/any-sql-database.md#open-questions). | Nothing |
 | Deploy button | One-click Vercel deploy that asks for each variable. | Nothing |
