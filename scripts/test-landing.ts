@@ -1,5 +1,5 @@
 /* Unit tests for the landing page's example planner and figures: src/lib/landing.ts. */
-import { EXAMPLE_RATES, EXAMPLE_TARGETS, EXAMPLE_TAX, EXAMPLE_YEARS, examplePlan, isOutsideApp, landingDoors, sharePath, sunMood } from "../src/lib/landing";
+import { EXAMPLE_RATES, EXAMPLE_TARGETS, EXAMPLE_TAX, EXAMPLE_YEARS, SUN_EXPLODES_AT, SUN_GIGGLES_AT, examplePlan, isOutsideApp, landingDoors, sharePath, sunMood } from "../src/lib/landing";
 import { EMPTY_TAX_INPUTS, NO_GAINS, taxUnderRegime } from "../src/lib/incomeTax";
 
 let pass = 0;
@@ -27,7 +27,10 @@ const rising = (moods: number[]) => moods.every((mood, index) => index === 0 || 
 ok(rising(EXAMPLE_RATES.map((rate) => sunMood(10_000_000, 15, rate))), "the sun gets happier with every step up in return");
 ok(rising(EXAMPLE_TARGETS.map((target) => sunMood(target, 15, 10))), "and with every bigger goal");
 ok(sunMood(10_000_000, 15, 6) < -0.4 && sunMood(10_000_000, 15, 10) > 0 && sunMood(10_000_000, 15, 12) > 0.6, "it is angry at 6%, content at 10% and delighted at 12%");
-ok(everyPlan.length > 0 && EXAMPLE_TARGETS.every((target) => EXAMPLE_RATES.every((rate) => [EXAMPLE_YEARS.min, EXAMPLE_YEARS.max].every((years) => Math.abs(sunMood(target, years, rate)) <= 1))), "its mood stays between -1 and 1");
+ok(everyPlan.length > 0 && EXAMPLE_TARGETS.every((target) => EXAMPLE_RATES.every((rate) => [EXAMPLE_YEARS.min, EXAMPLE_YEARS.max].every((years) => sunMood(target, years, rate) >= -2 && sunMood(target, years, rate) <= 1))), "its mood stays between -2 and 1");
+ok(EXAMPLE_TARGETS.every((target) => [EXAMPLE_YEARS.min, EXAMPLE_YEARS.max].every((years) => sunMood(target, years, 2) <= SUN_EXPLODES_AT && sunMood(target, years, 6) > SUN_EXPLODES_AT)), "2% always makes it explode, 6% never does");
+ok(sunMood(10_000_000, 15, 12) >= SUN_GIGGLES_AT && sunMood(10_000_000, 15, 10) < SUN_GIGGLES_AT, "it giggles at 12%, not at 10%");
+ok(sunMood(10_000_000, 15, 4) < -1 && sunMood(10_000_000, 15, 4) > SUN_EXPLODES_AT, "at 4% it is furious but still in one piece");
 
 ok(sharePath([0, 0.5, 1], 100, 40) === "M0.0 40.0L50.0 20.0L100.0 0.0", "a path runs from the ground to the top");
 ok(sharePath([1], 100, 40) === "", "one point draws nothing");

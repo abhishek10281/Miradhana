@@ -29,10 +29,17 @@ registered with SEBI and is only a planner.
 - **Planner**: one coloured panel with the SIP a month, the money put in and
   the SIP if it earns nothing; goal, time and assumed return along the bottom;
   under it a line saying it is arithmetic, not a forecast or advice.
-- **The sun's face** (`MoodSun`, asked for by the owner): it smiles and swells
-  as the assumed return, the goal or the years go up, and frowns, darkens and
-  shakes once as they go down. The line under the controls says it only reacts
-  to the numbers chosen. Without motion for visitors who ask for less.
+- **The sun's face** (`MoodSun`, asked for by the owner) follows the numbers:
+  - at the best returns (12%) it giggles: eyes squeezed shut, tongue out, rays and sparkles;
+  - below that it smiles and swells less and less, and blinks now and then;
+  - at 6% it frowns, darkens and shakes once;
+  - at 4% it turns red, trembles and steams;
+  - at 2% it swells, explodes, and comes back up scorched and dazed. It explodes
+    once each time the choices push it over the edge, not in a loop.
+
+  The line under the controls says it only reacts to the numbers chosen.
+  Visitors who ask for less motion get the faces without the movement, and
+  the scorched face without the explosion.
 - **Questions**: five questions and, beside them, a small copy of the app's
   answer, marked "Made-up figures".
 - **Steps**: four overlapping cards, from connecting a broker to following SIPs.
@@ -72,7 +79,8 @@ None. The menu and the settings sync stay off on this page, so it makes no API c
 
 `src/lib/landing.ts`: `examplePlan` runs Plan's own `simulateGoal` from
 nothing, with a flat SIP and one return added monthly; `sunMood` turns the
-choices into the sun's mood, -1 to 1, mostly from the return; `isOutsideApp` names
+choices into the sun's mood, 1 down to -2, mostly from the return, with every
+point under 6% counting double (`SUN_GIGGLES_AT`, `SUN_EXPLODES_AT`); `isOutsideApp` names
 the screens that stand outside the app. The tax example is checked against
 `src/lib/incomeTax.ts`, so a change of rules fails a test rather than leaving
 an old figure on the page.
@@ -90,7 +98,7 @@ return; every projection sits beside the figure with no return.
   rises with the return and the goal, the tax figures
   match the Tax tab's rules.
 - `scripts/agents/features/landing.py`: works every control and compares the
-  answer with the formula, checks the sun is happy at 12% and angry at 6%, opens every question, checks the SEBI and
+  answer with the formula, checks the sun giggles at 12%, is angry at 6%, furious at 4% and scorched after exploding at 2%, opens every question, checks the SEBI and
   made-up-figure wording, that no menu shows, that no API is called and that
   nothing scrolls sideways.
 

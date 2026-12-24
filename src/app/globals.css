@@ -1110,19 +1110,68 @@ tr.subrow td { background: var(--surface-2); }
 
 /* the sun with a face (MoodSun) */
 .land-sun { position: absolute; bottom: 0; width: calc(var(--land-sun) * 2); height: var(--land-sun); }
-.land-sun svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; }
+.land-sun svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.land-sun :is(.land-sun-swell, .land-sun-whole) { transform-origin: 100px 100px; }
 .land-sun-line path { fill: none; stroke: var(--on-action); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .land-sun-line .land-sun-mouth, .land-sun-eyes { fill: var(--on-action); }
+.land-sun-eyes ellipse { transform-box: fill-box; transform-origin: center; animation: land-blink 4.5s infinite; }
 .land-sun-cheeks { fill: var(--warn); }
+.land-sun-rays { stroke: var(--logo-sun); stroke-width: 7; stroke-linecap: round; transform-origin: 100px 100px; animation: land-sway 3s ease-in-out infinite alternate; }
+.poster .land-sun-rays { display: none; }
+.land-sun-steam { fill: var(--steam, var(--mute)); opacity: 0; }
+.land-sun-steam circle { transform-box: fill-box; transform-origin: center; }
+.land-sun-soot { fill: var(--on-action); opacity: 0; }
+.land-sun.happy .land-sun-whole { animation: land-bob 1.6s ease-in-out infinite; }
+.land-sun.giggling .land-sun-whole { animation: land-giggle 1.5s ease-in-out infinite; }
+.land-sun.giggling .land-sun-rays { animation-duration: .8s; }
+.poster .land-sun.giggling .land-sun-whole { animation: land-bob 1.6s ease-in-out infinite; }
+.poster .land-sun-sparkles { display: none; }
+.land-sun-sparkles { fill: var(--action); }
+.land-sun-sparkles path { animation: land-twinkle 1.2s ease-in-out infinite; }
+.land-sun-sparkles path:nth-child(even) { animation-delay: .6s; }
+.land-sun-line .land-sun-tongue { fill: var(--loss-line); stroke: none; }
 .land-sun.angry { animation: land-shake .45s ease-in-out; }
+.land-sun.furious .land-sun-whole { animation: land-tremble .16s linear infinite; }
+.land-sun:is(.furious, .scorched) .land-sun-steam { opacity: 1; }
+.land-sun:is(.furious, .scorched) .land-sun-steam circle { animation: land-puff 1.3s ease-out infinite backwards; }
+.land-sun-steam circle:nth-child(2) { animation-delay: .35s !important; } .land-sun-steam circle:nth-child(3) { animation-delay: .7s !important; } .land-sun-steam circle:nth-child(4) { animation-delay: 1s !important; }
+.land-sun.scorched .land-sun-steam circle { animation-duration: 2.6s; }
+.land-sun.scorched .land-sun-soot { opacity: .5; }
+.land-sun.blast-fuse .land-sun-whole { animation: land-fuse 1.1s ease-in forwards; }
+.land-sun.blast-burst .land-sun-whole, .land-sun.blast-burst .land-sun-steam { opacity: 0; animation: none; }
+.land-sun.blast-scorched .land-sun-whole { animation: land-return .7s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.land-sun-flash { fill: var(--action); transform-origin: 100px 70px; animation: land-flash .45s ease-out forwards; }
+.land-sun-ring { fill: none; stroke: var(--action); stroke-width: 10; transform-origin: 100px 70px; animation: land-ring .8s ease-out forwards; }
+.land-sun-piece { fill: var(--loss-line); animation: land-fly 1.25s cubic-bezier(.1, .7, .4, 1) forwards; }
+.land-sun-piece.piece-1 { fill: var(--logo-sun); } .land-sun-piece.piece-2 { fill: var(--warn); }
+.land-panel:has(.blast-burst) { animation: land-jolt .5s linear; }
+@keyframes land-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes land-sway { from { rotate: -5deg; } to { rotate: 5deg; } }
+@keyframes land-bob { 50% { transform: scale(1.03, .96); } }
+@keyframes land-giggle {
+  0%, 60%, 100% { transform: none; }
+  6%, 22%, 38% { transform: translateY(-5px) rotate(-2.5deg) scale(.99, 1.04); } 14%, 30%, 46% { transform: translateY(0) rotate(2.5deg) scale(1.04, .95); }
+}
+@keyframes land-twinkle { 0%, 100% { scale: .2; opacity: 0; } 50% { scale: 1.1; opacity: 1; } }
 @keyframes land-shake { 20%, 60% { translate: -5px; } 40%, 80% { translate: 5px; } }
+@keyframes land-tremble { 25% { transform: translate(-1.5px, 0); } 75% { transform: translate(1.5px, 0); } }
+@keyframes land-puff { from { opacity: .8; transform: scale(.5); } to { opacity: 0; transform: translateY(-46px) scale(2.2); } }
+@keyframes land-fuse {
+  12%, 36%, 60%, 84% { transform: translateX(-3px) scale(1.04); } 24%, 48%, 72% { transform: translateX(3px) scale(1.08); }
+  90% { transform: scale(.9); } 100% { transform: scale(1.22); }
+}
+@keyframes land-flash { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(2); } }
+@keyframes land-ring { from { opacity: 1; transform: scale(.6); } to { opacity: 0; transform: scale(2.8); stroke-width: 1; } }
+@keyframes land-fly { from { transform: translate(100px, 70px); } 70% { opacity: 1; } to { opacity: 0; transform: translate(calc(100px + var(--fly-x)), calc(90px + var(--fly-y))) rotate(400deg); } }
+@keyframes land-return { from { transform: translateY(110px); } }
+@keyframes land-jolt { 15%, 55% { translate: -7px 4px; } 35%, 75% { translate: 7px -4px; } }
 
 /* planner: the answer over the sun, and under it what the visitor sets */
 .land-controls { position: relative; display: grid; grid-template-columns: auto minmax(160px, 1fr) auto; gap: var(--s5) var(--s6); align-items: start; min-height: 124px; margin: 0 calc(var(--panel-pad) * -1) calc(var(--panel-pad) * -1); padding: 24px var(--panel-pad); background: var(--surface); color: var(--ink); }
 .land-controls fieldset { margin: 0; padding: 0; border: 0; }
 .land-controls :is(legend, label) { display: block; padding: 0; margin-bottom: 8px; font: var(--type-label); color: var(--mute); }
 .land-controls label b { margin-left: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.land-answer { display: grid; gap: 6px; }
+.land-answer { position: relative; z-index: 1; display: grid; gap: 6px; }
 .land-answer b { font: 560 clamp(2.25rem, 1rem + 5vw, 5rem)/1.1 var(--font-display); letter-spacing: -.05em; white-space: nowrap; }
 .land-answer span { font-size: var(--t-lg); }
 .land-caveat { margin-top: var(--s5); font-size: var(--t-sm); color: var(--mute); }
@@ -1188,6 +1237,8 @@ tr.subrow td { background: var(--surface-2); }
   .land-nav nav { display: none; }
   .land-nav > .btn { margin-left: auto; }
   .land-controls { grid-template-columns: minmax(0, 1fr); }
+  .land-controls .seg { display: flex; }
+  .land-controls .seg button { flex: 1; padding-inline: 0; }
   .land-two, .land-ask, .land-limits { grid-template-columns: 1fr; }
   .land-questions button { padding-block: 12px; font-size: var(--t-md); }
   .land-reply { min-height: 430px; border-radius: 22px; }
@@ -1250,7 +1301,7 @@ tr.subrow td { background: var(--surface-2); }
 @keyframes land-pop { from { opacity: 0; scale: .6; } }
 .land-bubble-sips { left: calc(50% - 440px); background: var(--action); color: var(--on-action); rotate: -5deg; }
 .land-bubble-lots { right: calc(50% - 560px); background: var(--c-2); color: var(--bg); rotate: 7deg; }
-.land-panel { position: relative; display: grid; align-content: space-between; min-height: 560px; margin-top: var(--s6); --panel-pad: clamp(20px, 3vw, 40px); padding: var(--panel-pad); border-radius: 32px; overflow: hidden; background: var(--c-8); color: var(--bg); }
+.land-panel { position: relative; display: grid; align-content: space-between; min-height: 560px; margin-top: var(--s6); --panel-pad: clamp(20px, 3vw, 40px); padding: var(--panel-pad); border-radius: 32px; overflow: hidden; background: var(--c-8); color: var(--bg); --steam: var(--bg); }
 .land-panel .land-sun { right: clamp(24px, 6vw, 88px); bottom: 124px; }
 .land-strip ul { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: var(--s6) 0 0; padding: 0; list-style: none; }
 .land-strip li { display: grid; align-content: start; gap: 6px; padding: 20px; border-radius: 24px; background: var(--surface); }
@@ -1280,7 +1331,7 @@ tr.subrow td { background: var(--surface-2); }
   .art-lots i { height: 11px; }
   .land-bubble-lots { right: 16px; } .land-bubble-sips { left: 16px; top: auto; bottom: -22px; } .land-bubble-sips::after { bottom: auto; top: -5px; }
   .land-panel { min-height: 0; border-radius: 26px; }
-  .land-panel .land-sun { position: relative; right: 0; bottom: 0; margin: 28px auto 0; }
+  .land-panel .land-sun { position: relative; right: 0; bottom: 0; margin: 48px auto 0; }
   .land-stair { height: auto; }
   .land-stair .poster { position: relative; left: calc(var(--step) * (100% - 230px) / 3); top: 0; width: 230px; margin-top: calc(min(var(--step), 1) * -120px); }
 }

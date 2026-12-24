@@ -50,7 +50,7 @@ file under 100 lines and delete what stops being true.
 - 24 Dec 2026, **a public landing page** at `/welcome`, asked for by the owner. It presents Miradhana as a
   planner, says it isn't registered with SEBI, and never promises a return: every projection
   on it uses a return the visitor picks, beside the figure with no return. The owner chose the coloured cards over the horizon design, and asked
-  for the sun that gets happier or angrier with the numbers ([specs/landing.md](docs/specs/landing.md)).
+  for the sun that gets happier or angrier with the numbers, giggles at the best returns and turns red and explodes at really low ones ([specs/landing.md](docs/specs/landing.md)).
 - 24 Dec 2026, **the logo is the owner's**: sun, star and two horizon lines, MIRADHANA in
   capitals, tagline "The future over the ground", with its own three colours
   ([DESIGN.md](DESIGN.md), Logo).
