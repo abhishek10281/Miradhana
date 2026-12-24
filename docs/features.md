@@ -28,16 +28,16 @@ request that changes a feature.
 | Ask | Ask box on every page, 24 ready-made questions, typed questions with a local model |
 | Brokers | Zerodha (quick connect or own app), Groww, INDmoney, Angel One by file, CAS statement, one portfolio with a pill per broker |
 | Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs |
-| Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites, export and deletion |
+| Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites, the demo at `/demo`, export and deletion |
 | Self-hosting | Runs with no settings, modules and data sources to switch on, one-command migrations, setup check, guide |
 
 ## In progress
 
 | Feature | What it does | Pull request | Left to do |
 | --- | --- | --- | --- |
-| Google sign-in, finished, with the demo at `/demo` | Sign-in locks the app when half set up, and visitors can open the demo on the same address. | [#24](https://github.com/abhishek10281/Miradhana/pull/24) | Merge, then the owner fills in the live site's keys 🔑 |
-| Landing page | A public first page that says what Miradhana is: a planner, not SEBI-registered advice. | None yet | Build after #24 |
-| Settings → Database clean-up | A clearer form, from a design review. | None yet | Build after #24 |
+| Google sign-in on the live site 🔑 | Sign-in and the demo at `/demo` are done; the live site still runs without them. | [#24](https://github.com/abhishek10281/Miradhana/pull/24), merged | The owner sets up the database and fills in the keys ([steps](self-hosting.md#3-hosted-for-several-people)) |
+| Landing page | A public first page that says what Miradhana is: a planner, not SEBI-registered advice. | None yet | Build |
+| Settings → Database clean-up | A clearer form, from a design review. | None yet | Build |
 
 ## Planned
 
@@ -97,6 +97,7 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 
 | Feature | What it would do | Waits on |
 | --- | --- | --- |
+| Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026. Design notes: [specs/sign-in.md](specs/sign-in.md#open-questions). | Google sign-in on the live site |
 | Copy data between databases | Move what you have into a newly connected database. Design notes: [specs/any-sql-database.md](specs/any-sql-database.md#open-questions). | Nothing |
 | Deploy button | One-click Vercel deploy that asks for each variable. | Nothing |
 | Docker image for the app | Run Miradhana with a data volume with one `docker run`. | Nothing |
@@ -580,10 +581,6 @@ from Insights, over 20 years.
 - It has its own in-memory database and saves nothing. Brokers, owner pages and the install's own model stay shut.
 - Signed in, `/demo` offers to sign out first, so your own money and the demo never share a screen.
 - Take `demo` out of `MIRADHANA_DATA_SOURCES` to switch it off.
-
-| Planned | What it would do | Status |
-| --- | --- | --- |
-| Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026, to be built after sign-in. Design notes: [specs/sign-in.md](specs/sign-in.md#open-questions). | 📋 |
 
 ### ✅ Several brokers, one portfolio: Zerodha, Groww, INDmoney, Angel One
 
