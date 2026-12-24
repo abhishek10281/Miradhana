@@ -29,9 +29,12 @@ const CHOICES: DatabaseChoice[] = [
  * The form that connects a SQL database: which kind, its connection string
  * (hidden like a password; a pasted one picks its own kind) or file name, an optional CA certificate, then Test and Connect. When the
  * database has no Miradhana tables yet, it asks before creating them. What was
- * typed lives only in this form and goes when it closes.
+ * typed lives only in this form and goes when it closes. `personal` is an
+ * invited person connecting their own, where a file on the server is no choice.
  */
-export function DatabaseForm({ onConnected, onCancel }: { onConnected: () => void; onCancel: () => void }) {
+export function DatabaseForm({ personal = false, onConnected, onCancel }: { personal?: boolean; onConnected: () => void; onCancel: () => void }) {
+  const choices = personal ? CHOICES.filter((option) => option.id !== "sqlite") : CHOICES;
+  const address = personal ? "/api/me/database" : "/api/settings/database";
   const [choice, setChoice] = useState(CHOICES[0]);
   const [url, setUrl] = useState("");
   const field = useRef<HTMLInputElement>(null);
@@ -52,7 +55,7 @@ export function DatabaseForm({ onConnected, onCancel }: { onConnected: () => voi
 
   const type = (text: string) => {
     setUrl(text);
-    const pasted = CHOICES.find((option) => option.scheme.test(text.trim()));
+    const pasted = choices.find((option) => option.scheme.test(text.trim()));
     if (pasted) setChoice(pasted);
     changed();
   };
@@ -63,13 +66,13 @@ export function DatabaseForm({ onConnected, onCancel }: { onConnected: () => voi
       setError(isFile ? "Type a name for the file first, such as miradhana.db." : "Paste your database's connection string first.");
       return field.current?.focus();
     }
-    const address = isFile && !choice.scheme.test(typed) ? `sqlite:${typed}` : typed;
+    const connection = isFile && !choice.scheme.test(typed) ? `sqlite:${typed}` : typed;
     setBusy(step);
     setError(null);
-    const response = await fetch(step === "test" ? "/api/settings/database/test" : "/api/settings/database", {
+    const response = await fetch(step === "test" ? `${address}/test` : address, {
       method: step === "test" ? "POST" : "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url: address, certificate: (!isFile && certificate) || undefined, createTables }),
+      body: JSON.stringify({ url: connection, certificate: (!isFile && certificate) || undefined, createTables }),
     }).catch(() => null);
     const answer = ((await response?.json().catch(() => null)) ?? {}) as ConnectAnswer;
     if (step === "connect" && response?.ok) {
@@ -96,7 +99,7 @@ export function DatabaseForm({ onConnected, onCancel }: { onConnected: () => voi
       }}
     >
       <div className="seg" role="group" aria-label="Kind of database">
-        {CHOICES.map((option) => (
+        {choices.map((option) => (
           <button
             key={option.id}
             type="button"
@@ -141,7 +144,7 @@ export function DatabaseForm({ onConnected, onCancel }: { onConnected: () => voi
       <p id="database-url-help" className="small mute">
         {isFile ? "For example" : "It looks like"} <code className="wrap-anywhere">{choice.example}</code>. {choice.hint}
       </p>
-      <p className="small mute">{isFile ? "The file isn't encrypted, so protect the server's disk." : "It's saved encrypted and never shown again."} Your current data isn&apos;t copied over.</p>
+      <p className="small mute">{isFile ? "The file isn't encrypted, so protect the server's disk." : "It's saved encrypted and never shown again."} {personal ? "It has to accept connections from the internet." : "Your current data isn't copied over."}</p>
       {!isFile && (
         <details open={certificateOpen} onToggle={(event) => setCertificateOpen(event.currentTarget.open)}>
           <summary className="small">{choice.id === "postgres" ? "Add a server certificate (Supabase needs one)" : "Add a server certificate"}</summary>

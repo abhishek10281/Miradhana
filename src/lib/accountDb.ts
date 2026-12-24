@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
 import { forgetAccess } from "@/lib/access";
+import { NO_DATABASE, forgetPersonDatabase } from "@/lib/personDatabase";
 import { readMigrations } from "@/lib/migrationFiles";
 import { tablesCreatedBy, userTables, type UserTable } from "@/lib/migrations";
 import { withoutSecrets, type HistoryRow, type HoldingRow } from "@/lib/account";
@@ -12,6 +13,8 @@ import { recordAudit } from "@/lib/auditDb";
 const PAGE_SIZE = 1000;
 /** Hard stop so a runaway table can't hang an export. */
 const MAX_PAGES = 200;
+/** Deleted last, in this order: the way to the person's own database is needed until everything in it is gone. */
+const LAST = ["person_databases", "members"];
 
 type Row = Record<string, unknown>;
 
@@ -101,13 +104,15 @@ export async function deleteAccount(email: string): Promise<{ removed: Record<st
   const failed: string[] = [];
   // Audit entries and the invite go last, so a failure part-way leaves the person able to sign in and try again.
   const ordered: { table: string; userColumn: string }[] = [
-    ...tables.filter((table) => table.table !== "members"),
+    ...tables.filter((table) => !LAST.includes(table.table)),
     { table: "audit_log", userColumn: "actor" },
-    ...tables.filter((table) => table.table === "members"),
+    ...tables.filter((table) => LAST.includes(table.table)).sort((first, second) => LAST.indexOf(first.table) - LAST.indexOf(second.table)),
   ];
   for (const { table, userColumn } of ordered) {
     const { data, error } = await client.from(table).delete().eq(userColumn, email).select(userColumn);
     if (error) {
+      // Someone who never connected a database has nothing there to delete.
+      if (error.code === NO_DATABASE) continue;
       // A table from a migration that isn't applied yet simply isn't there.
       if (!/does not exist|PGRST205|Could not find the table/i.test(`${error.message} ${error.code}`)) failed.push(table);
       continue;
@@ -117,6 +122,7 @@ export async function deleteAccount(email: string): Promise<{ removed: Record<st
   // Other people's entries that name this person (e.g. "Invited ...") keep the event but not the email.
   await client.from("audit_log").update({ target: DELETED_ACTOR }).eq("target", email);
   forgetAccess(email);
+  forgetPersonDatabase(email);
   const total = Object.values(removed).reduce((sum, count) => sum + count, 0);
   await recordAudit(DELETED_ACTOR, "account_deleted", { detail: { rows: total, tables: Object.keys(removed).length } });
   return { removed, failed };

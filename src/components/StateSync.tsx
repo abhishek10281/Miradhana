@@ -86,6 +86,8 @@ function Syncer() {
           } catch {}
         }
       }
+      // Nowhere to save yet: their own database comes first, and connecting it reloads the page.
+      if (me?.needsDatabase) return setStatus("off");
       let result: { configured: boolean; state?: Record<string, { value: unknown }> };
       try {
         const response = await fetch("/api/state", { cache: "no-store" });

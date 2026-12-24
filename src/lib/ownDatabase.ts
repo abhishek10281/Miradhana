@@ -30,8 +30,8 @@ export interface OwnDatabase {
   close: () => Promise<void>;
 }
 
-/** Where a connection came from. */
-export type DatabaseOrigin = "environment" | "settings";
+/** Where a connection came from: the server's environment, the owner's Settings, or an invited person's. */
+export type DatabaseOrigin = "environment" | "settings" | "person";
 
 /**
  * Opens a database. The host name is looked up once here and every address it
@@ -42,6 +42,7 @@ export type DatabaseOrigin = "environment" | "settings";
  */
 export async function openOwnDatabase(settings: DatabaseSettings, from: DatabaseOrigin, options: { connections: number; queryTimeout: number }): Promise<OwnDatabase> {
   if (settings.kind === "sqlite") {
+    if (from === "person") throw new DatabaseProblem("A SQLite file would be on Miradhana's server, not yours. Use a Postgres, MySQL or MariaDB database.");
     if (serverless()) throw new DatabaseProblem("This host doesn't keep files, so a SQLite file would be lost. Use a database server instead.");
     const { openSqlite, sqliteDialect } = await import("@/lib/sqliteDb");
     const file = openSqlite(settings.database);
@@ -53,7 +54,7 @@ export async function openOwnDatabase(settings: DatabaseSettings, from: Database
   } catch (error) {
     throw new DatabaseProblem(connectionProblem(error));
   }
-  const problem = destinationProblem(addresses, { allowPrivate: from === "environment" || openOnPurpose(), encrypted: settings.encrypted });
+  const problem = destinationProblem(addresses, { allowPrivate: from === "environment" || openOnPurpose(), encrypted: settings.encrypted, personal: from === "person" });
   if (problem) throw new DatabaseProblem(problem);
   if (settings.kind === "postgres") return (await import("@/lib/postgresDb")).openPostgres(settings, addresses, options);
   const { mysqlDialect, openMysql } = await import("@/lib/mysqlDb");

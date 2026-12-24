@@ -53,7 +53,7 @@ export function AskBar() {
   }, []);
 
   // The Ask page has its own box for questions; two boxes would confuse.
-  if (isOutsideApp(path) || path === "/ask") return null;
+  if (isOutsideApp(path) || path === "/ask" || me?.needsDatabase) return null;
 
   const close = () => {
     setOpen(false);

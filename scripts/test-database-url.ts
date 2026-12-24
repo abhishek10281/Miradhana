@@ -37,6 +37,7 @@ ok(destinationProblem(["8.8.8.8"], { allowPrivate: false, encrypted: true }) ===
 ok(destinationProblem(["8.8.8.8"], { allowPrivate: true, encrypted: false }) !== null, "the internet, not encrypted: refused");
 ok(destinationProblem(["8.8.8.8", "10.0.0.1"], { allowPrivate: false, encrypted: true }) !== null, "one private address among public ones: refused");
 ok(destinationProblem(["127.0.0.1"], { allowPrivate: true, encrypted: false }) === null && destinationProblem(["169.254.169.254"], { allowPrivate: true, encrypted: false }) !== null, "a private install reaches its own network, never the metadata address");
+ok(Boolean(destinationProblem(["127.0.0.1"], { allowPrivate: false, encrypted: true, personal: true })?.includes("run Miradhana on the same machine")), "someone's own computer: refused, with what to do instead");
 ok(destinationProblem([], { allowPrivate: true, encrypted: true }) !== null, "no address: refused");
 
 const secretError = Object.assign(new Error('password authentication failed for user "owner" at 10.0.0.1'), { code: "28P01" });

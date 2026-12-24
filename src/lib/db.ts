@@ -1,7 +1,8 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { storageMode, supabaseUrl } from "@/lib/config";
+import { personalDatabases, storageMode, supabaseUrl } from "@/lib/config";
 import { isDemoRequest } from "@/lib/demoRequest";
+import { isServiceRequest } from "@/lib/personTables";
 
 /**
  * Server-only Supabase client. With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
@@ -13,7 +14,9 @@ import { isDemoRequest } from "@/lib/demoRequest";
  * because Settings → Database can change it while the app runs.
  * A visitor of `/demo` always gets the demo's own in-memory database, whatever
  * the install uses: that choice comes first and is made here, so no route can
- * send a demo visitor's query to real data.
+ * send a demo visitor's query to real data. Next, where invited people bring
+ * their own database, every query about someone's data goes to theirs
+ * (src/lib/personDatabase.ts); only the service's own tables stay here.
  */
 let client: SupabaseClient | undefined;
 
@@ -29,6 +32,10 @@ export function db(): SupabaseClient {
     global: {
       fetch: async (input, init) => {
         if (await isDemoRequest()) return (await import("@/lib/embeddedDb")).embeddedFetch(input, init, "demo");
+        if (personalDatabases() && !isServiceRequest(input instanceof Request ? input.url : String(input))) {
+          const answer = await (await import("@/lib/personDatabase")).personFetch(input, init);
+          if (answer) return answer;
+        }
         // never let a slow database hang a page or an API call
         if (external) return fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) });
         if (storageMode() === "own") return (await import("@/lib/ownDatabase")).ownFetch(input, init);

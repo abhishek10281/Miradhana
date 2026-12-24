@@ -7,6 +7,7 @@
 export const SECRET_COLUMNS = [
   { table: "kite_connections", keys: ["user_id"], columns: ["api_secret_enc", "access_token_enc"] },
   { table: "kite_mcp_connections", keys: ["user_id"], columns: ["access_token_enc"] },
+  { table: "person_databases", keys: ["user_id"], columns: ["connection_enc"] },
   { table: "broker_connections", keys: ["user_id", "id"], columns: ["access_token_enc", "refresh_token_enc"] },
 ] as const;
 

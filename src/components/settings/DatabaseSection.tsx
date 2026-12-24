@@ -14,13 +14,20 @@ const STORAGE_LABEL: Record<DatabaseView["storage"], string> = {
 
 const KIND_LABEL: Record<NonNullable<DatabaseView["connection"]>["kind"], string> = { postgres: "Postgres", mysql: "MySQL or MariaDB", sqlite: "SQLite" };
 
+/** What either API answers: the install's database, or an invited person's own, which has no storage or origin to name. */
+type SectionView = Pick<DatabaseView, "connection" | "lock" | "problem" | "report"> & Partial<Pick<DatabaseView, "storage" | "from">>;
+
 /** Where the data is, naming the product of your own database: from its last answer, or from the address when it doesn't answer. */
-const keptIn = ({ storage, report, connection }: DatabaseView) => (storage === "own" && connection ? `${report?.version ?? KIND_LABEL[connection.kind]}, your own database` : STORAGE_LABEL[storage]);
+const keptIn = ({ storage, report, connection }: SectionView) => {
+  if (storage && storage !== "own") return STORAGE_LABEL[storage];
+  return connection ? `${report?.version ?? KIND_LABEL[connection.kind]}, your own database` : storage ? STORAGE_LABEL[storage] : "Nowhere yet. Connect a database to start.";
+};
 
 const SELF_HOSTING = "https://github.com/abhishek10281/Miradhana/blob/main/docs/self-hosting.md";
 
 /** Why the database can't be changed here, and what to do instead. */
-function LockNote({ lock }: { lock: DatabaseLock }) {
+function LockNote({ lock, personal }: { lock: DatabaseLock; personal: boolean }) {
+  if (personal) return <>Saving a connection needs an encryption key on the server first. Ask the person who invited you to set it up.</>;
   switch (lock) {
     case "environment":
       return <>It&apos;s set on the server, so it&apos;s changed there, not here.</>;
@@ -49,10 +56,12 @@ function LockNote({ lock }: { lock: DatabaseLock }) {
  * Settings → Database: the database in use and whether it answers, a form to
  * connect your own by connection string, and Disconnect. The password
  * is never sent back, so changing anything means pasting the string again.
+ * `personal` shows an invited person their own database instead of the install's.
  */
-export function DatabaseSection() {
+export function DatabaseSection({ personal = false }: { personal?: boolean }) {
+  const address = personal ? "/api/me/database" : "/api/settings/database";
   const loadMe = useMe((state) => state.load);
-  const [view, setView] = useState<DatabaseView | null>(null);
+  const [view, setView] = useState<SectionView | null>(null);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -61,14 +70,14 @@ export function DatabaseSection() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch("/api/settings/database", { cache: "no-store" });
+      const response = await fetch(address, { cache: "no-store" });
       if (!response.ok) throw new Error(String(response.status));
-      setView((await response.json()) as DatabaseView);
+      setView((await response.json()) as SectionView);
       setFailed(false);
     } catch {
       setFailed(true);
     }
-  }, []);
+  }, [address]);
   useEffect(() => {
     load();
   }, [load]);
@@ -79,7 +88,7 @@ export function DatabaseSection() {
   const disconnect = async () => {
     setBusy(true);
     setError(null);
-    const response = await fetch("/api/settings/database", { method: "DELETE" }).catch(() => null);
+    const response = await fetch(address, { method: "DELETE" }).catch(() => null);
     if (response?.ok) {
       await loadMe();
       return switched();
@@ -98,8 +107,8 @@ export function DatabaseSection() {
     );
 
   const { connection, report, lock } = view;
-  const saved = view.from === "settings";
-  const status = view.problem ? { tone: "bad", label: "Not connected" } : connection ? { tone: "ok", label: "Connected" } : { tone: "", label: "Built in" };
+  const saved = personal ? Boolean(connection || view.problem) : view.from === "settings";
+  const status = view.problem ? { tone: "bad", label: "Not connected" } : connection ? { tone: "ok", label: "Connected" } : { tone: "", label: personal ? "Not connected" : "Built in" };
   return (
     <section className="panel settings-block" aria-labelledby="database-h">
       <div className="panel-head">
@@ -154,7 +163,7 @@ export function DatabaseSection() {
       )}
       {lock && (
         <p className="notice">
-          <LockNote lock={lock} />
+          <LockNote lock={lock} personal={personal} />
         </p>
       )}
       {!lock && !editing && !confirming && (
@@ -169,7 +178,7 @@ export function DatabaseSection() {
           )}
         </div>
       )}
-      {editing && <DatabaseForm onConnected={switched} onCancel={() => setEditing(false)} />}
+      {editing && <DatabaseForm personal={personal} onConnected={switched} onCancel={() => setEditing(false)} />}
       {/* A saved connection can be forgotten even when nothing can be saved any more (the key is gone, say). */}
       {saved && lock && !confirming && (
         <div className="row-actions">
@@ -180,7 +189,7 @@ export function DatabaseSection() {
       )}
       {confirming && (
         <div className="notice stack" role="alert">
-          <span>Miradhana forgets the connection string and goes back to its built-in database. Your data stays in {connection?.host || connection?.database || "your database"} and shows again when you reconnect.</span>
+          <span>Miradhana forgets the connection string{personal ? ", and shows nothing until you connect again" : " and goes back to its built-in database"}. Your data stays in {connection?.host || connection?.database || "your database"} and shows again when you reconnect.</span>
           <span className="row">
             <button type="button" className="btn sm primary danger-fill" disabled={busy} onClick={disconnect}>
               {busy ? "Disconnecting…" : "Disconnect"}

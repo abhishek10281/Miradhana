@@ -135,11 +135,13 @@ export function addressKind(address: string): AddressKind {
  * Whether Miradhana may connect to a host that resolved to these addresses.
  * Every address counts, not just the first. A connection over the internet
  * must be encrypted; one on a private network is allowed only where the
- * install is itself private (`allowPrivate`).
+ * install is itself private (`allowPrivate`). `personal` words the refusal for
+ * an invited person, who can't change the server.
  */
-export function destinationProblem(addresses: string[], options: { allowPrivate: boolean; encrypted: boolean }): string | null {
+export function destinationProblem(addresses: string[], options: { allowPrivate: boolean; encrypted: boolean; personal?: boolean }): string | null {
   const kinds = addresses.map(addressKind);
   if (!kinds.length || kinds.includes("forbidden")) return "Miradhana can't connect to that address.";
+  if (kinds.includes("private") && !options.allowPrivate && options.personal) return "That address is on your own computer or network, which this Miradhana can't reach from its server. Use a cloud database, or run Miradhana on the same machine as your database.";
   if (kinds.includes("private") && !options.allowPrivate) return "That host is on a private network. Set it as MIRADHANA_DATABASE_URL on the server instead.";
   if (kinds.includes("public") && !options.encrypted) return "Over the internet the connection has to be encrypted. Take the option that turns encryption off out of the connection string.";
   return null;

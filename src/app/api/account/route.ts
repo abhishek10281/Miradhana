@@ -16,7 +16,7 @@ const SESSION_COOKIES = ["authjs.session-token", "__Secure-authjs.session-token"
  * owner can't delete themselves (403).
  */
 export async function DELETE(request: NextRequest) {
-  const user = await requireUser();
+  const user = await requireUser({ database: "optional" });
   if (user.error) return user.error;
   const body = (await request.json().catch(() => ({}))) as { confirm?: unknown };
   if (!confirmationMatches(body.confirm, user.email)) return NextResponse.json({ error: "Type your email address exactly to confirm." }, { status: 400 });
