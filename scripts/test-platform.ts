@@ -80,7 +80,7 @@ ok(deletionBlockedReason("a@example.com", ["a@example.com"]) !== null && deletio
 
 // --- audit log
 const latestActionCheck = [...real].sort((left, right) => left.name.localeCompare(right.name)).filter((file) => /audit_log_action_check|action text not null check/.test(file.sql)).pop()!;
-ok(latestActionCheck.name === "0010_brokers.sql" && AUDIT_ACTIONS.every((action) => latestActionCheck.sql.includes(`'${action}'`)), "AUDIT_ACTIONS match the latest check constraint on audit_log (0010)");
+ok(latestActionCheck.name === "0011_settings_audit.sql" && AUDIT_ACTIONS.every((action) => latestActionCheck.sql.includes(`'${action}'`)), "AUDIT_ACTIONS match the latest check constraint on audit_log (0011)");
 ok(describeAudit({ action: "broker_connected", target: "groww", detail: null }) === "Connected Groww" && describeAudit({ action: "broker_connected", target: "angelone", detail: { method: "upload" } }) === "Uploaded holdings from Angel One" && describeAudit({ action: "broker_disconnected", target: "groww", detail: null }) === "Disconnected Groww", "describeAudit: brokers");
 ok(isAuditAction("sign_in") && !isAuditAction("drop_table"), "isAuditAction");
 ok(JSON.stringify(cleanAuditDetail({ format: "json", rows: 12, accessToken: "x", note: "a".repeat(100), blob: "abcdefghijklmnopqrstuvwxyz0123456789ABCD" })) === '{"format":"json","rows":12}', "cleanAuditDetail: drops secrets, long and token-like values");
@@ -107,7 +107,7 @@ ok(allow("k", 0) && allow("k", 10) && !allow("k", 20) && allow("other", 20) && a
 }
 
 // --- owner-only paths
-ok(isOwnerOnlyPath("/setup") && isOwnerOnlyPath("/api/setup") && !isOwnerOnlyPath("/settings") && !isOwnerOnlyPath("/setupx"), "isOwnerOnlyPath");
+ok(isOwnerOnlyPath("/setup") && isOwnerOnlyPath("/api/setup") && isOwnerOnlyPath("/settings/database") && isOwnerOnlyPath("/api/settings/encryption") && !isOwnerOnlyPath("/settings") && !isOwnerOnlyPath("/setupx"), "isOwnerOnlyPath");
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

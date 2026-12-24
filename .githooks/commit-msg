@@ -1,15 +1,24 @@
 #!/bin/sh
-# Enforce Conventional Commits and keep AI co-author/attribution lines out.
+# Enforce Conventional Commits and keep AI authors and co-author/attribution lines out.
 msg_file="$1"
+# These run first, so merge commits are checked too: a merge authored by Claude is enough for
+# GitHub to add a co-author line to the squash commit and list it as a contributor.
+if grep -Eiq '^co-authored-by:.*(claude|anthropic)|^[^a-z0-9]*generated with \[?claude' "$msg_file"; then
+  echo "✋ Remove the Claude co-author/attribution line from the commit message."
+  exit 1
+fi
+# CI passes the commit's own author and committer; locally they are the ones git is about to use.
+identities=${COMMIT_IDENTITIES:-"$(git var GIT_AUTHOR_IDENT 2>/dev/null)
+$(git var GIT_COMMITTER_IDENT 2>/dev/null)"}
+if printf '%s\n' "$identities" | grep -Eiq '^claude <|@anthropic\.com>'; then
+  echo "✋ This commit is authored or committed as Claude. Set the owner's git name and email (CLAUDE.md) and commit again."
+  exit 1
+fi
 first=$(grep -v '^#' "$msg_file" | sed -n '1p')
 case "$first" in Merge*|Revert*|fixup!*|squash!*) exit 0 ;; esac
 if ! printf '%s' "$first" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+'; then
   echo "✋ Commit subject must follow Conventional Commits, e.g. 'feat(kite): add banner'."
   echo "   Got: $first"
-  exit 1
-fi
-if grep -Eiq '^co-authored-by:.*(claude|anthropic)|^[^a-z0-9]*generated with \[?claude' "$msg_file"; then
-  echo "✋ Remove the Claude co-author/attribution line from the commit message."
   exit 1
 fi
 exit 0

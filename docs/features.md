@@ -567,6 +567,13 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - `--dry-run` lists what would run; `--mark-applied[=0004]` records files on databases set up by hand in the SQL editor.
 - Warns when a recorded file was edited later. The connection string is never printed.
 
+### ✅ Settings → Database: connect your own Postgres, encrypted
+
+- Owners paste a connection string; Miradhana tests it, asks before creating its tables, and switches without a restart.
+- The string is encrypted before it's saved and never shown again. Only an install with sign-in, or one marked private, can change it.
+- Broker keys and tokens use the same encryption: a key of its own for each secret, sealed by the server's master key. **Encrypt again** finishes a key change.
+- Hosts without a disk (Vercel) use `MIRADHANA_DATABASE_URL`. Design record: [specs/secure-settings.md](specs/secure-settings.md).
+
 ### ✅ Setup check: `/setup` shows what's missing and how to fix it
 
 - Owners only (middleware and API). Reached from the account flyout → Setup check.

@@ -6,18 +6,21 @@ import { isDemoRequest } from "@/lib/demoRequest";
 /**
  * Server-only Supabase client. With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
  * it talks to that database with the service role key (never import this from
- * a client component: the key bypasses row-level security). Without them it
- * talks to the built-in database (src/lib/embeddedDb.ts) through the same
- * client, so every query works unchanged. A visitor of `/demo` always gets the
- * demo's own in-memory database instead: the choice is made here, per
- * request, so no route can send a demo visitor's query to real data.
+ * a client component: the key bypasses row-level security). Without them the
+ * same client talks to your own Postgres by connection string
+ * (src/lib/postgresDb.ts) or to the built-in database (src/lib/embeddedDb.ts),
+ * so every query works unchanged. Which of the two is decided per request,
+ * because Settings → Database can change it while the app runs.
+ * A visitor of `/demo` always gets the demo's own in-memory database, whatever
+ * the install uses: that choice comes first and is made here, so no route can
+ * send a demo visitor's query to real data.
  */
 let client: SupabaseClient | undefined;
 
-/** Placeholder address for the built-in database; requests never leave the process. */
+/** Placeholder address when there is no Supabase; requests never leave the process. */
 const EMBEDDED_URL = "http://embedded.miradhana.local";
 
-/** The database client: Supabase when configured, otherwise the built-in database. */
+/** The database client: Supabase or your own Postgres when configured, otherwise the built-in database. */
 export function db(): SupabaseClient {
   if (client) return client;
   const external = storageMode() === "supabase";
@@ -25,15 +28,16 @@ export function db(): SupabaseClient {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: async (input, init) => {
-        const demo = await isDemoRequest();
-        if (demo || !external) return (await import("@/lib/embeddedDb")).embeddedFetch(input, init, demo ? "demo" : "install");
+        if (await isDemoRequest()) return (await import("@/lib/embeddedDb")).embeddedFetch(input, init, "demo");
         // never let a slow database hang a page or an API call
-        return fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) });
+        if (external) return fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) });
+        if (storageMode() === "postgres") return (await import("@/lib/postgresDb")).postgresFetch(input, init);
+        return (await import("@/lib/embeddedDb")).embeddedFetch(input, init, "install");
       },
     },
   });
   return client;
 }
 
-/** Always true: there is always a database, Supabase or the built-in one. */
+/** Always true: there is always a database, Supabase, your own Postgres or the built-in one. */
 export const dbConfigured = () => true;

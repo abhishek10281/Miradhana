@@ -1,13 +1,15 @@
 /**
- * What this install has plugged in, read from environment variables only (no
- * database), so middleware can use it too. Nothing here is required: with no
- * variables at all Miradhana runs in demo mode with the built-in database and
+ * What this install has plugged in, read from environment variables (no
+ * database), so middleware can use it too. The one exception is whether a
+ * database connection was saved in Settings (decision 0018). Nothing here is
+ * required: with no variables at all Miradhana runs in demo mode with the built-in database and
  * no sign-in.
  */
 import { parseModuleList, type ModuleKey } from "./modules";
 import { readAskSettings } from "./askAnswers";
 import { parseDataSources, type DataSourceKey } from "./dataSources";
 import { parseOwnerEmails, signInSetup } from "./signIn";
+import { savedDatabaseVersion } from "./databaseFile";
 
 /** Who the app serves when Google sign-in isn't configured. */
 export const LOCAL_USER = { email: "you@example.com", name: "You" } as const;
@@ -30,38 +32,49 @@ export const enabledDataSources = (): DataSourceKey[] => parseDataSources(proces
 /** Owners, comma-separated in `MIRADHANA_OWNER_EMAILS`. */
 export const ownerEmails = parseOwnerEmails(process.env.MIRADHANA_OWNER_EMAILS);
 
-/** Where data is kept: a Supabase (or PostgREST) database, the built-in database in a folder, or the built-in database in memory. */
-export type StorageMode = "supabase" | "local" | "memory";
+/** Where data is kept: a Supabase (or PostgREST) database, your own Postgres by connection string, the built-in database in a folder, or the built-in database in memory. */
+export type StorageMode = "supabase" | "postgres" | "local" | "memory";
 
 /** SUPABASE_URL, or NEXT_PUBLIC_SUPABASE_URL as set by Vercel's Supabase integration. */
 export const supabaseUrl = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 
+/** The database the environment names, if any. It always wins over one saved in Settings, which then can't be changed there. */
+export function environmentDatabase(): "supabase" | "postgres" | null {
+  if (supabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY) return "supabase";
+  return process.env.MIRADHANA_DATABASE_URL?.trim() ? "postgres" : null;
+}
+
 /** The storage this install uses; see {@link StorageMode}. */
 export function storageMode(): StorageMode {
-  if (supabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY) return "supabase";
+  const named = environmentDatabase();
+  if (named) return named;
+  if (savedDatabaseVersion()) return "postgres";
   return process.env.MIRADHANA_DATA_DIR ? "local" : "memory";
 }
+
+/** True when the owner said that running without sign-in is meant (`MIRADHANA_ALLOW_OPEN=true`, private networks only). */
+export const openOnPurpose = () => process.env.MIRADHANA_ALLOW_OPEN === "true";
 
 /** How people get in: Google sign-in, open (one local user, no sign-in), or locked (nobody, until sign-in is set up). */
 export type AccessMode = "google" | "open" | "locked";
 
 /**
  * Google when it's configured. Otherwise open, as the one local user, except
- * when sign-in is half set up or the data is on a hosted Supabase database:
- * neither is served without sign-in unless `MIRADHANA_ALLOW_OPEN=true` says so
- * on purpose.
+ * when sign-in is half set up or the data is on a database of its own (Supabase
+ * or a connection string): neither is served without sign-in unless
+ * `MIRADHANA_ALLOW_OPEN=true` says so on purpose.
  */
 export function accessMode(): AccessMode {
   const { state } = signInSetup(process.env);
   if (state === "ready") return "google";
-  if (process.env.MIRADHANA_ALLOW_OPEN === "true") return "open";
-  return state === "incomplete" || storageMode() === "supabase" ? "locked" : "open";
+  if (openOnPurpose()) return "open";
+  return state === "incomplete" || ["supabase", "postgres"].includes(storageMode()) ? "locked" : "open";
 }
 
 /** What a locked install answers: which variables sign-in still needs (names only, never values) and the way out. */
 export function lockedMessage(): string {
   const { state, missing } = signInSetup(process.env);
-  const reason = state === "incomplete" ? "Google sign-in is only partly set up" : "this install uses a hosted database but no sign-in";
+  const reason = state === "incomplete" ? "Google sign-in is only partly set up" : "this install has a database of its own but no sign-in";
   return `Miradhana is locked: ${reason}. Set ${missing.join(", ")}, or MIRADHANA_ALLOW_OPEN=true to serve it without sign-in.`;
 }
 

@@ -12,7 +12,9 @@ file under 100 lines and delete what stops being true.
 ## Standing rules from the owner
 
 - 22 Dec 2026: no AI watermark anywhere: no co-author, session or "generated
-  with" lines in commits, pull requests, comments or this file.
+  with" lines in commits, pull requests, comments or this file. 23 Dec 2026: nor may
+  Claude be a commit's author, merges included, or GitHub lists it as a contributor;
+  set the owner's git name and email before the first commit.
 - 22 Dec 2026: every feature goes through the test-and-fix loop, keeps its
   documentation current, and ends with its pull request merged through
   `scripts/agents/ship.sh` ([decision 0012](docs/decisions/0012-feature-loop-and-merging.md)).
@@ -44,6 +46,10 @@ file under 100 lines and delete what stops being true.
   Half set up, the app locks instead of opening. "Sign in, connect, then switch the
   demo off" as one path is on the feature list, not built
   ([specs/sign-in.md](docs/specs/sign-in.md)).
+- 23 Dec 2026, **brokers and the database are set up in the app, encrypted**, at the
+  owner's request. The database connection is the one setting that may live outside
+  the environment: in an encrypted file, only on installs with sign-in or marked
+  private ([0018](docs/decisions/0018-database-in-settings.md)).
 - 23 Dec 2026, **The demo makes way for real data.** The owner asked to drop
   the demo's stocks and funds so the broker connectors are what he sees. The
   first real save, outside the public demo, deletes exactly what the seed wrote
@@ -110,5 +116,5 @@ file under 100 lines and delete what stops being true.
 - Ask box: `src/components/AskBar.tsx` only finds pages and
   existing answers; the chat's hand-over and microphone button go there later.
 - INDmoney can list holdings linked from other brokers; count those shares once.
-- Numbers taken: decisions up to 0017, migrations up to 0010.
+- Numbers taken: decisions up to 0018, migrations up to 0011.
 - Groww and Zerodha sign-in haven't been tried with real accounts yet.

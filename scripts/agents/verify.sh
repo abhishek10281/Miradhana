@@ -41,6 +41,8 @@ if [ ${#failures[@]} -eq 0 ]; then
   sleep 8
   step smoke python3 scripts/agents/smoke.py "$app_port" "$log_folder/screens"
   step features python3 scripts/agents/feature_checks.py "$app_port" "$log_folder/features"
+  # Settings → Database against a real Postgres, when there is one to try (CI always has one).
+  if [ -n "${CHECK_DATABASE_URL:-}" ]; then step database-settings npx tsx scripts/agents/database-settings-check.ts "$((app_port + 1))"; fi
   # The server runs in its own process group (setsid), so this stops next-server too, not just npx.
   kill -- "-$app_pid" 2>/dev/null
   wait "$app_pid" 2>/dev/null

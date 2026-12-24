@@ -1,50 +1,62 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { hkdfSync } from "node:crypto";
+import { openSecret, sealSecret, secretState, type Keyring, type SecretState } from "@/lib/sealedSecrets";
 
 /**
- * AES-256-GCM for secrets stored in the database (Kite API secrets and daily
- * access tokens). Stored form: v1.<iv>.<tag>.<data>.
+ * The install's encryption keys, from the environment, for secrets Miradhana
+ * stores: broker keys and tokens in the database, and the database connection
+ * string in a file. How they're sealed is in src/lib/sealedSecrets.ts.
  *
- * The key is MIRADHANA_ENCRYPTION_KEY (32 random bytes, base64) when set.
- * Otherwise it is derived from AUTH_SECRET with HKDF-SHA256, so no extra
- * setting is needed. AUTH_SECRET is already server-only; changing it signs
- * everyone out and makes saved Kite secrets unreadable (people re-paste them).
+ * The master key is MIRADHANA_ENCRYPTION_KEY (32 random bytes, base64) when
+ * set. Otherwise it is derived from AUTH_SECRET with HKDF-SHA256, so no extra
+ * setting is needed; changing AUTH_SECRET then makes saved secrets unreadable.
+ * To change the key, put the old one in MIRADHANA_ENCRYPTION_KEY_PREVIOUS
+ * (comma-separated for several) until everything is encrypted again.
  */
-function key(): Buffer {
-  const raw = process.env.MIRADHANA_ENCRYPTION_KEY;
-  if (raw) {
-    const buffer = Buffer.from(raw, "base64");
-    if (buffer.length !== 32) throw new Error("MIRADHANA_ENCRYPTION_KEY must be 32 bytes, base64-encoded");
-    return buffer;
+const parseKey = (raw: string, name: string): Buffer => {
+  const key = Buffer.from(raw.trim(), "base64");
+  if (key.length !== 32) throw new Error(`${name} must be 32 bytes, base64-encoded`);
+  return key;
+};
+
+/** The key made from AUTH_SECRET, or null when that is missing or too short. */
+const derivedKey = (): Buffer | null => {
+  const secret = process.env.AUTH_SECRET;
+  return secret && secret.length >= 32 ? Buffer.from(hkdfSync("sha256", secret, "miradhana", "miradhana-kite-secrets-v1", 32)) : null;
+};
+
+function keyring(): Keyring {
+  const own = process.env.MIRADHANA_ENCRYPTION_KEY?.trim();
+  const derived = derivedKey();
+  const current = own ? parseKey(own, "MIRADHANA_ENCRYPTION_KEY") : derived;
+  if (!current) throw new Error("Set MIRADHANA_ENCRYPTION_KEY, or an AUTH_SECRET of at least 32 characters");
+  const previous = (process.env.MIRADHANA_ENCRYPTION_KEY_PREVIOUS ?? "")
+    .split(",")
+    .filter((part) => part.trim())
+    .map((part) => parseKey(part, "MIRADHANA_ENCRYPTION_KEY_PREVIOUS"));
+  // Moving from the derived key to one of your own needs no extra step.
+  if (own && derived) previous.push(derived);
+  return { current, previous };
+}
+
+/** Where the master key comes from: its own setting, AUTH_SECRET, or nowhere (nothing can be encrypted). */
+export function encryptionSource(): "key" | "auth-secret" | null {
+  try {
+    keyring();
+    return process.env.MIRADHANA_ENCRYPTION_KEY?.trim() ? "key" : "auth-secret";
+  } catch {
+    return null;
   }
-  const auth = process.env.AUTH_SECRET;
-  if (!auth || auth.length < 32) throw new Error("Set MIRADHANA_ENCRYPTION_KEY, or an AUTH_SECRET of at least 32 characters");
-  return Buffer.from(hkdfSync("sha256", auth, "miradhana", "miradhana-kite-secrets-v1", 32));
 }
 
 /** True when an encryption key is available (MIRADHANA_ENCRYPTION_KEY, or one derived from AUTH_SECRET). */
-export const encryptionConfigured = () => {
-  try {
-    key();
-    return true;
-  } catch {
-    return false;
-  }
-};
+export const encryptionConfigured = () => encryptionSource() !== null;
 
-/** Encrypt text with AES-256-GCM. Output: `v1.<iv>.<tag>.<ciphertext>` in base64url. */
-export function encrypt(plain: string): string {
-  const initVector = randomBytes(12);
-  const cipherGCM = createCipheriv("aes-256-gcm", key(), initVector);
-  const data = Buffer.concat([cipherGCM.update(plain, "utf8"), cipherGCM.final()]);
-  return ["v1", initVector.toString("base64url"), cipherGCM.getAuthTag().toString("base64url"), data.toString("base64url")].join(".");
-}
+/** Encrypts a secret for one context, e.g. `kite_connections.api_secret_enc:<person>`; it opens only with the same context. */
+export const encrypt = (plain: string, context: string) => sealSecret(plain, context, keyring());
 
-/** Decrypt text produced by `encrypt`. Throws if the key changed or the data was tampered with. */
-export function decrypt(stored: string): string {
-  const [version, initVector, tag, data] = stored.split(".");
-  if (version !== "v1" || !initVector || !tag || !data) throw new Error("unrecognised encrypted value");
-  const decipherGCM = createDecipheriv("aes-256-gcm", key(), Buffer.from(initVector, "base64url"));
-  decipherGCM.setAuthTag(Buffer.from(tag, "base64url"));
-  return Buffer.concat([decipherGCM.update(Buffer.from(data, "base64url")), decipherGCM.final()]).toString("utf8");
-}
+/** Decrypts text from `encrypt`. Throws if the key is gone, the value was changed or it belongs to another context. */
+export const decrypt = (stored: string, context: string) => openSecret(stored, context, keyring());
+
+/** Whether a stored secret opens, and whether it still uses an older key or format. */
+export const storedSecretState = (stored: string, context: string): SecretState => secretState(stored, context, keyring());

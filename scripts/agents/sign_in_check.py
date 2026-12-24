@@ -12,6 +12,8 @@ the one place that proves a private install is private:
 - the sign-in page leads to the demo at /demo, which shows only made-up data
   from its own database, saves nothing, keeps brokers and owner pages shut, and
   ends when someone signs in; a signed-in person's session always wins over it;
+- beside your own Postgres the demo never asks that database, and without
+  sign-in that install is locked;
 - a half set up sign-in serves nothing at all;
 - an install with no sign-in opens as before and offers no Sign out.
 
@@ -39,7 +41,7 @@ WIDTHS = {"desktop": 1440, "phone": 390}
 OWNER = "owner@example.com"
 STRANGER = "stranger@example.com"
 CLIENT_ID = "sign-in-check.apps.googleusercontent.com"
-PRIVATE_ROUTES = ["/api/me", "/api/portfolio", "/api/budget", "/api/brokers", "/api/account/export", "/api/setup"]
+PRIVATE_ROUTES = ["/api/me", "/api/portfolio", "/api/budget", "/api/brokers", "/api/account/export", "/api/setup", "/api/settings/database"]
 MAKE_SESSION = """
 import { encode } from "next-auth/jwt";
 const [email, secret] = process.argv.slice(1);
@@ -155,11 +157,11 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
         problem(f"the demo shows no made-up portfolio")
     if demo_portfolio.get("madeUp"):
         problem("the demo says its portfolio will be replaced (madeUp), but a visitor can't save anything")
-    for method, route in [("PUT", "/api/state"), ("POST", "/api/budget/items"), ("POST", "/api/brokers/upload"), ("POST", "/api/members"), ("DELETE", "/api/account"), ("DELETE", "/api/brokers?id=zerodha-mcp"), ("POST", "/")]:
+    for method, route in [("PUT", "/api/state"), ("POST", "/api/budget/items"), ("POST", "/api/brokers/upload"), ("POST", "/api/members"), ("DELETE", "/api/account"), ("DELETE", "/api/brokers?id=zerodha-mcp"), ("PUT", "/api/settings/database"), ("DELETE", "/api/settings/database"), ("POST", "/api/settings/database/test"), ("POST", "/api/settings/encryption"), ("POST", "/")]:
         status = (await page.request.fetch(f"{base_url}{route}", method=method, data={})).status
         if status != 403:
             problem(f"{method} {route} in the demo answered {status}, not 403")
-    for route in ["/api/setup", "/api/kite-mcp/login", "/api/kite/login", "/api/brokers/groww/login", "/api/brokers/indmoney/login"]:
+    for route in ["/api/setup", "/api/settings/database", "/api/settings/encryption", "/api/kite-mcp/login", "/api/kite/login", "/api/brokers/groww/login", "/api/brokers/indmoney/login"]:
         status = (await page.request.get(f"{base_url}{route}", max_redirects=0)).status
         if status != 404:
             problem(f"{route} in the demo answered {status}, not 404")
@@ -239,6 +241,26 @@ async def main(port: str, output_folder: str) -> int:
         _, body = status_and_body(port, "/demo")
         if "Continue with Google" not in body or "See the demo" in body:
             problems.append("with the demo off, /demo doesn't lead to a sign-in page without a demo link")
+    finally:
+        stop_app(app)
+
+    # Your own Postgres, here one that can't be reached: the demo still answers, so it never asks that database.
+    own_postgres = {"MIRADHANA_DATABASE_URL": "postgresql://nobody@127.0.0.1:9/nothing?sslmode=disable"}
+    app = start_app(port, {**google, **own_postgres, "AUTH_SECRET": secret, "MIRADHANA_OWNER_EMAILS": OWNER})
+    try:
+        status, body = status_and_body(port, "/api/portfolio", {"Cookie": "miradhana-demo=1"})
+        if status != 200 or "DEMO" not in body:
+            problems.append(f"beside your own Postgres the demo answered {status}: {body[:80]}")
+    finally:
+        stop_app(app)
+
+    # Without sign-in, that same database keeps the app locked.
+    app = start_app(port, own_postgres)
+    try:
+        for path in ["/", "/demo", *PRIVATE_ROUTES]:
+            status, _ = status_and_body(port, path)
+            if status != 503:
+                problems.append(f"your own Postgres with no sign-in: {path} answered {status}, not 503")
     finally:
         stop_app(app)
 

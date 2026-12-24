@@ -69,7 +69,8 @@ Every pull request fills in the template's three records:
 - Settings that sync across devices: the zustand store plus `SYNC_KEYS`.
 - A new module or data source: `src/lib/modules.ts` / `src/lib/dataSources.ts`
   (the middleware gates its pages and API prefixes), README's "Plug in what you need" tables.
-- Configuration comes only from environment variables, read in `src/lib/config.ts`;
+- Configuration comes only from environment variables, read in `src/lib/config.ts`
+  (one exception: an owner may save the database connection in Settings, decision 0018);
   every add-on stays optional and the app must keep running with none set.
 - Docs in the same pull request: `docs/features.md` (status), `docs/research.md`
   (ideas still being worked out; move a decided idea to features.md), `docs/architecture.md`
@@ -132,7 +133,7 @@ platform               self-hosting, modules, data sources, built-in database, t
 
 Finance sub-agent pull requests are reviewed by `finance`, and every pull
 request's docs by `docs`, before `ship.sh` merges them.
-New migrations take the next number after the highest in `supabase/migrations/` (`0010` today).
+New migrations take the next number after the highest in `supabase/migrations/` (`0011` today).
 
 Shared files (`docs/*.md`, `README.md`, `src/lib/store.ts`, `src/lib/syncKeys.ts`,
 `src/lib/modules.ts`, `src/components/Nav.tsx`) are edited by several agents:

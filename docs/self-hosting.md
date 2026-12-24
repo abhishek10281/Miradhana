@@ -133,6 +133,31 @@ names Supabase has (`anon`, `authenticated`, `service_role`) from
 `supabase/plain-postgres-roles.sql` first. The Next.js app still needs a Supabase
 URL; plain Postgres is for testing the migrations.
 
+**Any Postgres, by connection string**
+
+Neon, RDS, Supabase's pooler or your own server. Two ways, both checked and
+encrypted in transit:
+
+- **On a server that keeps files** (your machine, a VPS, Docker with a volume):
+  set `MIRADHANA_ENCRYPTION_KEY` and Google sign-in (or `MIRADHANA_ALLOW_OPEN=true`
+  on a private network), then Settings → Database → Connect. Miradhana tests the
+  connection, creates its tables if you agree, and saves the string encrypted in
+  `MIRADHANA_SECRETS_DIR`. In Docker, mount a volume there. Back up the key
+  apart from that folder.
+- **On Vercel and other hosts without a disk**: set `MIRADHANA_DATABASE_URL` as a
+  secret environment variable, run `npm run db:migrate` against it, and redeploy.
+
+Use the user that owns the tables. A server on a private network can be saved in
+Settings only with `MIRADHANA_ALLOW_OPEN=true`; otherwise name it in
+`MIRADHANA_DATABASE_URL`. Existing data isn't copied between databases.
+
+### Change the encryption key
+
+1. Put the old key in `MIRADHANA_ENCRYPTION_KEY_PREVIOUS` and a new one
+   (`openssl rand -base64 32`) in `MIRADHANA_ENCRYPTION_KEY`, then restart.
+2. Settings → Database → Encryption → **Encrypt again**.
+3. Remove `MIRADHANA_ENCRYPTION_KEY_PREVIOUS` and restart.
+
 ### Apply the migrations
 
 ```bash
@@ -226,6 +251,10 @@ All optional. Sign-in needs its four together.
 | `MIRADHANA_DATA_DIR` | Folder for the built-in database. Unset: in memory. Ignored with Supabase. |
 | `SUPABASE_URL` | Supabase project URL. `NEXT_PUBLIC_SUPABASE_URL` (set by Vercel's Supabase integration) also works. Replaces the built-in database. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key. Server only. |
+| `MIRADHANA_DATABASE_URL` | your own Postgres by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
+| `MIRADHANA_DATABASE_CA` | the CA certificate (PEM) for that server, when it doesn't use a public one (Supabase) |
+| `MIRADHANA_SECRETS_DIR` | folder for the encrypted connection saved in Settings. Default: `.miradhana-secrets` |
+| `MIRADHANA_ENCRYPTION_KEY_PREVIOUS` | earlier encryption keys, comma-separated, while you change the key |
 | `AUTH_SECRET` | Signs session cookies. `openssl rand -base64 33`. Changing it signs everyone out (and, without `MIRADHANA_ENCRYPTION_KEY`, makes saved Kite secrets unreadable). |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google OAuth client. |
 | `MIRADHANA_OWNER_EMAILS` | Comma-separated owner Google emails. Owners invite people, see everyone's activity and open `/setup`. |

@@ -15,8 +15,8 @@ export interface Me {
   dataSources: DataSourceKey[];
   /** google: Google sign-in; open: one local user, no sign-in; demo: a visitor of /demo, read-only */
   access: "google" | "open" | "demo";
-  /** supabase, or the built-in database kept in a folder (local) or in memory */
-  storage: "supabase" | "local" | "memory";
+  /** supabase, your own Postgres by connection string, or the built-in database kept in a folder (local) or in memory */
+  storage: "supabase" | "postgres" | "local" | "memory";
   setup: { database: boolean; encryption: boolean };
   kite: {
     hasKeys: boolean;

@@ -21,7 +21,7 @@ for (const name of Object.keys(complete)) {
 }
 ok(signInSetup({ ...complete, MIRADHANA_OWNER_EMAILS: " , " }).state === "incomplete", "signInSetup: an owner list with no email in it doesn't count");
 
-const names = [...Object.keys(complete), "MIRADHANA_ALLOW_OPEN", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+const names = [...Object.keys(complete), "MIRADHANA_ALLOW_OPEN", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "MIRADHANA_DATABASE_URL"];
 /** The access mode with exactly these variables set. */
 const modeWith = (environment: Record<string, string>) => {
   for (const name of names) delete process.env[name];
@@ -35,7 +35,9 @@ ok(modeWith(complete) === "google" && modeWith({ ...complete, ...supabase }) ===
 ok(modeWith({ ...complete, MIRADHANA_ALLOW_OPEN: "true" }) === "google", "accessMode: MIRADHANA_ALLOW_OPEN never switches a complete sign-in off");
 ok(modeWith({ AUTH_GOOGLE_ID: "id" }) === "locked", "accessMode: a half set up sign-in is locked, not open");
 ok(lockedMessage().includes("AUTH_SECRET, AUTH_GOOGLE_SECRET, MIRADHANA_OWNER_EMAILS,") && !lockedMessage().includes("AUTH_GOOGLE_ID"), "lockedMessage: names only what is missing");
-ok(modeWith(supabase) === "locked" && lockedMessage().includes("hosted database"), "accessMode: a hosted database with no sign-in is locked");
+ok(modeWith(supabase) === "locked" && lockedMessage().includes("database of its own"), "accessMode: a hosted database with no sign-in is locked");
+const ownPostgres = { MIRADHANA_DATABASE_URL: "postgresql://miradhana@db.example.com/miradhana" };
+ok(modeWith(ownPostgres) === "locked" && modeWith({ ...complete, ...ownPostgres }) === "google" && modeWith({ ...ownPostgres, MIRADHANA_ALLOW_OPEN: "true" }) === "open", "accessMode: your own Postgres is locked without sign-in, as Supabase is");
 ok(modeWith({ AUTH_GOOGLE_ID: "id", MIRADHANA_ALLOW_OPEN: "true" }) === "open" && modeWith({ ...supabase, MIRADHANA_ALLOW_OPEN: "true" }) === "open", "accessMode: MIRADHANA_ALLOW_OPEN opens a locked install on purpose");
 
 const asked = (method: string, headers: Record<string, string>) => opensPage({ method, headers: new Headers(headers) });
