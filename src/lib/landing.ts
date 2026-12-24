@@ -80,6 +80,21 @@ export function examplePlan(target: number, years: number, ratePercent: number):
   };
 }
 
+/** Where `value` sits between `low` and `high`, from -1 to 1. */
+const position = (value: number, low: number, high: number) => ((value - low) / (high - low)) * 2 - 1;
+
+/**
+ * How the sun in the example planner looks, from -1 (angry) to 1 (delighted).
+ * Mostly the return the visitor assumes, nudged by the size of the goal and the
+ * years they give it. It reacts to the choices only: it isn't a rating of a plan.
+ */
+export function sunMood(target: number, years: number, ratePercent: number): number {
+  const rate = position(ratePercent, EXAMPLE_RATES[0], EXAMPLE_RATES[EXAMPLE_RATES.length - 1]);
+  const goal = position(Math.log(target), Math.log(EXAMPLE_TARGETS[0]), Math.log(EXAMPLE_TARGETS[EXAMPLE_TARGETS.length - 1]));
+  const time = position(years, EXAMPLE_YEARS.min, EXAMPLE_YEARS.max);
+  return Math.max(-1, Math.min(1, rate * 0.65 + goal * 0.25 + time * 0.2));
+}
+
 /** An SVG path through `shares` (0 at the bottom, 1 at the top), evenly spaced across a `width` × `height` box. */
 export function sharePath(shares: number[], width: number, height: number): string {
   if (shares.length < 2) return "";

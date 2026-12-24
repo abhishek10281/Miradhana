@@ -31,8 +31,19 @@ async def check(run: FeatureRun) -> None:
         if abs(shown - wanted) > 1:
             run.problem(f"{target:,.0f} in {years} years at {rate}% shows ₹{shown:,}; the formula gives ₹{wanted:,}")
 
+    async def expect_mood(rate: int, wanted: str) -> None:
+        await page.get_by_role("button", name=f"{rate}%", exact=True).click()
+        await page.wait_for_timeout(900)
+        mood = await page.locator(".land-sun").get_attribute("data-mood")
+        if mood != wanted:
+            run.problem(f"at {rate}% the sun is {mood}, not {wanted}")
+        await run.shot(f"sun-{wanted}")
+
     await expect_answer(10_000_000, 15, 10)
     await run.shot("top")
+    await expect_mood(12, "happy")
+    await expect_mood(6, "angry")
+    await expect_mood(10, "calm")
     await page.get_by_role("button", name="₹50 L", exact=True).click()
     await expect_answer(5_000_000, 15, 10)
     await page.get_by_role("button", name="6%", exact=True).click()

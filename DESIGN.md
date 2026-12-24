@@ -119,7 +119,7 @@ A rising sun over the horizon: a half disc on a horizon line, a shorter second l
 | Component | Use |
 |---|---|
 | Ask box (`AskBar`) | On top of every page, Ctrl or ⌘ K. Jumps to a page, an answer already in the app, a fund or a stock. Not shown on the Ask page, which has its own box. |
-| Landing scene (`.land-scene`) | `/welcome` only: the logo as a working planner. The horizon is the ground, the curve climbs to the goal (the star), the sun rises under it. The headline sits in the empty sky; controls and the answer sit below the ground. Sections after it stay quiet: no cards, one hairline or fill each. |
+| Landing scene (`.land-scene`) | `/welcome` only: the logo as a working planner. The horizon is the ground, the curve climbs to the goal (the star), the sun rises under it with a face that follows the choices (`MoodSun`, the only character in the product). The headline sits in the empty sky; controls and the answer sit below the ground. Sections after it stay quiet: no cards, one hairline or fill each. |
 | Ask page (`.chat`) | The one full-screen page: it fills the window beside the menu (above the tab bar on phones) and only the conversation scrolls. Topics and ready-made questions first, then question bubbles on the right and plain answers on the left in a 760px column, with the box and its round gold button fixed below. |
 | Page tabs | `PageTabs`: plain words under the page heading with a gold line under the open one. One subject per tab, the main answer in the first; the open tab is in the address. Chips filter, tabs change what you look at. |
 | Question chips | Under the ask box on Overview: five common questions, each a link to its answer. |

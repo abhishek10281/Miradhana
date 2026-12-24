@@ -2,14 +2,16 @@
 
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { inrCompact, inrFull } from "@/lib/format";
-import { EXAMPLE_RATES, EXAMPLE_TARGETS, EXAMPLE_YEARS, examplePlan, sharePath } from "@/lib/landing";
+import { EXAMPLE_RATES, EXAMPLE_TARGETS, EXAMPLE_YEARS, examplePlan, sharePath, sunMood } from "@/lib/landing";
+import { MoodSun } from "./MoodSun";
 
 /** Drawing box of the curve; it stretches to the scene, so only its proportions matter. */
 const CURVE = { width: 1000, height: 400 };
 
 /**
  * The top of the landing page: the logo's horizon as a working planner. The
- * curve climbs from the ground to the goal (the star), over the rising sun.
+ * curve climbs from the ground to the goal (the star), over the rising sun,
+ * whose face follows the choices.
  * Below the ground, the visitor sets the goal, the years and the return they
  * want to assume, and reads what it takes each month. `children` is the
  * headline, which sits in the empty sky over the start of the curve.
@@ -30,10 +32,10 @@ export function GoalScene({ children }: { children: ReactNode }) {
         <div className="land-view" role="img" aria-label={`${inrFull(plan.monthlySip)} a month for ${years} years adds up to ${inrCompact(plan.putIn)}, and reaches ${inrCompact(target)} if it earns ${ratePercent}% a year.`}>
           <svg className="land-curve" viewBox={`0 0 ${CURVE.width} ${CURVE.height}`} preserveAspectRatio="none" aria-hidden>
             <path className="land-curve-fill" d={`${worth}L${CURVE.width} ${CURVE.height}L0 ${CURVE.height}Z`} />
-          </svg>
-          <div className="land-sun" />
-          <svg className="land-curve" viewBox={`0 0 ${CURVE.width} ${CURVE.height}`} preserveAspectRatio="none" aria-hidden>
             <path className="land-curve-put-in" d={sharePath(plan.putInShare, CURVE.width, CURVE.height)} />
+          </svg>
+          <MoodSun mood={sunMood(target, years, ratePercent)} />
+          <svg className="land-curve" viewBox={`0 0 ${CURVE.width} ${CURVE.height}`} preserveAspectRatio="none" aria-hidden>
             <path className="land-curve-worth" d={worth} />
           </svg>
           <svg className="land-star" viewBox="26 12 12 12" aria-hidden>
@@ -43,7 +45,7 @@ export function GoalScene({ children }: { children: ReactNode }) {
             <b>{inrCompact(target)}</b>
             <span>your goal</span>
           </p>
-          <p className="land-mark land-mark-put-in" style={{ bottom: `clamp(var(--land-sun) + 28px, var(--land-rise) * ${putInEnd.toFixed(3)}, var(--land-rise) - 64px)` }}>
+          <p className="land-mark land-mark-put-in" style={{ bottom: `clamp(var(--land-sun) + 42px, var(--land-rise) * ${putInEnd.toFixed(3)}, var(--land-rise) - 64px)` }}>
             <b>{inrCompact(plan.putIn)}</b>
             <span>put in by you</span>
           </p>
@@ -83,7 +85,7 @@ export function GoalScene({ children }: { children: ReactNode }) {
             <span>{inrFull(plan.monthlySipWithoutReturns)} a month if it earns nothing</span>
           </output>
         </div>
-        <p className="land-wrap land-caveat">Arithmetic on the return you pick, not a forecast. Real returns go up and down, and you can lose money. Miradhana is a planning tool, not investment advice, and isn&apos;t registered with SEBI.</p>
+        <p className="land-wrap land-caveat">Arithmetic on the return you pick, not a forecast. The sun only reacts to the numbers you choose. Real returns go up and down, and you can lose money. Miradhana is a planning tool, not investment advice, and isn&apos;t registered with SEBI.</p>
       </div>
     </section>
   );

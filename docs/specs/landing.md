@@ -27,6 +27,10 @@ registered with SEBI and is only a planner.
   goal, the dashed line is the money put in. Below the horizon: goal, time,
   assumed return, the SIP a month, the SIP if the money earns nothing, and a
   line saying it is arithmetic, not a forecast or advice.
+- **The sun's face** (`MoodSun`, asked for by the owner): it smiles and swells
+  as the assumed return, the goal or the years go up, and frowns, darkens and
+  shakes once as they go down. The line under the controls says it only reacts
+  to the numbers chosen. Without motion for visitors who ask for less.
 - **Questions**: five questions and, beside them, a small copy of the app's
   answer, marked "Made-up figures".
 - **Brokers**, **A planner, not an adviser** (what it does and doesn't do),
@@ -60,7 +64,8 @@ None. The menu and the settings sync stay off on this page, so it makes no API c
 ## Logic
 
 `src/lib/landing.ts`: `examplePlan` runs Plan's own `simulateGoal` from
-nothing, with a flat SIP and one return added monthly; `isOutsideApp` names
+nothing, with a flat SIP and one return added monthly; `sunMood` turns the
+choices into the sun's mood, -1 to 1, mostly from the return; `isOutsideApp` names
 the screens that stand outside the app. The tax example is checked against
 `src/lib/incomeTax.ts`, so a change of rules fails a test rather than leaving
 an old figure on the page.
@@ -74,10 +79,11 @@ return; every projection sits beside the figure with no return.
 ## Checks
 
 - `scripts/test-landing.ts`: the example SIP against the annuity formula, every
-  choice ends on the goal, returns never make the SIP nothing, the tax figures
+  choice ends on the goal, returns never make the SIP nothing, the sun's mood
+  rises with the return and the goal, the tax figures
   match the Tax tab's rules.
 - `scripts/agents/features/landing.py`: works every control and compares the
-  answer with the formula, opens every question, checks the SEBI and
+  answer with the formula, checks the sun is happy at 12% and angry at 6%, opens every question, checks the SEBI and
   made-up-figure wording, that no menu shows, that no API is called and that
   nothing scrolls sideways.
 
