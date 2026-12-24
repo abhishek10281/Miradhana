@@ -95,6 +95,7 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 
 | Feature | What it would do | Waits on |
 | --- | --- | --- |
+| Two syncs at once kept apart | Two open tabs can't both save the same change ([known limits](../reference/system-design.md#11-known-limits)). | Nothing |
 | Sign in, connect, then switch the demo off | One guided path for a new person: sign in with Google, connect a broker in Settings → Brokers, and switch the demo data off from the app itself instead of with `MIRADHANA_DATA_SOURCES`. Asked for by the owner on 23 Dec 2026. Design notes: [specs/sign-in.md](../specs/sign-in.md#open-questions). | Google sign-in on the live site |
 | Databases on your own computer | An invited person pastes a localhost address on a hosted Miradhana and runs a small helper program that links the two. Approved by the owner on 24 Dec 2026. Design notes: [specs/personal-databases.md](../specs/personal-databases.md#open-questions). | A speed trial |
 | Copy data between databases | Move what you have into a newly connected database. Design notes: [specs/any-sql-database.md](../specs/any-sql-database.md#open-questions). | Nothing |

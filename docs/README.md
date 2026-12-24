@@ -13,7 +13,7 @@ docs/
   README.md        this map
   self-hosting.md  running your own Miradhana
   planning/        what is done, in progress and planned: features, roadmap, research
-  reference/       how it works today: architecture, API, projections
+  reference/       how it works today: system design, architecture, API, projections
   database/        the tables, and how to build them on any supported database
   specs/           one design record per feature
   decisions/       numbered decisions with their reasons
@@ -28,6 +28,7 @@ documents that fit none of these.
 | Document | What it covers | Kept current by |
 | --- | --- | --- |
 | [README.md](../README.md) | What Miradhana is, how to run it, which modules and data sources to switch on | every user-facing change |
+| [system-design.md](reference/system-design.md) | How the risky parts are designed and why: sign-in, broker connections, sync, storage, secrets, failures, known limits | a change to the design of any of these |
 | [architecture.md](reference/architecture.md) | How the system fits together: sign-in, data flow, modules, brokers, security, delivery, code map (Mermaid diagrams) | changes to routes, migrations, middleware, modules or data sources (CI checks) |
 | [database/](database/README.md) | The databases Miradhana runs on and how to build the tables on a new one | table changes |
 | [schema.md](database/schema.md) | Every table, column and index, generated from `supabase/migrations/`. Kept as the reference for a hosted database: never delete it | `npm run docs:schema` (CI checks) |
