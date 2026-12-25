@@ -51,6 +51,12 @@ const blank = environmentChecks({});
 ok(blank.every((check) => check.status === "info"), "environmentChecks: nothing is required on an empty environment (open mode, built-in database)");
 ok(blank.find((check) => check.id === "sign-in")?.detail.includes("open mode") === true, "environmentChecks: open mode explained");
 ok(environmentChecks({ SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "k" }).find((check) => check.id === "sign-in")?.status === "missing", "environmentChecks: a hosted database without sign-in is flagged");
+/** The Supabase line of the setup check for a given key. */
+const supabaseCheck = (key: string) => environmentChecks({ SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: key }).find((check) => check.id === "SUPABASE_URL");
+/** A made-up Supabase key in the older format, for a database role. */
+const olderKey = (role: string) => `header.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.signature`;
+ok(["sb_publishable_example", " sb_publishable_example", olderKey("anon")].every((key) => supabaseCheck(key)?.status === "missing" && supabaseCheck(key)?.detail.includes("publishable") === true), "environmentChecks: a browser key in place of the secret one is flagged");
+ok(["sb_secret_example", olderKey("service_role"), "own-postgrest-key"].every((key) => supabaseCheck(key)?.status === "ok"), "environmentChecks: a secret or service_role key is accepted");
 ok(environmentChecks({ AUTH_GOOGLE_ID: "x" }).filter((check) => check.status === "missing").map((check) => check.id).join() === "AUTH_SECRET,AUTH_GOOGLE_SECRET,MIRADHANA_OWNER_EMAILS", "environmentChecks: half-configured sign-in lists what's left");
 ok(environmentChecks({ MIRADHANA_MODULES: "plan,goals" }).find((check) => check.id === "MIRADHANA_MODULES")?.status === "warn" && environmentChecks({ MIRADHANA_DATA_SOURCES: "kite,bank" }).find((check) => check.id === "MIRADHANA_DATA_SOURCES")?.status === "warn", "environmentChecks: unknown modules and data sources warn");
 const secretValue = "s3cret-value-that-must-not-appear-anywhere-1234567890";

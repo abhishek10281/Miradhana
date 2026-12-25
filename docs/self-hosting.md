@@ -114,10 +114,12 @@ server only, so use a **Supabase** project (free tier is enough).
 **Supabase (recommended)**
 
 1. Create a project at supabase.com. Pick a region near you.
-2. Project settings → API: copy the **Project URL** (`SUPABASE_URL`) and the
-   **service_role** key (`SUPABASE_SERVICE_ROLE_KEY`). The service role key
+2. Project settings → API: copy the **Project URL** (`SUPABASE_URL`). Under
+   API Keys, copy the **secret** key, which starts with `sb_secret_`
+   (`SUPABASE_SERVICE_ROLE_KEY`; the older **service_role** key works too). It
    bypasses row-level security: keep it server-side, never prefix it with
-   `NEXT_PUBLIC_`.
+   `NEXT_PUBLIC_`. The publishable (anon) key doesn't work here: pages load
+   empty and nothing can be saved. The setup check says so when it finds one.
 3. Project settings → Database → Connection string: copy the URI (session
    pooler or direct). This is `DATABASE_URL`, used only by `npm run db:migrate`.
 
