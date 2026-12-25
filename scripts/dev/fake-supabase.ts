@@ -23,6 +23,7 @@ async function main() {
   const port = Number(process.argv[2] ?? 54321);
   const database = new PGlite({ parsers: { 1700: (text: string) => Number(text), 20: (text: string) => Number(text) } });
   for (const role of ["anon", "authenticated", "service_role"]) await database.exec(`do $$ begin create role ${role}; exception when duplicate_object then null; end $$;`);
+  await database.exec("create table if not exists schema_migrations (filename text primary key, checksum text, applied_at timestamptz not null default now())");
   const folder = join(process.cwd(), "supabase/migrations");
   for (const name of readdirSync(folder).filter((fileName) => fileName.endsWith(".sql")).sort()) {
     await database.exec(readFileSync(join(folder, name), "utf8"));
