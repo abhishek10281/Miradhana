@@ -673,6 +673,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
   save (a broker, an upload or an import) clears the demo's stocks and funds, and so does switching `demo` off
   (since 23 Dec 2026, [specs/demo-makes-way.md](../specs/demo-makes-way.md)).
 - `SUPABASE_URL` works as either of Supabase's pages shows it, with or without `/rest/v1` at the end.
+- The setup check says so when `SUPABASE_SERVICE_ROLE_KEY` holds the publishable (anon) key, which can't save anything.
 - Supabase and Google sign-in switch on with their variables; Supabase without sign-in, or a half set up sign-in, answers 503 unless
   `MIRADHANA_ALLOW_OPEN=true`.
 

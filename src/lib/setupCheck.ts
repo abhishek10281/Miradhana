@@ -32,6 +32,20 @@ const isBase64Key = (value: string) => {
   return /^[A-Za-z0-9+/]+={0,2}$/.test(trimmed) && Buffer.from(trimmed, "base64").length === 32;
 };
 
+/**
+ * Whether a Supabase key is the one meant for browsers: a publishable key, or
+ * the older anon key. Reads with it come back empty and saves are refused.
+ */
+function isBrowserSupabaseKey(key: string | undefined): boolean {
+  const trimmed = key?.trim() ?? "";
+  if (trimmed.startsWith("sb_publishable_")) return true;
+  try {
+    return JSON.parse(Buffer.from(trimmed.split(".")[1] ?? "", "base64url").toString("utf8")).role === "anon";
+  } catch {
+    return false;
+  }
+}
+
 /** Every environment variable Miradhana reads, checked for presence and shape. Nothing is required: each missing piece says what it would add. */
 export function environmentChecks(env: Environment): SetupCheck[] {
   const checks: SetupCheck[] = [];
@@ -54,11 +68,13 @@ export function environmentChecks(env: Environment): SetupCheck[] {
   const hasUrl = present(env, "SUPABASE_URL") || present(env, "NEXT_PUBLIC_SUPABASE_URL");
   const hasKey = present(env, "SUPABASE_SERVICE_ROLE_KEY");
   checks.push(
-    hasUrl && hasKey
-      ? { id: "SUPABASE_URL", label: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY", status: "ok", detail: "Your own database (Supabase or PostgREST)." }
-      : hasUrl || hasKey
-        ? { id: "SUPABASE_URL", label: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY", status: "missing", detail: "Only one of the two is set, so the built-in database is used instead.", fix: "Set both: the project URL and the service_role key (Project settings > API). Never prefix the key with NEXT_PUBLIC_." }
-        : { id: "SUPABASE_URL", label: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY", status: "info", detail: present(env, "MIRADHANA_DATA_DIR") ? "Not set: the built-in database keeps your data in MIRADHANA_DATA_DIR." : "Not set: the built-in database keeps data in memory until the server restarts.", fix: "Optional: set MIRADHANA_DATA_DIR to keep data in a folder, or connect Supabase for a hosted install." },
+    hasUrl && isBrowserSupabaseKey(env.SUPABASE_SERVICE_ROLE_KEY)
+      ? { id: "SUPABASE_URL", label: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY", status: "missing", detail: "SUPABASE_SERVICE_ROLE_KEY holds the publishable (anon) key, so pages load empty and nothing can be saved.", fix: "Use the secret key instead: Supabase, Project settings > API Keys > Secret keys (starts with sb_secret_), or the older service_role key. Then redeploy." }
+      : hasUrl && hasKey
+        ? { id: "SUPABASE_URL", label: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY", status: "ok", detail: "Your own database (Supabase or PostgREST)." }
+        : hasUrl || hasKey
+          ? { id: "SUPABASE_URL", label: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY", status: "missing", detail: "Only one of the two is set, so the built-in database is used instead.", fix: "Set both: the project URL and the service_role key (Project settings > API). Never prefix the key with NEXT_PUBLIC_." }
+          : { id: "SUPABASE_URL", label: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY", status: "info", detail: present(env, "MIRADHANA_DATA_DIR") ? "Not set: the built-in database keeps your data in MIRADHANA_DATA_DIR." : "Not set: the built-in database keeps data in memory until the server restarts.", fix: "Optional: set MIRADHANA_DATA_DIR to keep data in a folder, or connect Supabase for a hosted install." },
   );
 
   const connectionString = present(env, "MIRADHANA_DATABASE_URL");
