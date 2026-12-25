@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireUser } from "@/lib/apiAuth";
+import { NotSaved } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { McpError, discoverAuth, exchangeCode } from "@/lib/mcpClient";
 import { forgetMcpClient, mcpClientId, saveConnection } from "@/lib/brokerStore";
@@ -64,6 +65,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ bro
     await syncBrokers(user.email, { only: target.broker }).catch(() => undefined);
     return back("connected");
   } catch (error) {
+    if (error instanceof NotSaved) return back("not-saved");
     if (error instanceof McpError && /client/i.test(error.message)) await forgetMcpClient(target.serverUrl, redirectUri);
     return back("failed");
   }

@@ -79,7 +79,7 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 | --- | --- | --- |
 | One MCP server for your brokers | Ask about every connected broker, file and saved holding from Miradhana's own screen or from Claude, through the same read-only tools. Feature list and slices: [specs/broker-mcp-router.md](../specs/broker-mcp-router.md). | The owner's go-ahead |
 | Angel One live | Connect through SmartAPI instead of uploading the holdings file. | An API key 🔑 |
-| Groww mutual funds | Funds beside the stocks already read. | Groww adding them to its MCP server |
+| Groww holdings file | Upload the holdings statement you download from Groww, like Angel One's. Its sign-in turns Miradhana away. | The column headings of Groww's file |
 | Summary and demat CAS | Read the other two kinds of CAS statement. | Nothing |
 
 ### Planned: Ask, alerts and phone
@@ -608,12 +608,13 @@ from Insights, over 20 years.
 
 ### ✅ Several brokers, one portfolio: Zerodha, Groww, INDmoney, Angel One
 
-- Zerodha by quick connect or your own app, Groww (stocks) and INDmoney (Indian stocks and funds) by signing in on their
+- Zerodha by quick connect or your own app, INDmoney (Indian stocks and funds) by signing in on their
   own page, Angel One by uploading its holdings file.
 - One portfolio: a broker pill on every fund and stock, a broker filter, and a By-broker card on Overview. Each broker's own logo is in Settings → Brokers.
 - Accounts linked inside INDmoney are counted once: a broker you connect directly wins.
 - Read-only. Every tool call is checked against a list of read tools, so Miradhana can never place an order.
-- Groww, INDmoney and Zerodha haven't been tried with real accounts yet.
+- Groww's sign-in was tried on 25 Dec 2026 and turns Miradhana away ("Invalid redirect URL"), so its Connect says so and points to
+  the CAS statement and the CSV import. INDmoney and Zerodha haven't connected a real account yet.
 - Design record: [specs/brokers.md](../specs/brokers.md).
 
 ### ✅ Settings → Brokers: one list, a Connect for every broker
@@ -673,6 +674,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
   save (a broker, an upload or an import) clears the demo's stocks and funds, and so does switching `demo` off
   (since 23 Dec 2026, [specs/demo-makes-way.md](../specs/demo-makes-way.md)).
 - `SUPABASE_URL` works as either of Supabase's pages shows it, with or without `/rest/v1` at the end.
+- Connecting a broker says when the database refused to save it, before sending anyone to the broker's page.
 - The setup check says so when `SUPABASE_SERVICE_ROLE_KEY` holds the publishable (anon) key, which can't save anything.
 - Supabase and Google sign-in switch on with their variables; Supabase without sign-in, or a half set up sign-in, answers 503 unless
   `MIRADHANA_ALLOW_OPEN=true`.

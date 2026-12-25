@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import { requireUser } from "@/lib/apiAuth";
-import { dbConfigured } from "@/lib/db";
+import { NotSaved, dbConfigured } from "@/lib/db";
 import { encrypt, encryptionConfigured } from "@/lib/crypto";
 import { authorizeUrl, discoverAuth, pkce, registerClient } from "@/lib/mcpClient";
 import { mcpClientId } from "@/lib/brokerStore";
@@ -36,8 +36,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ bro
     const endpoints = await discoverAuth(target.serverUrl);
     const clientId = await mcpClientId(target.serverUrl, redirectUri, () => registerClient(endpoints, redirectUri));
     signInUrl = authorizeUrl(endpoints, { clientId, redirectUri, challenge, state });
-  } catch {
-    return back("unavailable");
+  } catch (error) {
+    return back(error instanceof NotSaved ? "not-saved" : "unavailable");
   }
   const cookie = { httpOnly: true, secure: true, sameSite: "lax" as const, path: `/api/brokers/${target.broker}`, maxAge: 600 };
   const response = NextResponse.redirect(signInUrl);

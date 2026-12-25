@@ -52,7 +52,7 @@ export const BROKERS: readonly BrokerDefinition[] = [
     label: "Groww",
     method: "mcp-oauth",
     dataSources: ["groww-mcp"],
-    description: "Sign in on Groww's page: stocks through Groww's official MCP server. Mutual funds once Groww adds them there.",
+    description: "Groww's sign-in doesn't accept Miradhana yet. Bring funds in with a CAS statement and stocks as a CSV.",
   },
   {
     id: "indmoney",
@@ -417,7 +417,7 @@ export interface Connector {
 const CONNECTORS: readonly Omit<Connector, "on" | "disabled" | "connected">[] = [
   { id: "zerodha-mcp", broker: "zerodha", label: "Kite quick connect", method: "mcp-oauth", reads: "Mutual funds and stocks", dataSource: "kite-mcp" },
   { id: "zerodha-app", broker: "zerodha", label: "Your own Kite app", method: "api-key", reads: "Mutual funds, stocks and SIPs", dataSource: "kite" },
-  { id: "groww", broker: "groww", label: "Groww MCP", method: "mcp-oauth", reads: "Stocks (funds once Groww adds them)", dataSource: "groww-mcp" },
+  { id: "groww", broker: "groww", label: "Groww MCP", method: "mcp-oauth", reads: "Stocks, once Groww accepts Miradhana", dataSource: "groww-mcp" },
   { id: "indmoney", broker: "indmoney", label: "INDmoney MCP", method: "mcp-oauth", reads: "Indian stocks and mutual funds", dataSource: "indmoney-mcp" },
   { id: "angelone", broker: "angelone", label: "Angel One holdings file", method: "upload", reads: "Mutual funds and stocks from its CSV", dataSource: "manual" },
   { id: "cas", broker: "cas", label: "CAS statement", method: "upload", reads: "Every mutual fund folio, any platform", dataSource: "manual" },
@@ -442,7 +442,7 @@ export function connectorCatalog(sources: readonly DataSourceKey[], connectionId
 }
 
 /** Why a broker can't connect on this install; the note under its Connect button says which. */
-type ConnectBlock = "public-demo" | "switched-off" | "needs-setup" | "needs-migration";
+type ConnectBlock = "public-demo" | "not-accepted" | "switched-off" | "needs-setup" | "needs-migration";
 
 /** What a broker row's Connect does here: open the broker's sign-in, the Kite keys form or an upload, or explain why it can't. */
 type ConnectAction =
@@ -483,8 +483,16 @@ export function signInPath(connector: Pick<Connector, "id" | "broker">): string 
   return `/api/brokers/${connector.broker}/login?next=${next}`;
 }
 
+/**
+ * Brokers whose sign-in turns Miradhana away. Groww's MCP server gives every
+ * app the client it made for Claude, which accepts only the return addresses
+ * Groww already knows ("Invalid redirect URL", tried 25 Dec 2026).
+ */
+const NOT_ACCEPTED: ReadonlySet<string> = new Set(["groww"]);
+
 /** What Connect does for `connector`, or why it can't work here. */
 function connectAction(connector: Connector, usable: boolean, ready: ConnectReadiness): ConnectAction {
+  if (!ready.demo && NOT_ACCEPTED.has(connector.id)) return { kind: "blocked", reason: "not-accepted", dataSource: connector.dataSource };
   if (!usable) return { kind: "blocked", reason: ready.demo ? "public-demo" : "switched-off", dataSource: connector.dataSource };
   if (ready.needsMigration && connector.broker !== "zerodha") return { kind: "blocked", reason: "needs-migration", dataSource: connector.dataSource };
   if (connector.method !== "upload" && (!ready.database || !ready.encryption)) return { kind: "blocked", reason: "needs-setup", dataSource: connector.dataSource };
@@ -498,7 +506,7 @@ function connectAction(connector: Connector, usable: boolean, ready: ConnectRead
  * each with one Connect. It uses the first connector this install can use and
  * opens the broker's sign-in, the Kite keys form or an upload. Every row has
  * a Connect, even where it can't work here; there it is `blocked` and its note
- * says why: the public demo, the data source switched off, no database or
+ * says why: the public demo, a broker that turns Miradhana away, the data source switched off, no database or
  * encryption key for a sign-in, or the brokers migration not applied.
  */
 export function brokerRows(connectors: readonly Connector[], ready: ConnectReadiness): BrokerRow[] {

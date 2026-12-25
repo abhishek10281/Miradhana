@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { requireUser } from "@/lib/apiAuth";
-import { dbConfigured } from "@/lib/db";
+import { NotSaved, dbConfigured } from "@/lib/db";
 import { encrypt, encryptionConfigured } from "@/lib/crypto";
 import { authorizeUrl } from "@/lib/kiteMcp";
 import { pkce } from "@/lib/mcpClient";
@@ -24,8 +24,8 @@ export async function GET(request: Request) {
   let clientId: string;
   try {
     clientId = await clientIdFor(redirectUri);
-  } catch {
-    return NextResponse.redirect(`${origin}${next}?kite=mcp-unavailable`);
+  } catch (error) {
+    return NextResponse.redirect(`${origin}${next}?kite=${error instanceof NotSaved ? "not-saved" : "mcp-unavailable"}`);
   }
   const state = randomBytes(16).toString("hex");
   const { verifier, challenge } = pkce();

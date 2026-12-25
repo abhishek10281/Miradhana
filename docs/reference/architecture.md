@@ -713,8 +713,8 @@ sequenceDiagram
 
 ## 4k. Brokers: one portfolio from several
 
-`src/lib/brokers.ts` is the broker registry: Zerodha, Groww and INDmoney connect by
-signing in on the broker's MCP server (`mcp-oauth`), Angel One by uploading
+`src/lib/brokers.ts` is the broker registry: Zerodha and INDmoney connect by
+signing in on the broker's MCP server (`mcp-oauth`; Groww too, once it accepts Miradhana), Angel One by uploading
 its holdings file (`upload`), and a CAS statement (`cas`, `upload`) is read in the
 browser by `src/lib/cas.ts` (only fund rows reach the server, and only the part
 no connected broker counts is added); `manual` and `demo` are places holdings
@@ -747,20 +747,26 @@ its connections under it. **Connect** always does something: it signs in, opens
 the upload, or says which data source or key this install is missing. Your own
 Kite app, the Kite sync token and manual holdings follow. Every sign-in returns there.
 
+Groww's row only explains: its sign-in accepts just the apps Groww already
+knows, so `NOT_ACCEPTED` in `src/lib/brokers.ts` keeps Connect from going there.
+When the database refuses to save a client id or a connection, `mustSave`
+(`src/lib/db.ts`) throws `NotSaved` and the sign-in returns with `not-saved`.
+
 ```mermaid
 sequenceDiagram
   autonumber
   actor U as User
   participant S as Settings → Brokers
-  participant L as /api/brokers/groww/login
-  participant G as Groww MCP (mcp.groww.in)
-  participant C as /api/brokers/groww/callback
+  participant L as /api/brokers/indmoney/login
+  participant G as INDmoney MCP (mcp.indmoney.in)
+  participant C as /api/brokers/indmoney/callback
   participant D as Database
-  U->>S: Connect Groww
+  U->>S: Connect INDmoney
   S->>L: GET
   L->>G: discover OAuth metadata, register client (once)
-  L-->>U: redirect to Groww's sign-in (PKCE, state cookie)
-  U->>G: signs in on Groww's page
+  L->>D: save the client id (refused: back to Settings, ?broker=not-saved)
+  L-->>U: redirect to INDmoney's sign-in (PKCE, state cookie)
+  U->>G: signs in on INDmoney's page
   G-->>C: redirect with code and state
   C->>G: swap code for token
   C->>D: save token encrypted (broker_connections)

@@ -134,5 +134,8 @@ Migration `0010_brokers.sql`:
 
 ## Open questions
 
-- Groww and Zerodha haven't been tried with real accounts yet.
+- Groww's sign-in turns Miradhana away: its MCP server hands every app the client it made for Claude ("GrowwAPI-MCP-Claude-Prod"),
+  and that accepts only return addresses Groww already knows ("Invalid redirect URL", 25 Dec 2026). `NOT_ACCEPTED` in
+  `src/lib/brokers.ts` keeps its Connect from sending people there; the sign-in code stays for when Groww allows it.
+- Zerodha and INDmoney haven't connected a real account yet.
 - Angel One live connection (SmartAPI with the person's own key) is planned.

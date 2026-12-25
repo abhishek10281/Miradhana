@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "@/lib/db";
+import { db, mustSave } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { secretContext } from "@/lib/secretColumns";
 import { asBrokerId, type BrokerId, type ConnectMethod } from "@/lib/brokers";
@@ -80,7 +80,7 @@ export async function saveConnection(
   const client = db();
   if (!client) throw new Error("database not configured");
   const now = new Date().toISOString();
-  const { error } = await client.from("broker_connections").upsert(
+  const saved = await client.from("broker_connections").upsert(
     {
       user_id: userId,
       id: connection.id,
@@ -99,7 +99,7 @@ export async function saveConnection(
     },
     { onConflict: "user_id,id" },
   );
-  if (error) throw new Error(error.message);
+  mustSave(saved);
 }
 
 /** Records how a read went: status, a short detail, the account when known, a new token after a refresh, and when it last returned holdings. */
@@ -132,7 +132,8 @@ export async function mcpClientId(serverUrl: string, redirectUri: string, regist
   const { data } = await client.from("mcp_oauth_clients").select("client_id").eq("server_url", serverUrl).eq("redirect_uri", redirectUri).maybeSingle();
   if (data?.client_id) return data.client_id;
   const clientId = await register();
-  await client.from("mcp_oauth_clients").upsert({ server_url: serverUrl, redirect_uri: redirectUri, client_id: clientId }, { onConflict: "server_url,redirect_uri" });
+  // Unsaved, the callback would find no client and the sign-in would fail after the broker's page.
+  mustSave(await client.from("mcp_oauth_clients").upsert({ server_url: serverUrl, redirect_uri: redirectUri, client_id: clientId }, { onConflict: "server_url,redirect_uri" }));
   return clientId;
 }
 
