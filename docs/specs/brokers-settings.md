@@ -23,8 +23,9 @@ owner asked for one settings page for every broker connector.
    Each row says what it reads and how it connects.
 3. Every row has one action, **Connect** (**Import** for the CAS), until it
    has a real connection. Connect does what the install allows:
-   - Zerodha, Groww and INDmoney: open the broker's own sign-in page and come
-     back here (Kite quick connect, Groww MCP, INDmoney MCP). With only your
+   - Groww: says that its sign-in doesn't accept Miradhana yet, and what to do instead.
+   - Zerodha and INDmoney: open the broker's own sign-in page and come
+     back here (Kite quick connect, INDmoney MCP). With only your
      own Kite app on, it opens
      the Kite keys form instead.
    - Angel One and the CAS: open the upload under the row.

@@ -146,4 +146,5 @@ What is in progress, planned and waiting for the owner is in
   existing answers; the chat's hand-over and microphone button go there later.
 - INDmoney can list holdings linked from other brokers; count those shares once.
 - Numbers taken: decisions up to 0020, migrations up to 0013.
-- Groww and Zerodha sign-in haven't been tried with real accounts yet.
+- Groww's sign-in refuses Miradhana ("Invalid redirect URL", 25 Dec 2026): its Connect explains, and a holdings file upload is
+  planned. Zerodha hasn't connected a real account yet.

@@ -97,7 +97,7 @@ async def check(run: FeatureRun) -> None:
             pass
         elif await note.count():
             words = (await note.first.text_content() or "").strip()
-            if not any(reason in words for reason in ("public demo", "MIRADHANA_DATA_SOURCES", "encryption key", "a database", "migration", "database update")):
+            if not any(reason in words for reason in ("public demo", "only accepts apps it already knows", "MIRADHANA_DATA_SOURCES", "encryption key", "a database", "migration", "database update")):
                 run.problem(f"{label}'s Connect opened a note that doesn't say why it can't connect: {words!r}")
             if "encryption key" in words and not await note.first.get_by_role("link", name="Open the setup check").count():
                 run.problem(f"{label}'s note asks for an encryption key but doesn't link to the setup check")

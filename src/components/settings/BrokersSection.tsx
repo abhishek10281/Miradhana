@@ -17,6 +17,7 @@ import {
 import { inr } from "@/lib/format";
 import { useMe } from "@/lib/me";
 import { usePortfolioStore } from "@/lib/portfolio";
+import { AppLink } from "@/components/AppLink";
 import { BrokerLogo } from "@/components/brokers/BrokerLogo";
 import { useToast } from "@/components/Toast";
 import { BrokerUpload } from "./BrokerUpload";
@@ -299,6 +300,15 @@ export function BrokersSection() {
             <a href={RUN_YOUR_OWN} rel="noopener noreferrer">
               Run your own
             </a>
+          </>
+        );
+      case "not-accepted":
+        return (
+          <>
+            {label}&apos;s sign-in only accepts apps it already knows, and
+            Miradhana isn&apos;t one of them yet. Until it is, import a CAS
+            statement below for your funds, and add your stocks as a CSV under{" "}
+            <AppLink href="/settings">Your holdings</AppLink>.
           </>
         );
       case "switched-off":
