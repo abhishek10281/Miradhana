@@ -16,6 +16,7 @@ const KITE_MESSAGES: Record<string, { text: string; bad?: boolean }> = {
   "wrong-account": { text: "That Zerodha account isn't the one this Kite app was created with. Log in with the same Zerodha ID as your developer account.", bad: true },
   failed: { text: "Kite didn't accept the login. Try again.", bad: true },
   "setup-missing": { text: "Kite sign-in isn't set up on the server yet.", bad: true },
+  "not-saved": { text: "Kite isn't connected: Miradhana's database refused to save the connection. An owner can open the setup check to see why.", bad: true },
   "mcp-unavailable": { text: "Kite's sign-in service didn't respond. Try again in a minute.", bad: true },
 };
 

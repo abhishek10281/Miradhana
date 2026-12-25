@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "@/lib/db";
+import { db, mustSave } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { secretContext } from "@/lib/secretColumns";
 import { registerClient } from "@/lib/kiteMcp";
@@ -21,7 +21,8 @@ export async function clientIdFor(redirectUri: string): Promise<string> {
   const { data } = await client.from("kite_mcp_clients").select("client_id").eq("redirect_uri", redirectUri).maybeSingle();
   if (data?.client_id) return data.client_id;
   const clientId = await registerClient(redirectUri);
-  await client.from("kite_mcp_clients").upsert({ redirect_uri: redirectUri, client_id: clientId }, { onConflict: "redirect_uri" });
+  // Unsaved, the callback would register a second client and the broker would refuse the code.
+  mustSave(await client.from("kite_mcp_clients").upsert({ redirect_uri: redirectUri, client_id: clientId }, { onConflict: "redirect_uri" }));
   return clientId;
 }
 
@@ -54,10 +55,10 @@ export async function saveMcp(userId: string, token: string, expiresAt: Date) {
   const client = db();
   if (!client) throw new Error("database not configured");
   const now = new Date().toISOString();
-  const { error } = await client
+  const saved = await client
     .from("kite_mcp_connections")
     .upsert({ user_id: userId, access_token_enc: encrypt(token, secretContext("kite_mcp_connections", "access_token_enc", { user_id: userId })), token_expires_at: expiresAt.toISOString(), connected_at: now, updated_at: now }, { onConflict: "user_id" });
-  if (error) throw new Error(error.message);
+  mustSave(saved);
 }
 
 /** Record a successful sync, and the Zerodha user id and name when known. */

@@ -56,5 +56,13 @@ export function answered<Data>({ data, error }: { data: Data; error: { message: 
   return data;
 }
 
+/** The database refused to save something. Sign-in routes catch it, so a broker isn't blamed for it. */
+export class NotSaved extends Error {}
+
+/** Throws `NotSaved` when a write was refused. */
+export function mustSave({ error }: { error: { message: string } | null }) {
+  if (error) throw new NotSaved(error.message);
+}
+
 /** Always true: there is always a database, Supabase, your own database or the built-in one. */
 export const dbConfigured = () => true;

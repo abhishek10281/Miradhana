@@ -52,6 +52,11 @@ const SIGN_IN_MESSAGES: Record<string, SignInMessage> = {
     text: (label) => `${label} didn't accept the sign-in. Try again.`,
     bad: true,
   },
+  "not-saved": {
+    text: (label) =>
+      `${label} isn't connected: Miradhana's database refused to save the connection. An owner can open the setup check to see why.`,
+    bad: true,
+  },
   unavailable: {
     text: (label) =>
       `${label}'s sign-in service didn't respond. Try again in a minute.`,
@@ -71,6 +76,7 @@ const KITE_CODES: Record<string, string> = {
   "state-mismatch": "state-mismatch",
   "no-token": "failed",
   failed: "failed",
+  "not-saved": "not-saved",
   "mcp-unavailable": "unavailable",
   "setup-missing": "setup-missing",
 };

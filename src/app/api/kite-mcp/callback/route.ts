@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireUser } from "@/lib/apiAuth";
+import { NotSaved } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { tokenExpiry } from "@/lib/kite";
 import { exchangeCode, fetchPortfolioViaMcp } from "@/lib/kiteMcp";
@@ -52,6 +53,7 @@ export async function GET(request: NextRequest) {
     await recordAudit(user.email, "kite_connected", { target: "mcp" });
     return back("connected");
   } catch (error) {
+    if (error instanceof NotSaved) return back("not-saved");
     if (error instanceof McpError && /client/i.test(error.message)) await forgetClient(redirectUri);
     return back("failed");
   }
