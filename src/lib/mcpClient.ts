@@ -22,8 +22,8 @@ import type { StockHolding } from "./portfolioData";
 import type { Holding } from "./types";
 
 /**
- * A small client for brokers' hosted MCP servers (Zerodha's Kite MCP, Groww's
- * MCP), used on the server only:
+ * A small client for brokers' hosted MCP servers (Zerodha's Kite MCP,
+ * INDmoney, Upstox, FYERS and Dhan), used on the server only:
  *
  * - **Sign-in** with OAuth 2.1 the way MCP servers expect it: discover the
  *   authorization server (protected-resource metadata, then
@@ -357,8 +357,12 @@ function rowsToHoldings(rows: BrokerHoldingRow[], kind: "mixed" | "stocks" | "fu
 export async function fetchMcpHoldings(serverUrl: string, token: string, label: string, linkedAccountsOf: BrokerId | null = null): Promise<McpHoldings> {
   const session = await McpSession.open(serverUrl, token, label);
   try {
-    const picked = pickHoldingsTools(await session.listTools());
-    if (!picked.stocks && !picked.funds && !picked.mixed) throw new McpError(`${label}'s MCP server has no holdings tool Miradhana can read yet`, false, "no-holdings-tool");
+    const tools = await session.listTools();
+    const picked = pickHoldingsTools(tools);
+    if (!picked.stocks && !picked.funds && !picked.mixed) {
+      const near = tools.map((tool) => tool.name).filter((name) => /holding|portfolio/i.test(name)).slice(0, 4);
+      throw new McpError(`${label}'s MCP server has no holdings tool Miradhana can read yet${near.length ? ` (it offers ${near.join(", ")})` : ""}`, false, "no-holdings-tool");
+    }
     const result: Omit<McpHoldings, "account"> = { funds: [], stocks: [], linked: [], unsure: { funds: [], stocks: [] }, unpriced: 0, skipped: 0 };
     const tally = (mapped: ReturnType<typeof rowsToHoldings>) => {
       result.unpriced += mapped.unpriced;

@@ -1,6 +1,6 @@
 """
 Brokers check: Settings → Brokers (its own page) is one list with a row per
-broker (Zerodha, Groww, INDmoney, Angel One, the CAS statement), each with its logo
+broker (Zerodha, Groww, INDmoney, Upstox, FYERS, Dhan, Angel One, the CAS statement), each with its logo
 tile, and every row can be clicked to connect: Connect signs in, opens the upload, or, where it can't
 work on this install, opens a note saying why. Each connection sits under its
 broker's row; the demo's made-up ones carry no buttons. General settings no
@@ -11,7 +11,7 @@ fund table to one broker.
 
 from feature_checks import FeatureRun  # type: ignore[import-not-found]
 
-ROWS = (("zerodha", "Zerodha"), ("groww", "Groww"), ("indmoney", "INDmoney"), ("angelone", "Angel One"), ("cas", "CAS statement"))
+ROWS = (("zerodha", "Zerodha"), ("groww", "Groww"), ("indmoney", "INDmoney"), ("upstox", "Upstox"), ("fyers", "FYERS"), ("dhan", "Dhan"), ("angelone", "Angel One"), ("cas", "CAS statement"))
 
 
 async def check(run: FeatureRun) -> None:
@@ -23,8 +23,8 @@ async def check(run: FeatureRun) -> None:
     if not connections:
         run.problem("/api/brokers lists no connections in demo mode")
     connectors = answer.get("connectors") or []
-    if len(connectors) < 5:
-        run.problem(f"/api/brokers lists {len(connectors)} connectors; Miradhana has 5 (Kite quick connect, your own Kite app, Groww, Angel One, CAS)")
+    if len(connectors) < 9:
+        run.problem(f"/api/brokers lists {len(connectors)} connectors; Miradhana has 9 (Kite quick connect, your own Kite app, Groww, INDmoney, Upstox, FYERS, Dhan, Angel One, CAS)")
 
     await run.open("/settings")
     tabs = run.page.get_by_role("navigation", name="Settings")

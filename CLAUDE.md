@@ -127,7 +127,7 @@ finance (parent: routes finance work, owns shared finance code, reviews and merg
 ├── finance-mf         mutual funds, SIPs, plan and insights
 ├── finance-stocks     stocks and the tradebook
 ├── finance-budget     budget, spending, net worth, SWP and STP
-├── finance-brokers    broker connections (Zerodha, Groww, INDmoney, Angel One), CAS import, read-only rule; keeps integrations current
+├── finance-brokers    broker connections (Zerodha, Groww, INDmoney, Upstox, FYERS, Dhan, Angel One), CAS import, read-only rule; keeps integrations current
 └── finance-kite-sync  pulls the latest records from Kite (read-only) into the database, on request
 architect              researches and plans features that aren't designed yet: design and decision records, in a loop that attacks its own plan; no feature code
 docs                   documentation: design records, api, architecture, database, design system; reviews every pull request's docs

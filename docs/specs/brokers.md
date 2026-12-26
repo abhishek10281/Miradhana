@@ -165,11 +165,34 @@ Migration `0010_brokers.sql`:
 - `scripts/agents/features/portfolio_error.py`: pages say the portfolio couldn't
   be loaded, never that it is empty, and Try again brings it back.
 
+## Upstox, FYERS and Dhan (26 Dec 2026)
+
+The owner asked for every broker whose MCP server has an authorise screen. Each
+was tried from Miradhana's own client with the live site's address:
+
+| Broker | Server | Registers Miradhana | Then | Tools used |
+| --- | --- | --- | --- | --- |
+| Upstox | `mcp.upstox.com/mcp` | yes | its login page | `get-holdings`, `get-mf-holdings`, `get-profile` |
+| FYERS | `mcp.fyers.in/mcp` | yes | its login page | `get_holdings`, `get_mutual_fund_holdings` |
+| Dhan | `mcp.dhan.co/mcp` | yes | its login page | `get_holdings` (assumed: Dhan's tool list wasn't found) |
+| INDmoney | `mcp.indmoney.com/mcp` | refused | nothing until it approves the address | see above |
+| Kotak Neo | `neo.kotaksecurities.com/mcp-server/mcp` | has no registration | a QR login through the chat, so it isn't offered | none |
+
+- They use the same routes and client as INDmoney. Tool names with hyphens count
+  as their underscore spelling in the read-only list, and an order tool stays
+  refused either way.
+- Field names follow the brokers' published APIs: Upstox's `instrument_key`
+  carries the ISIN, FYERS writes `NSE:INFY-EQ` and `costPrice`, Dhan `totalQty`,
+  `avgCostPrice` and `lastTradedPrice`.
+- If a server has no holdings tool Miradhana knows, the connection names the ones
+  that come close, so the first real sign-in shows what to add.
+- Their rows show a letter in the broker's colour until logos are added.
+
 ## Open questions
 
 - Nobody has uploaded a real Groww file yet.
 - INDmoney has to approve `https://miradhana.vercel.app/api/brokers/indmoney/callback`
   before anyone can connect it on the live site.
-- Zerodha and INDmoney haven't connected a real account yet. On 26 Dec 2026
+- No sign-in broker has connected a real account yet. On 26 Dec 2026
   Zerodha registered the live address and opened its consent page.
 - Angel One live connection (SmartAPI with the person's own key) is planned.

@@ -1,5 +1,5 @@
 import "server-only";
-import { enabledDataSources, indmoneyMcpUrl } from "@/lib/config";
+import { brokerMcpUrls, enabledDataSources } from "@/lib/config";
 import { KiteError, fetchMfOrders, fetchPortfolio, mapFunds, mapSips, mapStocks } from "@/lib/kite";
 import { clearSession, getKite, markSynced, tokenValid } from "@/lib/kiteStore";
 import { fetchPortfolioViaMcp } from "@/lib/kiteMcp";
@@ -36,7 +36,7 @@ import type { Holding } from "@/lib/types";
  *
  * - **Zerodha**: the person's own Kite Connect app when it's logged in (adds
  *   SIPs and fund orders), otherwise Kite quick connect (Kite MCP).
- * - **INDmoney** (and any other `mcp-oauth` broker): the broker's MCP server,
+ * - **INDmoney, Upstox, FYERS, Dhan** (every other `mcp-oauth` broker): the broker's MCP server,
  *   holdings tools found at run time (src/lib/mcpClient.ts), the token
  *   refreshed when the server gave a refresh token.
  * - **Uploads** (Groww's and Angel One's holdings files): nothing to read live; their
@@ -49,7 +49,7 @@ import type { Holding } from "@/lib/types";
 type KiteStatus = PortfolioPayload["kite"];
 
 /** Where an MCP broker's server is. */
-const MCP_SERVERS: Partial<Record<BrokerId, () => string>> = { indmoney: indmoneyMcpUrl };
+const MCP_SERVERS: Partial<Record<BrokerId, () => string>> = brokerMcpUrls;
 
 /** The MCP server URL for a broker that connects with MCP OAuth (Zerodha has its own route). */
 const mcpServerFor = (broker: BrokerId): string | null => MCP_SERVERS[broker]?.() ?? null;
@@ -169,7 +169,7 @@ interface McpBrokerRead {
   detail: string | null;
 }
 
-/** An MCP broker (Groww, INDmoney): read its holdings, record how it went on the connection, and return them (null when nothing could be read). */
+/** An MCP broker (INDmoney, Upstox…): read its holdings, record how it went on the connection, and return them (null when nothing could be read). */
 async function readMcpBroker(userId: string, connection: StoredConnection): Promise<McpBrokerRead | null> {
   const serverUrl = connection.serverUrl ?? mcpServerFor(connection.broker);
   const label = brokerDefinition(connection.broker).label;

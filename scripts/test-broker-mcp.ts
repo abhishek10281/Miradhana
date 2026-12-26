@@ -77,7 +77,22 @@ ok(indmoneyLike.mixed?.name === "networth_holdings" && indmoneyLike.stocks === n
 ok(pickHoldingsTools([{ name: "get_holdings" }, { name: "networth_holdings" }]).mixed === null, "pickHoldingsTools: separate holdings tools win over a mixed list");
 ok(isReadOnlyCall("networth_holdings", {}) && !isReadOnlyCall("networth_snapshot", {}) && !isReadOnlyCall("mf_sips", {}), "read-only rule: INDmoney's holdings list is allowed, its other tools aren't called");
 
+const upstoxLike = pickHoldingsTools([{ name: "get-profile" }, { name: "get-holdings" }, { name: "get-mf-holdings" }, { name: "get-order-book" }]);
+ok(upstoxLike.stocks?.name === "get-holdings" && upstoxLike.funds?.name === "get-mf-holdings" && upstoxLike.profile?.name === "get-profile", "pickHoldingsTools: Upstox's names with hyphens, called as the server spells them");
+const fyersLike = pickHoldingsTools([{ name: "login" }, { name: "get_holdings" }, { name: "get_mutual_fund_holdings" }, { name: "get_positions" }]);
+ok(fyersLike.stocks?.name === "get_holdings" && fyersLike.funds?.name === "get_mutual_fund_holdings", "pickHoldingsTools: FYERS' stock and fund holdings");
+ok(!isReadOnlyCall("place-order", {}) && !isReadOnlyCall("get-order-book", {}) && !isReadOnlyCall("get-mf-sips", {}) && !isReadOnlyCall("logout_user", {}), "read-only rule: a hyphen doesn't let an order tool through");
+
 // --- reading holdings
+const upstoxFund = readHoldings({ status: "success", data: [{ instrument_key: "INF000DEMO01", folio: "1", fund: "SUNRISE FLEXI CAP FUND - DIRECT PLAN", quantity: 10, average_price: 100, last_price: 110 }] });
+ok(upstoxFund?.[0].isin === "INF000DEMO01" && upstoxFund[0].name.startsWith("SUNRISE") && upstoxFund[0].lastPrice === 110, "readHoldings: an Upstox fund, whose ISIN is its instrument_key");
+ok(readHoldings([{ instrument_key: "NSE_EQ|INE009A01021", tradingsymbol: "INFY", quantity: 1 }])?.[0].isin === "INE009A01021", "readHoldings: the ISIN out of an Upstox instrument key");
+const fyersRow = readHoldings({ holdings: [{ symbol: "NSE:INFY-EQ", isin: "INE009A01021", exchange: 10, quantity: 4, costPrice: 1500, ltp: 1600, marketVal: 6400 }] })?.[0];
+ok(fyersRow?.symbol === "INFY" && fyersRow.exchange === "NSE" && fyersRow.averagePrice === 1500 && fyersRow.lastPrice === 1600, "readHoldings: FYERS' ticker, numbered exchange and cost price");
+ok(readHoldings([{ symbol: "BSE:BAJAJ-AUTO-EQ", exchange: 12, quantity: 1 }])?.[0].symbol === "BAJAJ-AUTO" && readHoldings([{ symbol: "BSE:X", exchange: 12, quantity: 1 }])?.[0].exchange === "BSE", "readHoldings: a hyphen inside a ticker stays; BSE from the symbol");
+const dhanRow = readHoldings([{ exchange: "ALL", tradingSymbol: "ITC", securityId: "1660", isin: "INE154A01025", totalQty: 10, dpQty: 10, t1Qty: 0, avgCostPrice: 430, lastTradedPrice: 440 }])?.[0];
+ok(dhanRow?.symbol === "ITC" && dhanRow.quantity === 10 && dhanRow.averagePrice === 430 && dhanRow.lastPrice === 440 && dhanRow.exchange === "NSE", "readHoldings: Dhan's field names");
+
 const growwRows = readHoldings({ holdings: [{ isin: "INE009A01021", trading_symbol: "INFY", quantity: 5, average_price: 1450.5, t1_quantity: 0 }, { isin: "INE002A01018", trading_symbol: "reliance", quantity: "2", average_price: "2500" }] });
 ok(growwRows?.length === 2 && growwRows[0].symbol === "INFY" && growwRows[1].symbol === "RELIANCE" && growwRows[1].quantity === 2 && growwRows[0].lastPrice === null, "readHoldings: Groww-style rows under `holdings`, numbers as text, no price");
 const kiteRows = readHoldings({ data: [{ tradingsymbol: "GOLDBEES", exchange: "NSE", isin: "INF204KB17I5", quantity: 60, average_price: 60, last_price: 75, day_change_percentage: 0.4 }] });

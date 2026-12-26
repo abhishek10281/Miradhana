@@ -26,7 +26,7 @@ request that changes a feature.
 | Money | Net worth, monthly budget with statement import, income tax under both regimes, salary slips |
 | Overview | Morning card, alerts, weekly review, by-broker split |
 | Ask | Ask box on every page, 24 ready-made questions, typed questions with a local model |
-| Brokers | Zerodha (quick connect or own app), INDmoney, Groww and Angel One by file, CAS statement, one portfolio with a pill per broker |
+| Brokers | Zerodha (quick connect or own app), INDmoney, Upstox, FYERS, Dhan, Groww and Angel One by file, CAS statement, one portfolio with a pill per broker |
 | Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs, a public landing page with a goal planner |
 | Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites by email, a database of their own for each invited person, the demo at `/demo`, export and deletion |
 | Self-hosting | Runs with no settings, modules and data sources to switch on, one-command migrations, setup check, guide |
@@ -605,7 +605,7 @@ from Insights, over 20 years.
 - Signed in, `/demo` offers to sign out first, so your own money and the demo never share a screen.
 - Take `demo` out of `MIRADHANA_DATA_SOURCES` to switch it off.
 
-### ✅ Several brokers, one portfolio: Zerodha, Groww, INDmoney, Angel One
+### ✅ Several brokers, one portfolio: Zerodha, Groww, INDmoney, Upstox, FYERS, Dhan, Angel One
 
 - Zerodha by quick connect or your own app, INDmoney (Indian stocks and funds) by signing in on their
   own page, Groww and Angel One by uploading the holdings file they give you (Excel or CSV).
@@ -615,9 +615,11 @@ from Insights, over 20 years.
 - Groww's sign-in was tried on 25 Dec 2026 and turns Miradhana away ("Invalid redirect URL"), so its Connect
   uploads the stock holdings statement instead. The file is read in the browser and only the table is sent, without your name or client code.
   A stock held at Groww and Zerodha is one stock, matched by ISIN. The layout comes from public importers; no real file has been tried yet.
+- Upstox, FYERS and Dhan (since 26 Dec 2026) sign in on their own page. All three accept the live site and open their
+  login page; reading holdings follows their published tool and field names and hasn't been tried with a real account.
 - INDmoney was tried on 26 Dec 2026 and refuses the live site's address until it approves it ("Unapproved
   redirect URI"), so Connect says that and names other ways in. A copy on your own computer (`localhost`) is accepted.
-- INDmoney and Zerodha haven't connected a real account yet.
+- None of the sign-in brokers has connected a real account yet.
 - Design record: [specs/brokers.md](../specs/brokers.md).
 
 ### ✅ Settings → Brokers: one list, a Connect for every broker
@@ -665,7 +667,7 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
   picks them for the install; Settings → Modules hides them per person. A module that is off redirects home and its
   API answers 404.
 - Five data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
-  connect, INDmoney. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,indmoney-mcp` since 23 Dec 2026, so every broker
+  connect, INDmoney, Upstox, FYERS and Dhan. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,indmoney-mcp,upstox-mcp,fyers-mcp,dhan-mcp` since 23 Dec 2026, so every broker
   that signs in on its own page is one click away); the routes of a source that is off answer 404.
 - Holdings CSV import (Settings → Your holdings): paste or upload `type,name,id,category,units,invested,current,sip`, saved as a
   snapshot from source "manual". Logic in `src/lib/holdingsCsv.ts`.

@@ -92,8 +92,15 @@ export function lockedMessage(): string {
   return `Miradhana is locked: ${reason}. Set ${missing.join(", ")}, or MIRADHANA_ALLOW_OPEN=true to serve it without sign-in.`;
 }
 
-/** INDmoney's MCP server: `INDMONEY_MCP_URL`, or INDmoney's hosted one. */
-export const indmoneyMcpUrl = () => (process.env.INDMONEY_MCP_URL?.trim() || "https://mcp.indmoney.com/mcp").replace(/\/$/, "");
+const mcpUrl = (named: string | undefined, hosted: string) => (named?.trim() || hosted).replace(/\/$/, "");
+
+/** Where each broker that signs in with MCP OAuth has its server: the address its variable names (`UPSTOX_MCP_URL` and the like), or the broker's hosted one. */
+export const brokerMcpUrls = {
+  indmoney: () => mcpUrl(process.env.INDMONEY_MCP_URL, "https://mcp.indmoney.com/mcp"),
+  upstox: () => mcpUrl(process.env.UPSTOX_MCP_URL, "https://mcp.upstox.com/mcp"),
+  fyers: () => mcpUrl(process.env.FYERS_MCP_URL, "https://mcp.fyers.in/mcp"),
+  dhan: () => mcpUrl(process.env.DHAN_MCP_URL, "https://mcp.dhan.co/mcp"),
+};
 
 /** How Ask answers free-form questions: `MIRADHANA_ASK_ENGINE`, `MIRADHANA_ASK_MODEL` and `MIRADHANA_OLLAMA_URL`. */
 export const askSettings = () => readAskSettings(process.env);

@@ -15,6 +15,9 @@ const SOURCES: { broker: BrokerId; name: string; how: string }[] = [
   { broker: "zerodha", name: "Zerodha", how: "Sign in on Kite. Funds and stocks." },
   { broker: "groww", name: "Groww", how: "Upload the stock holdings file you download." },
   { broker: "indmoney", name: "INDmoney", how: "Sign in on INDmoney. Indian stocks and funds." },
+  { broker: "upstox", name: "Upstox", how: "Sign in on Upstox. Stocks and funds." },
+  { broker: "fyers", name: "FYERS", how: "Sign in on FYERS. Stocks and funds." },
+  { broker: "dhan", name: "Dhan", how: "Sign in on Dhan. Stocks." },
   { broker: "angelone", name: "Angel One", how: "Upload the holdings file you download." },
   { broker: "cas", name: "CAMS or KFintech statement", how: "Funds held anywhere else." },
 ];

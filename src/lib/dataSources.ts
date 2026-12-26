@@ -6,7 +6,7 @@
  */
 
 /** The key of a data source plugin. */
-export type DataSourceKey = "demo" | "manual" | "kite" | "kite-mcp" | "indmoney-mcp";
+export type DataSourceKey = "demo" | "manual" | "kite" | "kite-mcp" | "indmoney-mcp" | "upstox-mcp" | "fyers-mcp" | "dhan-mcp";
 
 /** One data source: what it brings and what it needs. */
 export interface DataSourceDefinition {
@@ -48,6 +48,24 @@ export const DATA_SOURCES: readonly DataSourceDefinition[] = [
     description: "Sign in on INDmoney's own page; Indian stocks and mutual funds through INDmoney's official MCP server, tagged INDmoney next to your other brokers. Read-only.",
     needs: "A database and an encryption key. Optional: INDMONEY_MCP_URL for another INDmoney MCP address.",
   },
+  {
+    key: "upstox-mcp",
+    label: "Upstox (Upstox MCP)",
+    description: "Sign in on Upstox's own page, once a day; stocks and mutual funds through Upstox's official MCP server. Read-only.",
+    needs: "A database and an encryption key. Optional: UPSTOX_MCP_URL for another Upstox MCP address.",
+  },
+  {
+    key: "fyers-mcp",
+    label: "FYERS (FYERS MCP)",
+    description: "Sign in on FYERS' own page; stocks and mutual funds through FYERS' official MCP server. Read-only.",
+    needs: "A database and an encryption key. Optional: FYERS_MCP_URL for another FYERS MCP address.",
+  },
+  {
+    key: "dhan-mcp",
+    label: "Dhan (Dhan MCP)",
+    description: "Sign in on Dhan's own page; stocks through Dhan's official MCP server. That server can place orders; Miradhana only calls its read tools.",
+    needs: "A database and an encryption key. Optional: DHAN_MCP_URL for another Dhan MCP address.",
+  },
 ];
 
 const SOURCE_KEYS = new Set<string>(DATA_SOURCES.map((source) => source.key));
@@ -55,12 +73,12 @@ const SOURCE_KEYS = new Set<string>(DATA_SOURCES.map((source) => source.key));
 /**
  * The sources on when `MIRADHANA_DATA_SOURCES` isn't set: demo data, manual
  * entry, and the brokers that sign in on their own page (Kite quick connect,
- * INDmoney), so every broker in Settings → Brokers connects with one click once
+ * INDmoney, Upstox, FYERS, Dhan), so every broker in Settings → Brokers connects with one click once
  * the install has a database and an encryption key. Nothing needs an account
  * until someone clicks Connect. Your own Kite app stays opt-in (`kite`): it
  * needs a Kite developer app and an HTTPS redirect URL.
  */
-export const DEFAULT_DATA_SOURCES: readonly DataSourceKey[] = ["demo", "manual", "kite-mcp", "indmoney-mcp"];
+export const DEFAULT_DATA_SOURCES: readonly DataSourceKey[] = ["demo", "manual", "kite-mcp", "indmoney-mcp", "upstox-mcp", "fyers-mcp", "dhan-mcp"];
 
 /** True for a known data source key. */
 const isDataSourceKey = (value: string): value is DataSourceKey => SOURCE_KEYS.has(value);
@@ -99,6 +117,9 @@ const SOURCE_ROUTES: { key: DataSourceKey; api: string[] }[] = [
   { key: "kite", api: ["/api/kite"] },
   { key: "kite-mcp", api: ["/api/kite-mcp"] },
   { key: "indmoney-mcp", api: ["/api/brokers/indmoney"] },
+  { key: "upstox-mcp", api: ["/api/brokers/upstox"] },
+  { key: "fyers-mcp", api: ["/api/brokers/fyers"] },
+  { key: "dhan-mcp", api: ["/api/brokers/dhan"] },
 ];
 
 /** The data source an API path belongs to, or null for routes every source shares. */
