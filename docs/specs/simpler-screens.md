@@ -27,7 +27,7 @@ Part 1, every page:
 - **One line about the connection** (`DataStatus`), which also says how a Kite sign-in went. The separate banner is gone.
 - **Warnings** are one plain list with an orange dot each; stocks over the limit are named in one sentence.
 - **Share bars** are drawn out of 100%.
-- **One box deep**: inside a panel, figures and groups are set apart by lines.
+- **One box deep**: inside a panel, figures and groups are set apart by lines. Since 26 Dec 2026 the page's lead figures may sit on one coloured card ([coloured-cards.md](coloured-cards.md)).
 - **Phone (390 px)**: bars sit under their name and value, an odd key figure takes the full row, and the status dot stays beside its text.
 
 Part 2, Overview and Stocks:

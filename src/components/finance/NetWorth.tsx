@@ -51,7 +51,7 @@ export function NetWorth() {
 
   return (
     <>
-      <div className="figs">
+      <div className="figs tint tint-pale">
         <Stat label="Net worth" value={inrFull(worth.total)} sub="everything you own, minus loans" />
         <Stat label="Other assets" value={inrFull(worth.owned)} sub={`${owned.length} entered by hand`} />
         <Stat label="Loans" value={worth.owed ? `−${inrFull(worth.owed)}` : "₹0"} sub={`${loans.length} ${loans.length === 1 ? "loan" : "loans"}`} />

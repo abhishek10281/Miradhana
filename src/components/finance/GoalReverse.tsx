@@ -148,7 +148,7 @@ export function GoalReverse({
           )}
         </details>
 
-        <div className="plan-answer" role="status">
+        <div className="plan-answer tint tint-navy" role="status">
           {!plan.target ? (
             <p className="plan-answer-line">Set a target to work out the SIP.</p>
           ) : !result.feasible ? (

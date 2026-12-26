@@ -57,6 +57,9 @@ file under 100 lines and delete what stops being true.
   is saved until a person connects one ([0020](docs/decisions/0020-personal-databases.md)). Next, approved
   the same day: a helper program so a database on someone's own computer works from a hosted
   Miradhana, starting with a speed trial ([specs/personal-databases.md](docs/specs/personal-databases.md)).
+- 26 Dec 2026, **the landing page's cards on every page**, asked for by the owner: white cards on a
+  cream page by day, and each page's lead figures on that part's own colour
+  ([specs/coloured-cards.md](docs/specs/coloured-cards.md)).
 - 24 Dec 2026, **three addresses**, asked for by the owner: `/` is always the landing page (`/welcome`
   leads there), a signed-in person's app starts at `/overview`, and the demo at `/demo/overview`
   with its other pages under `/demo`. Inside the app link with `AppLink`, never Next's `Link`,

@@ -21,7 +21,7 @@ loss.
 
 ## Screens
 
-- **Every page**: the ask box (`AskBar`), rounded cards with a hairline border, gold for actions. With nothing typed, the box lists the common questions; with no match, it says so and what to try.
+- **Every page**: the ask box (`AskBar`), rounded cards, gold for actions. With nothing typed, the box lists the common questions; with no match, it says so and what to try.
 - **Overview**: question chips; the hero shows money put in with trend lines of worth and gain; alerts are cards with their actions.
 - **Stocks**: trend lines under Current value and Gain so far; percentage pills on today's movers.
 - **Phone (390 px)**: the chips scroll sideways inside their row, the trend lines stack under the hero's figures, and no page scrolls sideways.
@@ -55,7 +55,7 @@ server logs). The planned Ask page keeps to the same rule.
 - `scripts/test-theme.ts`: both dark blocks match; text reaches 4.5:1 and marks 3:1 in both themes; no colour except `--gain-*` and `--loss-*` is green or red; no hex colours in components.
 - `scripts/test-ask.ts`: ranking, keywords, hidden modules, and that every link's anchor exists in the app.
 - `scripts/test-trend.ts`: the series, the gain rule and the SVG path.
-- `scripts/agents/features/redesign.py`: the box by keyboard and chip, black and white backgrounds on every page, trend lines, profit green and loss red, the logo in each theme's colours and its two icon files, no sideways scrolling, at both widths.
+- `scripts/agents/features/redesign.py`: the box by keyboard and chip, black and cream backgrounds on every page, each page's coloured cards and their readable text ([coloured-cards.md](coloured-cards.md)), trend lines, profit green and loss red, the logo in each theme's colours and its two icon files, no sideways scrolling, at both widths.
 
 ## Open questions
 

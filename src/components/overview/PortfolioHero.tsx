@@ -29,7 +29,7 @@ export function PortfolioHero({ planHref }: { planHref: string | null }) {
   const gold = portfolio.stocks.filter((stock) => /gold/i.test(stock.kind)).reduce((total, stock) => total + stock.invested, 0);
   return (
     <div className="split">
-      <section className="hero rise" aria-label="Where your money stands">
+      <section className="hero rise tint tint-pale" aria-label="Where your money stands">
         <div>
           <div className="eyebrow">Put in so far · mutual funds and stocks</div>
           <div className="figure-hero" style={{ marginTop: 6 }}>{inrFull(portfolio.invested)}</div>

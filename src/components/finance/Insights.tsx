@@ -115,7 +115,7 @@ function ReturnsSection({ data, failed }: { data: Returns | null; failed: boolea
         </div>
       ) : (
         <>
-          <div className="figs">
+          <div className="figs tint tint-purple">
             <Stat label="Gain since tracking" value={<span className={total.gain >= 0 ? "gain" : "loss"}>{signedInr(total.gain)}</span>} sub={`on ${inr(total.startValue)} then + ${inr(total.putIn)} put in since`} />
             <Stat
               label="Annualised (XIRR)"

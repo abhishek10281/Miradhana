@@ -1,6 +1,7 @@
 """
 Redesign check: the ask box finds a page, an answer and a holding by keyboard
-and by chip; Night is pitch black and Day is white; the trend lines are drawn;
+and by chip; Night is pitch black and Day is cream with white cards; each
+page has its coloured cards, readable in both themes; the trend lines are drawn;
 profit is green and loss is red; Overview opens with the money; share bars are
 drawn out of 100%; and no page scrolls sideways in either theme.
 """
@@ -11,7 +12,35 @@ from feature_checks import FeatureRun  # type: ignore[import-not-found]
 
 PAGES = ["/overview", "/plan", "/insights", "/budget", "/tax", "/stocks", "/history", "/settings", "/settings/account", "/setup"]
 LOGO = {"dark": ["rgb(63, 188, 245)", "rgb(245, 175, 23)", "rgb(255, 255, 255)"], "light": ["rgb(38, 112, 234)", "rgb(245, 175, 23)", "rgb(13, 35, 63)"]}
-BACKGROUND = {"dark": "rgb(0, 0, 0)", "light": "rgb(255, 255, 255)"}
+BACKGROUND = {"dark": "rgb(0, 0, 0)", "light": "rgb(247, 245, 239)"}
+# Each page's coloured cards, in the landing page's colour for that part of the app (docs/specs/coloured-cards.md).
+CARDS = {
+    "/overview": ["tint-pale", "tint-ink", "tint-purple", "tint-gold"],
+    "/overview?tab=net-worth": ["tint-pale"],
+    "/plan": ["tint-navy"],
+    "/insights": ["tint-purple"],
+    "/budget": ["tint-gold"],
+    "/tax": ["tint-blue"],
+    "/stocks": ["tint-ink"],
+    "/history": ["tint-purple"],
+}
+# Contrast of every text on a coloured card against the nearest filled box behind it, below 4.5.
+FAINT_TEXT = """() => {
+  const painter = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgba = (color) => { painter.clearRect(0, 0, 1, 1); painter.fillStyle = color; painter.fillRect(0, 0, 1, 1); return [...painter.getImageData(0, 0, 1, 1).data]; };
+  const luminance = (color) => { const [red, green, blue] = rgba(color).slice(0, 3).map((value) => value / 255).map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)); return 0.2126 * red + 0.7152 * green + 0.0722 * blue; };
+  const faint = [];
+  for (const element of document.querySelectorAll('.tint, .tint *')) {
+    const ownText = [...element.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent.trim()).join('');
+    if (!ownText || !element.checkVisibility()) continue;
+    let box = element;
+    while (rgba(getComputedStyle(box).backgroundColor)[3] < 250) box = box.parentElement;
+    const [darker, lighter] = [luminance(getComputedStyle(element).color), luminance(getComputedStyle(box).backgroundColor)].sort((left, right) => left - right);
+    const contrast = (lighter + 0.05) / (darker + 0.05);
+    if (contrast < 4.5) faint.push(`${ownText} (${contrast.toFixed(1)})`);
+  }
+  return faint;
+}"""
 
 
 def channels(color: str) -> list[int]:
@@ -93,6 +122,21 @@ async def check_logo(run: FeatureRun, theme: str) -> None:
             run.problem(f"{icon} answers {served}")
 
 
+async def check_cards(run: FeatureRun, theme: str) -> None:
+    """Every page has its cards in the landing page's colours, their text is readable, and white cards stand out from the page."""
+    for path, colors in CARDS.items():
+        await run.open(path)
+        for color in colors:
+            if not await run.page.locator(f".tint.{color}:visible").count():
+                run.problem(f"{theme}: {path} has no {color} card")
+        for text in await run.page.evaluate(FAINT_TEXT):
+            run.problem(f"{theme}: {path} has faint text on a coloured card: {text}")
+    if theme == "light":
+        panel = await run.page.locator(".panel:visible").first.evaluate("element => getComputedStyle(element).backgroundColor")
+        if panel == BACKGROUND["light"]:
+            run.problem("light: cards are the same colour as the page")
+
+
 async def check(run: FeatureRun) -> None:
     """The ask box, the layout rules, then every page in both themes."""
     await check_ask_box(run)
@@ -109,4 +153,5 @@ async def check(run: FeatureRun) -> None:
                 run.problem(f"{theme}: {path} scrolls {sideways}px sideways")
             await run.shot(f"{theme}{path.replace('/', '-') if path != '/' else '-overview'}")
         await check_logo(run, theme)
+        await check_cards(run, theme)
         await check_profit_colors(run, theme)

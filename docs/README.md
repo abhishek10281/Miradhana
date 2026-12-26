@@ -63,6 +63,7 @@ without a record yet is in [features.md](planning/features.md#planned).
 | [specs/landing.md](specs/landing.md) | The public landing page: a working example planner, what the app answers, what it is not | platform | Shipped |
 | [specs/personal-databases.md](specs/personal-databases.md) | Each invited person connects a database of their own; invitations by email | platform | Shipped; localhost planned |
 | [specs/any-sql-database.md](specs/any-sql-database.md) | MySQL, MariaDB and SQLite beside Postgres | platform | Shipped |
+| [specs/coloured-cards.md](specs/coloured-cards.md) | The landing page's cards inside the app: cream page, white cards, one colour for each part of the app | platform | Shipped |
 | [specs/redesign.md](specs/redesign.md) | Ask box on every page, light and pitch-black themes, profit and loss colours, trend lines | platform | Shipped |
 | [specs/simpler-screens.md](specs/simpler-screens.md) | Gold and blue theme, money first, calmer warnings, one box deep, long pages split into tabs | platform | Shipped |
 | [specs/broker-mcp-router.md](specs/broker-mcp-router.md) | One MCP server that routes an assistant to your connected brokers (research) | architect, then finance-brokers and platform | Planned |
