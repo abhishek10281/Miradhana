@@ -186,7 +186,8 @@ was tried from Miradhana's own client with the live site's address:
   `avgCostPrice` and `lastTradedPrice`.
 - If a server has no holdings tool Miradhana knows, the connection names the ones
   that come close, so the first real sign-in shows what to add.
-- Their rows show a letter in the broker's colour until logos are added.
+- Their logos are the icons upstox.com, fyers.in and dhan.co serve, inlined
+  like the other brokers' (26 Dec 2026).
 
 ## Open questions
 

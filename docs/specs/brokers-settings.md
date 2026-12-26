@@ -49,7 +49,7 @@ owner asked for one settings page for every broker connector.
   their row. Loading shows skeleton rows.
 - Each row starts with the broker's logo tile (`BrokerLogo`), so you see
   which broker Connect signs you in to: Zerodha's mark (Simple Icons, a CC0
-  collection), and Groww's, INDmoney's and Angel One's from the logos their
+  collection), and the others' from the logos their
   own websites serve (downloaded on the owner's Mac on 23 Dec 2026, at his
   pick, and inlined as code, not image files). The CAS statement and your
   own holdings get a document and a list icon in their colour. Names and
