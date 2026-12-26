@@ -41,7 +41,7 @@ const stock = (symbol: string, quantity: number, invested: number, current: numb
 
 // --- registry
 ok(BROKERS.map((broker) => broker.id).join() === "zerodha,groww,indmoney,angelone,cas,manual,demo", "registry lists every broker in Settings order");
-ok(BROKERS.filter((broker) => broker.method === "mcp-oauth").map((broker) => broker.id).join() === "zerodha,groww,indmoney" && BROKERS.find((broker) => broker.id === "angelone")?.method === "upload", "Zerodha, Groww and INDmoney sign in with MCP OAuth; Angel One uploads a file");
+ok(BROKERS.filter((broker) => broker.method === "mcp-oauth").map((broker) => broker.id).join() === "zerodha,indmoney" && ["groww", "angelone"].every((id) => BROKERS.find((broker) => broker.id === id)?.method === "upload"), "Zerodha and INDmoney sign in with MCP OAuth; Groww and Angel One upload a file");
 ok(isBrokerId("groww") && !isBrokerId("upstox") && asBrokerId("upstox") === "manual" && asBrokerId("angelone") === "angelone", "isBrokerId and asBrokerId: unknown brokers count as manual");
 ok(brokerForSource("kite") === "zerodha" && brokerForSource("manual") === "manual" && brokerForSource("demo") === "demo" && brokerForSource(null) === "manual", "brokerForSource: the backfill rule of migration 0010");
 
@@ -79,6 +79,20 @@ const disconnected = consolidate(saved, [], ["zerodha", "manual"]);
 ok(disconnected.stocks.length === 1 && disconnected.stocks[0].symbol === "INFY" && disconnected.stocks[0].quantity === 6, "consolidate with no reads: a disconnected broker's holdings drop out");
 const twoReads = consolidate({ funds: [], stocks: [] }, [{ broker: "groww", funds: [], stocks: [stock("TCS", 1, 3000, 3100)] }, { broker: "groww", funds: [], stocks: [stock("TCS", 2, 6000, 6200)] }], []);
 ok(twoReads.stocks.length === 1 && twoReads.stocks[0].quantity === 3 && twoReads.stocks[0].brokers?.length === 1, "consolidate: two reads from one broker add up into one part");
+// --- a file that names the company where Zerodha gives the ticker
+const withIsinOf = (holding: StockHolding, isin: string): StockHolding => ({ ...holding, isin });
+const tickerRead = { broker: "zerodha" as const, funds: [], stocks: [withIsinOf(stock("HDFCBANK", 10, 15000, 16000), "INE040A01034")] };
+const nameRead = { broker: "groww" as const, funds: [], stocks: [withIsinOf(stock("HDFCBANKLTD", 5, 7000, 8000), "INE040A01034"), withIsinOf(stock("ITCLTD", 2, 800, 900), "INE154A01025")] };
+const isOneStock = (portfolio: ReturnType<typeof consolidate>) => {
+  const bank = portfolio.stocks.filter((holding) => holding.isin === "INE040A01034");
+  return bank.length === 1 && bank[0].symbol === "HDFCBANK" && bank[0].quantity === 15 && bank[0].brokers?.map((part) => `${part.broker}:${part.units}`).sort().join() === "groww:5,zerodha:10";
+};
+const growwAfterZerodha = consolidate(consolidate({ funds: [], stocks: [] }, [tickerRead], []), [nameRead], ["zerodha", "groww"]);
+const zerodhaAfterGroww = consolidate(consolidate({ funds: [], stocks: [] }, [nameRead], []), [tickerRead], ["zerodha", "groww"]);
+ok(isOneStock(growwAfterZerodha) && isOneStock(zerodhaAfterGroww), "consolidate: a stock Groww's file names in full and Zerodha by ticker is one stock, by ISIN, whichever came first");
+ok(growwAfterZerodha.stocks.some((holding) => holding.symbol === "ITCLTD") && growwAfterZerodha.stocks.length === 2, "consolidate: a stock held only at Groww keeps the file's name");
+const longTicker = consolidate({ funds: [], stocks: [] }, [{ ...tickerRead, stocks: [withIsinOf(stock("BAJAJ-AUTO", 1, 9000, 9100), "INE917I01010")] }, { ...nameRead, stocks: [withIsinOf(stock("BAJAJAUTO", 1, 9000, 9100), "INE917I01010")] }], []);
+ok(longTicker.stocks.length === 1 && longTicker.stocks[0].symbol === "BAJAJ-AUTO", "consolidate: Zerodha's symbol wins even when it is longer");
 // --- counting a broker that shows linked accounts (INDmoney) once
 const withIsin = (holding: StockHolding, isin: string): StockHolding => ({ ...holding, isin });
 const zerodhaRead = { broker: "zerodha" as const, funds: [fund("INF1", 100, 10000, 12000)], stocks: [withIsin(stock("INFY", 10, 15000, 16000), "INE009A01021")] };
@@ -120,22 +134,22 @@ ok(demoCatalog.map((connector) => `${connector.id}:${connector.disabled}`).join(
 ok(demoCatalog.filter((connector) => connector.on).map((connector) => connector.id).join() === "cas", "connectorCatalog: on the demo only the CAS counts as on (people can try it there)");
 ok(demoCatalog.every((connector) => !connector.connected), "connectorCatalog: made-up demo connections don't mark a connector connected (nothing can connect on the demo)");
 const ownCatalog = connectorCatalog(["kite", "manual"], ["zerodha-app", "cas"]);
-ok(ownCatalog.filter((connector) => connector.on).map((connector) => connector.id).join() === "zerodha-app,angelone,cas", "connectorCatalog: on follows the data sources; CAS and Angel One come with manual");
+ok(ownCatalog.filter((connector) => connector.on).map((connector) => connector.id).join() === "zerodha-app,groww,angelone,cas", "connectorCatalog: on follows the data sources; CAS, Groww and Angel One come with manual");
 ok(ownCatalog.every((connector) => !connector.disabled), "connectorCatalog: nothing is disabled outside the demo");
 ok(ownCatalog.filter((connector) => connector.connected).map((connector) => connector.id).join() === "zerodha-app,cas", "connectorCatalog: connected matches the connection id it makes");
 const ready = { demo: false, database: true, encryption: true, needsMigration: false };
 const rowsFor = (sources: Parameters<typeof connectorCatalog>[0], connected: string[], readiness = ready) =>
   brokerRows(connectorCatalog(sources, connected), readiness);
 const actionsOf = (rows: ReturnType<typeof brokerRows>) => rows.map((row) => `${row.broker}:${row.connect.kind}${row.connect.kind === "blocked" ? `/${row.connect.reason}` : ""}`).join();
-const everyBroker = rowsFor(["demo", "manual", "kite-mcp", "groww-mcp", "indmoney-mcp"], []);
+const everyBroker = rowsFor(["demo", "manual", "kite-mcp", "indmoney-mcp"], []);
 ok(everyBroker.map((row) => row.broker).join() === "zerodha,groww,indmoney,angelone,cas", "brokerRows: one row per broker, Zerodha, Groww, INDmoney, Angel One, then the CAS");
-ok(actionsOf(everyBroker) === "zerodha:sign-in,groww:blocked/not-accepted,indmoney:sign-in,angelone:upload,cas:upload", "brokerRows: with the database and key ready, Connect signs in to Zerodha and INDmoney, says that Groww turns Miradhana away, and opens the upload for Angel One and the CAS");
+ok(actionsOf(everyBroker) === "zerodha:sign-in,groww:upload,indmoney:sign-in,angelone:upload,cas:upload", "brokerRows: with the database and key ready, Connect signs in to Zerodha and INDmoney, and opens the upload for Groww, Angel One and the CAS");
 ok(everyBroker[0]?.connect.kind === "sign-in" && everyBroker[0].connect.href === signInPath({ id: "zerodha-mcp", broker: "zerodha" }) && signInPath({ id: "zerodha-mcp", broker: "zerodha" }).startsWith("/api/kite-mcp/login?next=%2Fsettings%2Fbrokers") && signInPath({ id: "groww", broker: "groww" }) === "/api/brokers/groww/login?next=%2Fsettings%2Fbrokers" && signInPath({ id: "indmoney", broker: "indmoney" }) === "/api/brokers/indmoney/login?next=%2Fsettings%2Fbrokers", "signInPath: Zerodha's quick connect, Groww and INDmoney sign in and come back to Settings → Brokers");
 ok(actionsOf(rowsFor(["demo"], ["demo-zerodha"], { ...ready, demo: true })) === "zerodha:blocked/public-demo,groww:blocked/public-demo,indmoney:blocked/public-demo,angelone:blocked/public-demo,cas:upload", "brokerRows: on the public demo every broker's Connect explains, and the CAS still opens (read in the browser)");
 const switchedOff = rowsFor(["demo", "manual"], []);
-ok(actionsOf(switchedOff) === "zerodha:blocked/switched-off,groww:blocked/not-accepted,indmoney:blocked/switched-off,angelone:upload,cas:upload" && switchedOff[0]?.connect.kind === "blocked" && switchedOff[0].connect.dataSource === "kite-mcp" && switchedOff[1]?.connect.kind === "blocked" && switchedOff[2]?.connect.kind === "blocked" && switchedOff[2].connect.dataSource === "indmoney-mcp", "brokerRows: a broker whose data source is off names the key that switches it on");
-ok(actionsOf(rowsFor(["manual", "kite-mcp", "groww-mcp", "indmoney-mcp"], [], { ...ready, encryption: false })) === "zerodha:blocked/needs-setup,groww:blocked/not-accepted,indmoney:blocked/needs-setup,angelone:upload,cas:upload", "brokerRows: a sign-in needs the encryption key; uploads don't");
-ok(actionsOf(rowsFor(["manual", "kite-mcp", "groww-mcp", "indmoney-mcp"], [], { ...ready, needsMigration: true })) === "zerodha:sign-in,groww:blocked/not-accepted,indmoney:blocked/needs-migration,angelone:blocked/needs-migration,cas:blocked/needs-migration", "brokerRows: without the brokers migration only Zerodha connects");
+ok(actionsOf(switchedOff) === "zerodha:blocked/switched-off,groww:upload,indmoney:blocked/switched-off,angelone:upload,cas:upload" && switchedOff[0]?.connect.kind === "blocked" && switchedOff[0].connect.dataSource === "kite-mcp" && switchedOff[2]?.connect.kind === "blocked" && switchedOff[2].connect.dataSource === "indmoney-mcp", "brokerRows: a broker whose data source is off names the key that switches it on");
+ok(actionsOf(rowsFor(["manual", "kite-mcp", "indmoney-mcp"], [], { ...ready, encryption: false })) === "zerodha:blocked/needs-setup,groww:upload,indmoney:blocked/needs-setup,angelone:upload,cas:upload", "brokerRows: a sign-in needs the encryption key; uploads don't");
+ok(actionsOf(rowsFor(["manual", "kite-mcp", "indmoney-mcp"], [], { ...ready, needsMigration: true })) === "zerodha:sign-in,groww:blocked/needs-migration,indmoney:blocked/needs-migration,angelone:blocked/needs-migration,cas:blocked/needs-migration", "brokerRows: without the brokers migration only Zerodha connects");
 const ownApp = rowsFor(["kite", "manual"], ["zerodha-app"]);
 ok(ownApp[0]?.connect.kind === "keys" && ownApp[0].connector.id === "zerodha-app" && ownApp[0].connected && ownApp[0].alternative === null, "brokerRows: with only your own Kite app on, Zerodha's Connect opens the keys form");
 const both = rowsFor(["kite", "kite-mcp", "manual"], []);

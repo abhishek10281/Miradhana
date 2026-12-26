@@ -1,5 +1,5 @@
 /**
- * The pure half of talking to brokers' MCP servers (Kite MCP, Groww MCP,
+ * The pure half of talking to brokers' MCP servers (Kite MCP, INDmoney MCP,
  * INDmoney MCP):
  *
  * - **The read-only rule.** `assertReadOnlyCall` is the one gate every MCP
@@ -36,7 +36,7 @@ export const READ_ONLY_TOOLS: ReadonlyMap<string, readonly string[] | null> = ne
   // Zerodha Kite MCP
   ["portfolio", ["profile", "holdings", "positions"]],
   ["mutual_funds", ["holdings"]],
-  // Stock holdings (Groww MCP and other servers; the name is found with tools/list)
+  // Stock holdings (INDmoney and other servers; the name is found with tools/list)
   ["get_holdings_for_user", null],
   ["get_holdings", null],
   ["get_stock_holdings", null],

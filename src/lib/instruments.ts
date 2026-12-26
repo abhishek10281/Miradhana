@@ -2,7 +2,7 @@
  * How Miradhana names and groups the instruments brokers send: a fund's
  * readable title and category from its scheme name, and a stock's kind
  * (stock or which sort of ETF) from its symbol. Shared by every broker
- * adapter (Kite, Kite MCP, Groww MCP, CSV uploads). Pure.
+ * adapter (Kite, Kite MCP, INDmoney MCP, uploaded files). Pure.
  */
 import type { Category } from "./types";
 

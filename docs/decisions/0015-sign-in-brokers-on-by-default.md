@@ -33,5 +33,7 @@ what fixes it instead of being hidden or disabled.
   sign-in broker.
 - The public demo keeps `MIRADHANA_DATA_SOURCES=demo`, so nothing can
   connect there; its Connect buttons say so.
+- 26 Dec 2026: Groww's sign-in turned out to refuse Miradhana, so Groww is a
+  file upload and `groww-mcp` is no longer a data source.
 - Replaces the default in [0010](0010-plug-and-play.md); the rest of 0010
   stands.

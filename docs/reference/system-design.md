@@ -152,8 +152,8 @@ and [0017](../decisions/0017-demo-route.md).
 | --- | --- | --- | --- |
 | Zerodha, quick connect | Sign-in on Zerodha's page (Kite MCP) | Encrypted access token | Until 6 AM India time at the latest |
 | Zerodha, own Kite app | Your API key and secret, then sign-in | API key, encrypted secret and access token | Until 6 AM India time |
-| Groww, INDmoney | Sign-in on the broker's page (their MCP servers) | Encrypted access token, and refresh token when the broker gives one | As long as the broker says; renewed when it can be |
-| Angel One | Upload its holdings file | Holdings only | Until the next upload |
+| INDmoney | Sign-in on the broker's page (its MCP server) | Encrypted access token, and refresh token when the broker gives one | As long as the broker says; renewed when it can be |
+| Groww, Angel One | Upload the broker's holdings file, read in the browser | Holdings only | Until the next upload |
 | CAS statement | Read in the browser | Fund rows only | Until the next upload |
 | Sync script | Personal Kite sync token | Hash of the token | Until it is replaced or removed |
 
@@ -199,7 +199,7 @@ sequenceDiagram
 | `expired` | The broker refused the token and it couldn't be renewed | "Sign in again"; holdings stay | Signing in again |
 | `error` | The broker didn't answer, or not in a shape Miradhana can read | The reason; holdings stay | The next read that works |
 | `no-holdings-tool` | The broker offers no tool Miradhana may read holdings with | The reason; holdings stay | The next read that works |
-| `uploaded` | A file was uploaded (Angel One, CAS) | Holdings from that file | Disconnecting |
+| `uploaded` | A file was uploaded (Groww, Angel One, CAS) | Holdings from that file | Disconnecting |
 
 Zerodha keeps no state: its token is valid or it isn't.
 Disconnecting deletes the tokens and takes that broker's holdings out of the
@@ -207,7 +207,7 @@ current portfolio. Earlier snapshots keep them, so history stays true.
 
 ### Read-only
 
-Kite MCP and Groww MCP also offer tools that place orders. Every MCP tool call
+Kite MCP also offers tools that place orders. Every MCP tool call
 passes `assertReadOnlyCall` before anything is sent, which refuses the call unless:
 
 1. the tool is on a fixed list of read tools,
@@ -359,7 +359,7 @@ anyone. The most important comes first. A fix starts as a row in
 | Two syncs at the same moment aren't kept apart | Two open tabs could each save the same change, counting a money move twice | A lock per person around compare-and-save |
 | Two token renewals at the same moment aren't kept apart | With a broker that replaces its refresh token each time, the slower one could mark the connection signed out | The same lock around renewal |
 | The own Kite app has no time limit on its calls | A stalled Kite could hold up the portfolio | The same 20-second limit as the MCP brokers |
-| Disconnecting Groww, INDmoney or quick connect deletes the token here only | The token stays valid at the broker until it ends | Ask the broker to cancel it, where it offers that |
+| Disconnecting INDmoney or quick connect deletes the token here only | The token stays valid at the broker until it ends | Ask the broker to cancel it, where it offers that |
 | A session can't be ended from the server | A stolen cookie works until it ends, the person's access is removed, or `AUTH_SECRET` changes | A session list in the database |
 | Counters for failed tries are per copy of the server | Several copies allow more tries in total | Keep the counters in the database |
 | A database on someone's own computer can't be reached from a hosted install | An invited person needs a cloud database, or has to run Miradhana themselves | A helper program on that computer, planned next |

@@ -25,12 +25,12 @@ ok(menuModules(["plan"], ["plan"]).map((definition) => definition.key).join() ==
 ok(homeHref(["plan", "tax"]) === "/plan" && homeHref(["overview", "plan"]) === "/overview", "homeHref: the first module that is on");
 
 // --- data sources
-ok(parseDataSources(undefined).join() === DEFAULT_DATA_SOURCES.join() && DEFAULT_DATA_SOURCES.join() === "demo,manual,kite-mcp,groww-mcp,indmoney-mcp", "parseDataSources: by default demo, manual and the brokers that sign in on their own page; your own Kite app stays opt-in");
+ok(parseDataSources(undefined).join() === DEFAULT_DATA_SOURCES.join() && DEFAULT_DATA_SOURCES.join() === "demo,manual,kite-mcp,indmoney-mcp", "parseDataSources: by default demo, manual and the brokers that sign in on their own page; your own Kite app stays opt-in");
 ok(parseDataSources("KITE-MCP, manual").join() === "manual,kite-mcp", "parseDataSources: a list, in Settings order");
-ok(parseDataSources("all").length === 6 && parseDataSources("none").length === 0 && parseDataSources("bank").length === 0, "parseDataSources: all, none, and unknown names");
-ok(unknownDataSources("kite,bank,none").join() === "bank", "unknownDataSources");
+ok(parseDataSources("all").length === 5 && parseDataSources("none").length === 0 && parseDataSources("bank").length === 0, "parseDataSources: all, none, and unknown names");
+ok(unknownDataSources("kite,bank,none,groww-mcp").join() === "bank" && parseDataSources("manual,groww-mcp").join() === "manual", "unknownDataSources: a retired source (groww-mcp) is ignored without a warning");
 ok(dataSourceForPath("/api/kite/login") === "kite" && dataSourceForPath("/api/kite-mcp/callback") === "kite-mcp" && dataSourceForPath("/api/portfolio/import") === "manual" && dataSourceForPath("/api/portfolio") === null, "dataSourceForPath");
-ok(dataSourceForPath("/api/brokers/groww/login") === "groww-mcp" && dataSourceForPath("/api/brokers/upload") === "manual" && dataSourceForPath("/api/brokers") === null && dataSourceForPath("/api/brokers/sync") === null, "dataSourceForPath: Groww sign-in belongs to groww-mcp, uploads to manual, the broker list to none");
+ok(dataSourceForPath("/api/brokers/indmoney/login") === "indmoney-mcp" && dataSourceForPath("/api/brokers/upload") === "manual" && dataSourceForPath("/api/brokers") === null && dataSourceForPath("/api/brokers/sync") === null, "dataSourceForPath: INDmoney sign-in belongs to indmoney-mcp, uploads to manual, the broker list to none");
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

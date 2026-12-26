@@ -13,8 +13,8 @@ it sits at, without ever being able to trade.
 ## User flow
 
 1. Settings → Brokers → Connect: Zerodha (Kite quick connect or own app),
-   Groww or INDmoney (sign in on the broker's own page), or Angel One (upload
-   its holdings CSV).
+   INDmoney (sign in on the broker's own page), or Groww or Angel One (upload
+   the holdings file they give you).
 2. Miradhana reads the holdings once, read-only, and saves a snapshot when
    something changed.
 3. Overview, Stocks and History show one portfolio: a pill per broker on each
@@ -40,8 +40,8 @@ it sits at, without ever being able to trade.
 
 - The owner asked for INDmoney. It runs an official, read-only MCP server
   (`https://mcp.indmoney.com/mcp`, `INDMONEY_MCP_URL` to change it) with
-  OAuth 2.1 and PKCE, so it uses the same sign-in routes and MCP client as
-  Groww: data source `indmoney-mcp` (on by default, decision 0015), broker
+  OAuth 2.1 and PKCE, so it has its own sign-in routes on the shared
+  MCP client: data source `indmoney-mcp` (on by default, decision 0015), broker
   `indmoney`, connector `indmoney`.
 - INDmoney has no separate stock and fund holdings tools. Its
   `networth_holdings` lists every holding together, so `pickHoldingsTools`
@@ -110,14 +110,32 @@ Migration `0010_brokers.sql`:
   holdings tools and reading their answers by name and shape.
 - `src/lib/brokerSync.ts`: reads every connection and saves the consolidated snapshot.
 
+## Groww's holdings file (26 Dec 2026)
+
+- Groww's sign-in turns Miradhana away: its MCP server hands every app the
+  client it made for Claude, which accepts only return addresses Groww already
+  knows ("Invalid redirect URL", 25 Dec 2026). So Connect uploads a file.
+- The file is Groww's stocks holdings statement (Profile → Reports), an Excel
+  file: name, client code and a summary first, then `Stock Name, ISIN,
+  Quantity, Average buy price, Buy value, Closing price, Closing value,
+  Unrealised P&L`. This layout comes from public importers.
+- `readSpreadsheetRows` opens it in the browser and `holdingsTable` cuts out
+  the table: from the header down, rows with at least three filled cells.
+- The file has company names, not tickers. `consolidate` gives rows with the
+  same ISIN one symbol (Zerodha's, or else the shortest), so a stock at both
+  brokers is one stock. A stock held only at Groww shows the company name.
+- Groww's funds come in with a CAS statement. The `groww-mcp` data source and
+  `GROWW_MCP_URL` are gone; an install that still lists the source is fine.
+
 ## Privacy and security
 
 - Read-only by construction: every MCP `tools/call` passes `assertReadOnlyCall`
   (an allowlist of read tools and modes, plus a block on action words);
-  destructive tools are skipped. Kite MCP and Groww MCP both offer order tools.
+  destructive tools are skipped. Kite MCP offers order tools.
 - Tokens are AES-256-GCM encrypted before they're stored; the OAuth state and
   PKCE verifier wait in encrypted, httpOnly cookies for 10 minutes.
-- Angel One CSVs are read on the server as text and only holdings are kept.
+- Groww's and Angel One's files are read in the browser. Only the holdings
+  table is sent, without the lines around it (name, client code).
 
 ## Checks
 
@@ -126,6 +144,8 @@ Migration `0010_brokers.sql`:
   reading against a local stand-in MCP server.
 - `scripts/agents/features/brokers.py`: Settings lists the connections,
   Overview has the By-broker card and pills, the filter narrows the fund table.
+- `scripts/agents/features/groww_file.py`: uploads a made-up Groww statement;
+  the name and client code aren't sent, and Disconnect removes the stocks.
 - `scripts/agents/features/finance_money.py`: broker parts add up to totals.
 - `scripts/test-saved-portfolio.ts`: when saved holdings or SIPs can't be read, a
   sync fails and saves nothing, so no broker looks sold.
@@ -134,8 +154,6 @@ Migration `0010_brokers.sql`:
 
 ## Open questions
 
-- Groww's sign-in turns Miradhana away: its MCP server hands every app the client it made for Claude ("GrowwAPI-MCP-Claude-Prod"),
-  and that accepts only return addresses Groww already knows ("Invalid redirect URL", 25 Dec 2026). `NOT_ACCEPTED` in
-  `src/lib/brokers.ts` keeps its Connect from sending people there; the sign-in code stays for when Groww allows it.
+- Nobody has uploaded a real Groww file yet.
 - Zerodha and INDmoney haven't connected a real account yet.
 - Angel One live connection (SmartAPI with the person's own key) is planned.
