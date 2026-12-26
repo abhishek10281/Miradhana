@@ -30,6 +30,7 @@ const dark = tokensAfter(':root[data-theme="dark"] {');
 const darkByDevice = tokensAfter(':root:not([data-theme="light"]) {');
 ok(JSON.stringify(dark) === JSON.stringify(darkByDevice), "Night and Auto-on-a-dark-device use the same colours");
 ok(dark.bg === "#000000" && light.bg === "#ffffff", "dark is pitch black, light is white");
+ok(dark.ground === "#000000" && light.ground !== light.surface, "the page is pitch black at night, and white cards stand out from it by day");
 ok(Object.keys(light).filter((name) => name !== "on-action" && !dark[name]).length === 0, `every light colour has a dark one: ${Object.keys(light).filter((name) => !dark[name])}`);
 
 const channels = (hex: string) => [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
@@ -44,7 +45,8 @@ const contrast = (first: string, second: string) => {
 
 /** Text on background pairs that must reach WCAG AA (4.5:1). */
 const TEXT_PAIRS = [
-  ...["text", "ink-2", "mute", "strong", "warn", "bad", "gain", "loss"].flatMap((name) => ["bg", "surface", "surface-2"].map((background) => [name, background])),
+  ...["text", "ink-2", "mute", "strong", "warn", "bad", "gain", "loss"].flatMap((name) => ["bg", "ground", "surface", "surface-2"].map((background) => [name, background])),
+  ["bg", "c-2"], ["bg", "c-3"], ["bg", "c-8"], ["bg", "text"], // coloured cards (.tint-*)
   ["on-action", "action"], ["on-soft", "accent-soft"], ["warn", "warn-soft"], ["gain", "gain-soft"], ["loss", "loss-soft"], ["bg", "bad"],
 ];
 /** Marks that must stand out from a card (3:1). */

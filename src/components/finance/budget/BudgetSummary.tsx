@@ -15,7 +15,7 @@ export function BudgetSummary({ summary }: { summary: MonthSummary }) {
     summary.threeMonthAverage ? `${summary.threeMonthAverage.months}-month avg ${summary.threeMonthAverage.spentShare != null ? percent(summary.threeMonthAverage.spentShare) : inr(summary.threeMonthAverage.spent)}` : null,
   ].filter(Boolean);
   return (
-    <div className="figs">
+    <div className="figs tint tint-gold">
       <Stat
         label={`Left in ${fmtMonth(summary.month)}`}
         value={summary.left == null ? "—" : <span className={summary.left >= 0 ? undefined : "warn"}>{summary.left < 0 ? "−" : ""}{inrFull(Math.abs(summary.left))}</span>}

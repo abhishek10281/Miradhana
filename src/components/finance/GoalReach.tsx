@@ -111,7 +111,7 @@ export function GoalReach({
         </details>
 
         {!readyToAnswer ? (
-          <div className="plan-answer" role="status">
+          <div className="plan-answer tint tint-navy" role="status">
             <p className="plan-answer-line">{plan.target ? "Pick a date after this month." : "Set a target to see where your SIP gets."}</p>
           </div>
         ) : (
@@ -119,7 +119,7 @@ export function GoalReach({
             <p className="plan-readout" role="status">
               {readout}
             </p>
-            <div className="plan-answer plan-answers">
+            <div className="plan-answer plan-answers tint tint-navy">
               <div>
                 <p className="small mute plan-answer-label">Return needed by {dateText}</p>
                 {needed === 0 ? (

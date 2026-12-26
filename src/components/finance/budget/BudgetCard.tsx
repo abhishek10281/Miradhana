@@ -26,9 +26,8 @@ export function BudgetCard() {
         </AppLink>
       </div>
       <div className="grid cols-3">
-        <AppLink href="/budget" className="tile">
+        <AppLink href="/budget" className="tile tint tint-gold">
           <span className="tile-name">
-            <span className="navdot" style={{ background: "var(--accent-2)" }} />
             Budget · {fmtMonth(summary.month)}
           </span>
           <span className="figure">{summary.left != null ? `${summary.left < 0 ? "−" : ""}${inrFull(Math.abs(summary.left))} left` : `${inrFull(summary.spent)} spent`}</span>

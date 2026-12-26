@@ -1,9 +1,10 @@
 ---
 name: Miradhana
-description: A plug-and-play financial planner: plan your future wealth. White by day, pitch black by night, gold and blue accents, rounded cards with hairline borders, an ask box on top, green and red for profit and loss alone.
+description: A plug-and-play financial planner: plan your future wealth. White cards on a cream page by day, pitch black by night, gold and blue accents, one coloured card for each part of the app, an ask box on top, green and red for profit and loss alone.
 colors:
   light:
     bg: "#ffffff"
+    ground: "#f7f5ef"
     surface: "#ffffff"
     surface-2: "#f7f5ef"
     hairline: "#e8e4d9"
@@ -26,6 +27,7 @@ colors:
     logo-ink: "#0d233f"
   dark:
     bg: "#000000"
+    ground: "#000000"
     surface: "#0b0a08"
     surface-2: "#1a1813"
     hairline: "#2c2922"
@@ -48,12 +50,12 @@ colors:
     logo-ink: "#ffffff"
 typography:
   family: "Inter Variable"
-  h1: "650 clamp(24px, 2.3vw, 32px)/1.15"
-  card-heading: "600 18px/1.3"
+  h1: "560 clamp(28px, 2.9vw, 40px)/1.1"
+  card-heading: "580 20px/1.25"
   body: "400 16px/1.50"
   body-ui: "500 15px/1.2"
   label: "500 14px/1.2"
-rounded: { card: 18px, button: 12px, field: 12px, pill: 9999px }
+rounded: { card: 24px, button: 12px, field: 12px, pill: 9999px }
 spacing: [4, 8, 12, 16, 24, 32, 48]
 layout: { content-max: 1280px }
 motion: { hover: 150ms, ease: ease-out }
@@ -65,7 +67,7 @@ Ask first, then read. Every page starts with the ask box; the answer to the page
 
 ## Influences
 
-- **Tapetide** (the owner's reference, 22 Dec 2026): its layout logic, not its brand. Ask box on top, chips of common questions, rounded cards with a hairline border, small trend lines beside figures.
+- **Tapetide** (the owner's reference, 22 Dec 2026): its layout logic, not its brand. Ask box on top, chips of common questions, rounded cards, small trend lines beside figures.
 - **Mercury, Ramp, Wise**: money in full, precise and tabular, with air around few elements.
 
 Gold and blue replaced violet and cyan on 23 Dec 2026, after the owner compared three palettes on the real screens. That replaced the white-and-stone look of 18 Dec 2026 (square black buttons, dark green, sky blue).
@@ -76,10 +78,26 @@ Gold and blue replaced violet and cyan on 23 Dec 2026, after the owner compared 
 2. **Show time as time.** Anything dated goes on a time axis: corpus milestones on the road ahead, SIPs by month in History, bills on the budget calendar.
 3. **Projections start from money put in.** Current value is shown for tracking, never as the base of a projection.
 4. **Green and red mean profit and loss, nothing else.** A gain, a loss, a price that rose or fell. Not a loan, a paid bill, a reached target, an error or a category. Those use plain bold text (`.good`), orange (`.warn`) and magenta (`--bad`). `scripts/test-theme.ts` fails when any other token is green or red.
-5. **Gold acts, blue supports.** Gold (with near-black text on it) is every primary button, the selected chip, the active menu item, focus and the ask box. It is not for figures: those are plain text, so a button always stands out. Blue is the second accent: the hero's glow, debt funds. On white, gold text darkens to bronze (`--strong`) to stay readable.
-6. **One hairline, no shadow.** Cards are outlined, not raised. Only the ask box's open list casts a shadow, because it floats over the page. The Overview hero alone carries a soft gold and blue glow. **One box deep**: inside a panel, groups are set apart by lines, never by another box.
-7. **Numbers are type.** Tabular lining figures everywhere; semi-bold for headline figures; full rupees (₹23,09,588) where exactness matters, lakh/crore (₹7.68 Cr) for projections.
-8. **Phone first-class.** Five-tab bar (the first four enabled modules + More), safe areas, 44px targets, tables become two-line rows, chips scroll sideways inside their row.
+5. **Gold acts, blue supports.** Gold (with near-black text on it) is every primary button, the selected chip, the active menu item, focus and the ask box. Figures are never gold text, so a button always stands out; a whole card may be gold (Budget and bills, below). Blue is the second accent: Tax, debt funds. On white, gold text darkens to bronze (`--strong`) to stay readable.
+6. **Cards by colour, no shadow.** By day a white card stands on the cream page (`--ground`) with no outline; at night, black on black, it keeps one hairline (`--card-line`). Only the ask box's open list casts a shadow, because it floats over the page. **One box deep**: inside a panel, groups are set apart by lines. The one exception is the page's single coloured card.
+7. **One coloured card per page.** The page's lead figures sit on a full colour, the same one that part of the app has on the landing page (table below). Everything else stays white, so the colour says where to look. Overview has several because it is the landing page's fan laid flat: one card per part.
+8. **Numbers are type.** Tabular lining figures everywhere; semi-bold for headline figures; full rupees (₹23,09,588) where exactness matters, lakh/crore (₹7.68 Cr) for projections.
+9. **Phone first-class.** Five-tab bar (the first four enabled modules + More), safe areas, 44px targets, tables become two-line rows, chips scroll sideways inside their row.
+
+## Coloured cards
+
+`.tint` plus one colour, on a card, a key-figures strip or a single `Stat`:
+
+| Class | Colour | Where |
+|---|---|---|
+| `tint-pale` | pale gold | Overview's money put in, Net worth |
+| `tint-gold` | gold | Budget: the month's figures, the Overview tile, bills this week |
+| `tint-navy` | navy (pale blue at night) | Plan's answer |
+| `tint-purple` | purple | SIPs and returns: Insights, SIP calendar, History, SIPs debiting today |
+| `tint-blue` | blue | Tax for the year |
+| `tint-ink` | black (white at night) | Stocks, today's change |
+
+Text, dividers and trend lines inside take the card's own text colour from the tokens; don't colour them by hand. Profit, loss and warnings keep green, red and orange, each on its soft fill so it stays readable. Settings, setup and Ask have white cards only.
 
 ## Profit and loss shades
 
@@ -108,7 +126,7 @@ A rising sun over the horizon: a half disc on a horizon line, a shorter second l
 
 ## Themes
 
-- **Day** (`data-theme="light"`): white page and cards, near-black text, gold buttons.
+- **Day** (`data-theme="light"`): cream page, white cards, near-black text, gold buttons.
 - **Night** (`data-theme="dark"`): pitch black `#000000` page, cards one step up (`#0b0a08`), brighter gold, blue and profit and loss shades.
 - **Default is Auto: it follows the device**, live when the device switches. Picking Day or Night overrides it; the choice persists locally and is applied before paint (no flash). The browser and iPhone status-bar colour follows it.
 - The dark tokens are written twice in `globals.css` (picked, and by device); `scripts/test-theme.ts` checks that they match and that text is readable in both themes.
@@ -119,16 +137,17 @@ A rising sun over the horizon: a half disc on a horizon line, a shorter second l
 | Component | Use |
 |---|---|
 | Ask box (`AskBar`) | On top of every page, Ctrl or ⌘ K. Jumps to a page, an answer already in the app, a fund or a stock. Not shown on the Ask page, which has its own box. |
+| Coloured card (`.tint`) | The lead figures of a page on the colour of that part of the app. See "Coloured cards". |
 | Landing cards (`Poster`, `.land-fan`, `.land-stair`) | The landing page only: square coloured cards, each a title over a drawing of one part of the app, fanned under the headline and stepped down as a staircase. They are dealt out once on load and lift on hover. Text on a coloured card uses `--bg`, so it reads in both themes. Only here do buttons turn into black pills (white at night). |
 | Landing planner (`PlannerPanel`) | The landing page only: one full-colour panel with the SIP in large type, the controls along the bottom and the sun beside it. The sun's face follows the choices (`MoodSun`, the only character in the product, from giggling to exploding; the one place `--loss-line` red isn't a loss, as the owner asked). |
 | Ask page (`.chat`) | The one full-screen page: it fills the window beside the menu (above the tab bar on phones) and only the conversation scrolls. Topics and ready-made questions first, then question bubbles on the right and plain answers on the left in a 760px column, with the box and its round gold button fixed below. |
 | Page tabs | `PageTabs`: plain words under the page heading with a gold line under the open one. One subject per tab, the main answer in the first; the open tab is in the address. Chips filter, tabs change what you look at. |
 | Question chips | Under the ask box on Overview: five common questions, each a link to its answer. |
-| Hero | Overview only, first on the page: money put in, three facts for today (worth, gain, SIPs), trend lines and a pointer to Plan. Projections never sit on Overview. |
-| Key figures (`.figs`, `Stat`) | 2–4 related numbers in one hairline-divided strip; each may carry a `trend`. 2-up on phones. |
+| Hero | Overview only, first on the page, on pale gold: money put in, three facts for today (worth, gain, SIPs), trend lines and a pointer to Plan. Projections never sit on Overview. |
+| Key figures (`.figs`, `Stat`) | 2–4 related numbers in one strip divided by hairlines, on the page's colour when they lead it; each may carry a `trend`. 2-up on phones. |
 | Trend line (`Sparkline`) | 40px line beside a figure, with a text description. |
 | Percentage pill (`.delta`) | A gain or loss in percent on its soft fill. |
-| Panel | Default container: hairline border, 18px corners, 24px padding, 18px heading. |
+| Panel | Default container: white on the cream page (hairline border at night), 24px corners, 24px padding, 20px heading. |
 | Watch list (`.watch-list`) | Warnings in one plain list with an orange dot each; no coloured boxes. One line names everything the same rule caught. |
 | Alert row | Overview: orange dot, title, detail and its actions in one card. |
 | Road ahead | Plan: corpus milestones (₹50 L → ₹10 Cr) pinned on a time axis, from the same numbers as Plan's answer; labels alternate above/below. Vertical list on phones. |
@@ -160,5 +179,5 @@ A rising sun over the horizon: a half disc on a horizon line, a shorter second l
 
 - Do keep one primary figure per page. Don't stack four equal stat boxes as the opening.
 - Do write empty states that say what to do next. Don't leave "No data".
-- Do use the data colours (`--d-*`, `--c-*`, `--b-*`) only for data. Don't flood surfaces with them.
+- Do use the data colours (`--d-*`, `--c-*`, `--b-*`) only for data. Don't flood surfaces with them; the page's coloured card (`.tint`) is the exception.
 - Do let the ask box say when nothing matches. Don't make it look like it answers what it can't.

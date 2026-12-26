@@ -27,7 +27,7 @@ request that changes a feature.
 | Overview | Morning card, alerts, weekly review, by-broker split |
 | Ask | Ask box on every page, 24 ready-made questions, typed questions with a local model |
 | Brokers | Zerodha (quick connect or own app), INDmoney, Groww and Angel One by file, CAS statement, one portfolio with a pill per broker |
-| Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs, a public landing page with a goal planner |
+| Look | The owner's logo, gold and blue theme by day and night, the landing page's coloured cards on every page, long pages split into tabs, a public landing page with a goal planner |
 | Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites by email, a database of their own for each invited person, the demo at `/demo`, export and deletion |
 | Self-hosting | Runs with no settings, modules and data sources to switch on, one-command migrations, setup check, guide |
 
@@ -502,6 +502,11 @@ to [Ask](#-ask-questions-about-your-own-money-answered-from-your-own-data). What
 Gold and blue accents, rounded cards, and small trend lines of worth and
 gain on Overview and Stocks. Green and red are used for profit and loss alone,
 and a test keeps it that way. See [DESIGN.md](../../DESIGN.md).
+
+### ✅ Coloured cards on every page
+The landing page's look inside the app: white cards on a cream page by day, black by night, bigger headings, and each page's
+lead figures on one full colour. Each part of the app has its own: Budget gold, Plan navy, SIPs and returns purple, Tax blue,
+Stocks black. Overview shows them side by side. Design record: [specs/coloured-cards.md](../specs/coloured-cards.md).
 
 ### ✅ Simpler screens: money first, long pages split into tabs
 
