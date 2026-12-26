@@ -100,10 +100,10 @@ export default function Stocks() {
 
   const holdingsTab = (
     <>
-      <div className="figs">
+      <div className="figs tint tint-ink">
         <Stat label="Invested" value={inrFull(invested)} sub={`${list.length} holdings, at cost`} />
         <Stat label="Current value" value={inrFull(current)} sub={`at last traded price, ${synced}`} trend={trend && <Sparkline values={trend.worth} tone="accent" label={`Stocks' worth since ${fmtDate(trend.since)}, money put in included`} />} />
-        <Stat label="Gain so far" value={<span style={tone(gain)}>{signed(gain)}</span>} sub={`${pct((gain / invested) * 100)} on what you put in`} trend={trend && <Sparkline values={trend.gain} tone={gain >= 0 ? "gain" : "loss"} label={`Gain on stocks since ${fmtDate(trend.since)}: from ${inr(trend.gain[0])} to ${inr(gain)}`} />} />
+        <Stat label="Gain so far" value={<span className={gain >= 0 ? "gain" : "loss"}>{signed(gain)}</span>} sub={`${pct((gain / invested) * 100)} on what you put in`} trend={trend && <Sparkline values={trend.gain} tone={gain >= 0 ? "gain" : "loss"} label={`Gain on stocks since ${fmtDate(trend.since)}: from ${inr(trend.gain[0])} to ${inr(gain)}`} />} />
         <Stat label="In profit" value={`${winners} of ${list.length}`} sub={top ? `Largest: ${top.symbol} (${inr(top.invested)})` : undefined} />
       </div>
 

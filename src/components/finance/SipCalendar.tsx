@@ -44,7 +44,7 @@ export function SipCalendar({ orders }: { orders: FundOrders | null }) {
         </div>
       ) : (
         <>
-          <div className="figs" style={{ marginBottom: 12 }}>
+          <div className="figs tint tint-purple" style={{ marginBottom: 12 }}>
             <Stat label="Every month" value={inrFull(calendar.monthTotal)} sub="across running SIPs" />
             <Stat label={`Still to go, ${monthName(today)}`} value={inrFull(calendar.remainingThisMonth)} sub={calendar.unknownCount ? `plus ${inr(calendar.unknownTotal)} with no day set` : "from today to month end"} />
             <Stat label="Next debit" value={next ? fmtDate(next.date, false) : "—"} sub={next ? inrFull(next.amount) : "set the days below"} />

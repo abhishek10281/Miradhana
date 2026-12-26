@@ -52,8 +52,8 @@ export function MorningCard() {
   const billsTotal = bills.reduce((total, bill) => total + bill.amount, 0);
 
   return (
-    <section className="panel section" aria-labelledby="morning-h">
-      <div className="panel-head">
+    <section className="section" aria-labelledby="morning-h">
+      <div className="section-head">
         <h2 id="morning-h">Today</h2>
       </div>
       {!saidByAlerts && (
@@ -70,13 +70,15 @@ export function MorningCard() {
       <div className="figs morning-figs">
         {change && (
           <Stat
+            className="tint tint-ink"
             label={change.asOf === todayIso ? "Today's change" : `Change on ${fmtDate(change.asOf, false)}`}
             value={<span className={change.change >= 0 ? "gain" : "loss"}>{signedInr(change.change)}</span>}
             sub={`${signedPct(change.share * 100, 2)} since ${fmtDate(change.since, false)} · money put in left out`}
           />
         )}
-        <Stat label="SIPs debiting today" value={debits.amount ? inrFull(debits.amount) : "None"} sub={debits.amount ? debits.names.join(", ") : "nothing goes out today"} />
+        <Stat className="tint tint-purple" label="SIPs debiting today" value={debits.amount ? inrFull(debits.amount) : "None"} sub={debits.amount ? debits.names.join(", ") : "nothing goes out today"} />
         <Stat
+          className="tint tint-gold"
           label="Bills this week"
           value={bills.length ? inr(billsTotal) : "None due"}
           sub={bills.length ? bills.map((bill) => `${bill.name} ${bill.overdue ? "(overdue)" : bill.dueDay ? `(${ordinal(bill.dueDay)})` : ""}`).join(", ") : budget === null ? "no budget yet" : "nothing due in the next 7 days"}

@@ -112,7 +112,7 @@ export function FinanceHistory() {
 
   const moneyTab = (
     <div className="grid">
-      <div className="figs">
+      <div className="figs tint tint-purple">
         <Stat label="Snapshots" value={snaps.length} sub={first ? `since ${fmtDate(first.time)}` : "none yet"} />
         <Stat label="Put in since first snapshot" value={latest && first ? inr(latest.invested - first.invested) : "—"} sub={latest ? `${inr(latest.invested)} in total` : undefined} />
         <Stat label="Put in this month" value={inr(thisMonth)} sub="funds and stocks" />

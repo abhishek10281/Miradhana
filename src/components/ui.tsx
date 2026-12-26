@@ -2,10 +2,10 @@
 
 import type { ReactNode } from "react";
 
-/** One key figure in a page's `.figs` strip. `trend` is a small trend line under it. */
-export function Stat({ label, value, sub, trend }: { label: string; value: ReactNode; sub?: ReactNode; trend?: ReactNode }) {
+/** One key figure in a page's `.figs` strip. `trend` is a small trend line under it; `className` adds a card colour (`tint tint-…`) when the figure is a card of its own. */
+export function Stat({ label, value, sub, trend, className = "" }: { label: string; value: ReactNode; sub?: ReactNode; trend?: ReactNode; className?: string }) {
   return (
-    <div className="fig">
+    <div className={`fig ${className}`.trim()}>
       <div className="label">{label}</div>
       <div className="value">{value}</div>
       {sub && <div className="sub">{sub}</div>}
