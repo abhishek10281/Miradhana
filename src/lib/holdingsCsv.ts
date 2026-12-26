@@ -102,7 +102,7 @@ const EXPORT_COLUMNS = {
   symbol: ["symbol", "tradingsymbol", "scrip", "scripname", "scripcode", "stock", "stockname", "instrument", "companyname", "security", "securityname"],
   isin: ["isin", "isincode"],
   quantity: ["quantity", "qty", "holdingqty", "holdingquantity", "totalqty", "totalquantity", "netqty", "availableqty", "freeqty"],
-  averagePrice: ["avgprice", "averageprice", "avgcost", "averagecost", "buyavg", "buyaverage", "buyprice", "avgbuyprice", "avgtradedprice"],
+  averagePrice: ["avgprice", "averageprice", "avgcost", "averagecost", "buyavg", "buyaverage", "buyprice", "avgbuyprice", "averagebuyprice", "avgtradedprice", "avgtradingprice"],
   lastPrice: ["ltp", "lastprice", "lasttradedprice", "currentprice", "cmp", "closeprice", "closingprice", "marketprice"],
   invested: ["investedvalue", "investedamount", "invested", "buyvalue", "investmentvalue", "costvalue", "totalcost"],
   current: ["currentvalue", "marketvalue", "presentvalue", "closingvalue", "value"],
@@ -111,8 +111,28 @@ const EXPORT_COLUMNS = {
 
 const columnKey = (header: string) => header.trim().toLowerCase().replace(/[^a-z0-9%]/g, "");
 
+/** Where an export's header is: the first row with a symbol and a quantity column (exports often start with a title and account lines), or -1. */
+const headerRow = (rows: string[][]) =>
+  rows.slice(0, 40).findIndex((row) => {
+    const keys = row.map(columnKey);
+    return (keys.includes("type") && keys.includes("units")) || (keys.some((key) => (EXPORT_COLUMNS.symbol as readonly string[]).includes(key) || key === "isin") && keys.some((key) => (EXPORT_COLUMNS.quantity as readonly string[]).includes(key)));
+  });
+
+const csvText = (rows: string[][]) => rows.map((row) => row.map((cell) => (/[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)).join(",")).join("\n");
+
 /**
- * Reads a stock holdings export from a broker such as Angel One, or
+ * Only the holdings table of an export, as CSV: from the header down, without
+ * the lines above and below it that carry the person's name and client code.
+ * Null when no row looks like the header. The browser sends this, not the file.
+ */
+export function holdingsTable(rows: string[][]): string | null {
+  const headerAt = headerRow(rows);
+  if (headerAt < 0) return null;
+  return csvText([rows[headerAt], ...rows.slice(headerAt + 1).filter((row) => row.filter((cell) => cell.trim()).length >= 3)]);
+}
+
+/**
+ * Reads a stock holdings export from a broker such as Angel One or Groww, or
  * Miradhana's own template. A file with the template's `type` column is read
  * as the template (stocks only are kept: a broker upload holds that broker's
  * demat). Otherwise columns are found by the names brokers use: a symbol (or
@@ -124,15 +144,11 @@ export function parseBrokerHoldingsCsv(text: string): { stocks: StockHolding[]; 
   const clean = text.replace(/^\uFEFF/, "");
   const rows = parseCsv(clean).filter((row) => row.some((cell) => cell.trim()));
   if (!rows.length) return { stocks: [], problems: ["The file is empty."] };
-  // Exports often start with a title or account lines: the header is the first row with a symbol and a quantity column.
-  const headerAt = rows.slice(0, 15).findIndex((row) => {
-    const keys = row.map(columnKey);
-    return (keys.includes("type") && keys.includes("units")) || (keys.some((key) => (EXPORT_COLUMNS.symbol as readonly string[]).includes(key) || key === "isin") && keys.some((key) => (EXPORT_COLUMNS.quantity as readonly string[]).includes(key)));
-  });
+  const headerAt = headerRow(rows);
   if (headerAt < 0) return { stocks: [], problems: ["Couldn't find the header row: it needs a symbol (or ISIN) column and a quantity column."] };
   const header = rows[headerAt].map(columnKey);
   if (header.includes("type") && header.includes("units")) {
-    const parsed = parseHoldingsCsv(rows.slice(headerAt).map((row) => row.map((cell) => (/[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)).join(",")).join("\n"));
+    const parsed = parseHoldingsCsv(csvText(rows.slice(headerAt)));
     return { stocks: parsed.stocks, problems: parsed.funds.length ? [...parsed.problems, `${parsed.funds.length} fund row(s) left out: a broker upload holds stocks and ETFs.`] : parsed.problems };
   }
   if (rows.length - headerAt - 1 > MAX_HOLDING_ROWS) return { stocks: [], problems: [`Import at most ${MAX_HOLDING_ROWS} rows at a time.`] };

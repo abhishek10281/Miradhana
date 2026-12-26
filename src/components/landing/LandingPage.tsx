@@ -13,7 +13,7 @@ const REPOSITORY = "https://github.com/abhishek10281/Miradhana";
 /** The brokers a visitor can bring in, and how each one arrives. */
 const SOURCES: { broker: BrokerId; name: string; how: string }[] = [
   { broker: "zerodha", name: "Zerodha", how: "Sign in on Kite. Funds and stocks." },
-  { broker: "groww", name: "Groww", how: "Funds by CAS statement, stocks as a CSV." },
+  { broker: "groww", name: "Groww", how: "Upload the stock holdings file you download." },
   { broker: "indmoney", name: "INDmoney", how: "Sign in on INDmoney. Indian stocks and funds." },
   { broker: "angelone", name: "Angel One", how: "Upload the holdings file you download." },
   { broker: "cas", name: "CAMS or KFintech statement", how: "Funds held anywhere else." },

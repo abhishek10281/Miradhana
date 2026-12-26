@@ -124,7 +124,6 @@ export function EmptyPortfolio() {
         Miradhana projects your mutual funds, SIPs and stocks forward from what you&apos;ve put in. Plug in a data source to start:
         {sources.includes("manual") && " paste or upload your holdings as CSV,"}
         {kite && " connect Kite (read-only, it never places orders),"}
-        {sources.includes("groww-mcp") && " connect Groww (read-only too),"}
         {sources.includes("indmoney-mcp") && " connect INDmoney (read-only too),"} or switch on demo data to look around.
       </p>
       <AppLink href="/settings#data-sources" className="btn primary">

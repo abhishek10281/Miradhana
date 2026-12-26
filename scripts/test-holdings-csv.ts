@@ -1,5 +1,5 @@
 /* Unit tests for src/lib/holdingsCsv.ts (the manual data source). */
-import { HOLDINGS_CSV_TEMPLATE, manualFundId, parseBrokerHoldingsCsv, parseHoldingsCsv } from "../src/lib/holdingsCsv";
+import { holdingsTable, HOLDINGS_CSV_TEMPLATE, manualFundId, parseBrokerHoldingsCsv, parseHoldingsCsv } from "../src/lib/holdingsCsv";
 
 let pass = 0;
 let fail = 0;
@@ -37,6 +37,27 @@ ok(byValue.stocks.length === 1 && byValue.stocks[0].avgPrice === 3000 && byValue
 const asTemplate = parseBrokerHoldingsCsv(HOLDINGS_CSV_TEMPLATE);
 ok(asTemplate.stocks.length === 1 && asTemplate.problems.some((problem) => problem.includes("fund row")), "broker upload in Miradhana's template: stocks kept, fund rows reported");
 ok(parseBrokerHoldingsCsv("Name,Amount\nx,1").problems[0].includes("header") && parseBrokerHoldingsCsv("Symbol,Qty\nX,1").problems[0].includes("average price"), "broker export: missing columns are explained");
+
+// --- Groww's stock holdings statement: the person's details above the table never leave the browser
+const growwRows = [
+  ["Name", "Example Person"],
+  ["Unique Client Code", "0000000000"],
+  [],
+  ["Holdings statement for stocks as on 26-12-2026"],
+  ["Summary"],
+  ["Invested Value", "", "24000"],
+  ["Stock Name", "ISIN", "Quantity", "Average buy price", "Buy value", "Closing price", "Closing value", "Unrealised P&L"],
+  ["HDFC BANK LTD", "INE040A01034", "10", "1500", "15000", "1600.5", "16005", "1005"],
+  ["EXAMPLE, SONS LTD", "INE000A01010", "3", "3000", "", "3100", "", "300"],
+  [],
+  ["Disclaimer: Example Person"],
+];
+const table = holdingsTable(growwRows);
+ok(table !== null && table.split("\n").length === 3 && !/Example Person|0000000000|Summary/.test(table), "holdingsTable: only the table is kept, not the name, client code or notes around it");
+const growwFile = parseBrokerHoldingsCsv(table ?? "");
+ok(growwFile.problems.length === 0 && growwFile.stocks.length === 2 && growwFile.stocks[0].isin === "INE040A01034" && growwFile.stocks[0].quantity === 10 && growwFile.stocks[0].invested === 15000 && growwFile.stocks[0].current === 16005, "Groww's file: name, ISIN, quantity, buy value and closing value");
+ok(growwFile.stocks[1].invested === 9000 && growwFile.stocks[1].current === 9300, "Groww's file: average buy price and closing price fill in for missing values, a comma in a name is kept together");
+ok(holdingsTable([["Date", "Narration"], ["x", "y"]]) === null, "holdingsTable: null when there is no holdings header");
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

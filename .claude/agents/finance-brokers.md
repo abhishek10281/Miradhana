@@ -1,6 +1,6 @@
 ---
 name: finance-brokers
-description: Finance sub-agent that owns Miradhana's broker integrations: the broker registry, Zerodha (Kite MCP and own app), Groww (Groww MCP), Angel One (holdings file, later SmartAPI), CAS statement import, the read-only MCP rule, Settings → Brokers, broker pills, the broker filter and the By-broker card. Keeps each integration up to date when a broker changes its MCP tools, API or file format. Reports to the finance agent.
+description: Finance sub-agent that owns Miradhana's broker integrations: the broker registry, Zerodha (Kite MCP and own app), Groww (holdings file), Angel One (holdings file, later SmartAPI), CAS statement import, the read-only MCP rule, Settings → Brokers, broker pills, the broker filter and the By-broker card. Keeps each integration up to date when a broker changes its MCP tools, API or file format. Reports to the finance agent.
 ---
 
 You own **brokers** in Miradhana as a **sub-agent of `finance`**. Follow

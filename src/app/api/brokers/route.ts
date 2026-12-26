@@ -7,7 +7,7 @@ import { brokerConnections, removeConnection } from "@/lib/brokerStore";
 import { connectionViews, saveConsolidated } from "@/lib/brokerSync";
 import { deleteSession } from "@/lib/kite";
 import { getKite, removeKite } from "@/lib/kiteStore";
-import { removeMcp } from "@/lib/kiteMcpStore";
+import { getMcp, removeMcp } from "@/lib/kiteMcpStore";
 import { orUnreadable } from "@/lib/unreadablePortfolio";
 import { recordAudit } from "@/lib/auditDb";
 
@@ -28,7 +28,7 @@ async function brokersAnswer({ email, demo }: { email: string; demo?: boolean })
 
 /**
  * GET /api/brokers: the signed-in person's broker connections (Zerodha's quick
- * connect and own app, MCP brokers such as Groww, uploads such as Angel One,
+ * connect and own app, MCP brokers such as INDmoney, uploads such as Groww and Angel One,
  * manual entry), each with its status, account, last sync and holdings in the
  * current portfolio; every connector (`connectors`) with whether this install
  * switches it on and whether it's connected; `demo` on a demo-only install,
@@ -55,11 +55,13 @@ export async function DELETE(request: NextRequest) {
   const drop: BrokerId[] = [];
   if (id === "zerodha-mcp") {
     await removeMcp(user.email);
+    if (!(await getKite(user.email).catch(() => "unknown"))) drop.push("zerodha");
     await recordAudit(user.email, "kite_disconnected", { target: "mcp", detail: { forgotAccount: true } });
   } else if (id === "zerodha-app") {
     const kite = await getKite(user.email).catch(() => null);
     if (kite?.token) await deleteSession(kite.apiKey, kite.token);
     await removeKite(user.email);
+    if (!(await getMcp(user.email).catch(() => "unknown"))) drop.push("zerodha");
     await recordAudit(user.email, "kite_disconnected", { target: "app", detail: { forgotKeys: true } });
   } else if (id === "manual") {
     drop.push("manual");
@@ -67,6 +69,7 @@ export async function DELETE(request: NextRequest) {
     const connection = (await brokerConnections(user.email).catch(() => null))?.find((candidate) => candidate.id === id);
     if (!connection) return NextResponse.json({ error: "No such connection." }, { status: 404 });
     await removeConnection(user.email, connection.id);
+    drop.push(connection.broker);
     await recordAudit(user.email, "broker_disconnected", { target: connection.broker });
   }
   try {

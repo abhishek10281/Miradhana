@@ -49,7 +49,7 @@ flowchart LR
   kc["Kite Connect API<br/>api.kite.trade<br/>(user's own app, optional)"]
   own[("Your own SQL database<br/>by connection string<br/>(optional)")]
   mcp["Kite MCP<br/>mcp.kite.trade<br/>(quick connect, optional)"]
-  brokers["Groww MCP · INDmoney MCP<br/>(read tools only, optional)"]
+  brokers["INDmoney MCP<br/>(read tools only, optional)"]
   ollama["Ollama<br/>same machine or private network<br/>(typed questions in Ask, optional)"]
   mfapi["mfapi.in<br/>public NAV history<br/>(no key, cached a day)"]
 
@@ -333,8 +333,8 @@ modules from their own menu (`hiddenModules`, a synced setting); hiding is
 cosmetic, the install's choice is enforced.
 
 **Data sources.** `src/lib/dataSources.ts` lists `demo`, `manual`, `kite`,
-`kite-mcp`, `groww-mcp` and `indmoney-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
-`demo,manual,kite-mcp,groww-mcp,indmoney-mcp`, [decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)).
+`kite-mcp` and `indmoney-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
+`demo,manual,kite-mcp,indmoney-mcp`, [decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)).
 
 ```mermaid
 sequenceDiagram
@@ -714,8 +714,8 @@ sequenceDiagram
 ## 4k. Brokers: one portfolio from several
 
 `src/lib/brokers.ts` is the broker registry: Zerodha and INDmoney connect by
-signing in on the broker's MCP server (`mcp-oauth`; Groww too, once it accepts Miradhana), Angel One by uploading
-its holdings file (`upload`), and a CAS statement (`cas`, `upload`) is read in the
+signing in on the broker's MCP server (`mcp-oauth`), Groww and Angel One by uploading
+their holdings file (`upload`), and a CAS statement (`cas`, `upload`) is read in the
 browser by `src/lib/cas.ts` (only fund rows reach the server, and only the part
 no connected broker counts is added); `manual` and `demo` are places holdings
 come from. Every page carries a Content-Security-Policy (`next.config.ts`) so a
@@ -747,8 +747,11 @@ its connections under it. **Connect** always does something: it signs in, opens
 the upload, or says which data source or key this install is missing. Your own
 Kite app, the Kite sync token and manual holdings follow. Every sign-in returns there.
 
-Groww's row only explains: its sign-in accepts just the apps Groww already
-knows, so `NOT_ACCEPTED` in `src/lib/brokers.ts` keeps Connect from going there.
+Groww's sign-in accepts just the apps it already knows, so Groww uploads a file
+too. `BrokerUpload` opens Excel or CSV in the browser (`readSpreadsheetRows`) and
+sends only the holdings table (`holdingsTable`), without the name and client code
+above it. Those files name companies, not tickers, so `consolidate` gives rows
+with the same ISIN one symbol.
 When the database refuses to save a client id or a connection, `mustSave`
 (`src/lib/db.ts`) throws `NotSaved` and the sign-in returns with `not-saved`.
 
@@ -779,7 +782,7 @@ sequenceDiagram
 broker and calls `assertReadOnlyCall` before every `tools/call`: the tool must
 be on `READ_ONLY_TOOLS`, its `mode` allowed, and no name or argument may name
 an action (order, GTT, alert, transfer and so on). Tools marked destructive
-are skipped. Both Kite MCP and Groww MCP offer order tools; Miradhana never
+are skipped. Kite MCP offers order tools; Miradhana never
 calls them. INDmoney MCP has no order tools; Miradhana calls only its
 `networth_holdings`, a list of every holding that `splitMixedRows` splits into
 Indian stocks and funds (US stocks, deposits and the like are left out and
@@ -1025,7 +1028,7 @@ Details and branch names: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 | `src/lib/fundData.ts`, `mfapi.ts`, `src/app/api/finance/fund-data`, `src/components/finance/FundDetail.tsx` | fund NAV data from mfapi.in: scheme matching by ISIN, NAV chart, trailing returns, XIRR from day one |
 | `src/lib/insights.ts` | Finance calculations: XIRR, rebalancing, FIRE, tax, SIP checks, net worth, spending categories, scenarios |
 | `src/lib/financeDb.ts`, `returnsDb.ts`, `portfolioDb.ts` | server-side reads behind `/api/finance/*` and `/api/portfolio` |
-| `src/lib/budget.ts`, `budgetDb.ts`, `budgetClient.ts`, `xlsx.ts`, `src/components/finance/budget/`, `src/app/api/budget/` | monthly budget: your setup (fixed salary from a month onward, fixed costs by group, starter items, salary minus fixed costs), matching, totals, patterns, statement parsing and Excel reading (pure, tested); database access (works before migration 0008); Budget page (`Spending.tsx`) and Overview card; API |
+| `src/lib/budget.ts`, `budgetDb.ts`, `budgetClient.ts`, `xlsx.ts`, `spreadsheetRows.ts` (broker files too), `src/components/finance/budget/`, `src/app/api/budget/` | monthly budget: your setup (fixed salary from a month onward, fixed costs by group, starter items, salary minus fixed costs), matching, totals, patterns, statement parsing and Excel reading (pure, tested); database access (works before migration 0008); Budget page (`Spending.tsx`) and Overview card; API |
 | `src/app/{page,plan,insights,budget,tax,history}`, `src/components/ModulePage.tsx`, `src/components/finance/` | finance modules: Overview (`src/app/page.tsx`: tabs Summary, Net worth and Holdings with the funds in `Holdings.tsx`), Plan (`SipPlanner.tsx`), Insights, Tax (`tax/TaxYear.tsx`: `src/lib/incomeTax.ts` for both regimes, `src/lib/taxYear.ts` for this year's fund gains, `src/lib/useTaxGains.ts`; salary slips in `tax/SalarySlipsCard.tsx` and `tax/SalarySlipForm.tsx` with `src/lib/salarySlips.ts`, slip PDFs read in the browser by `src/lib/readPdfText.ts` with pdf.js), Budget (budget + earlier totals in `Spending.tsx`), History (`SipHistory.tsx`, `FinanceHistory.tsx`) |
 | `src/lib/overview.ts`, `src/lib/useOverviewData.ts`, `src/components/overview/` | Overview's morning card (change since the last snapshot, SIPs today, bills this week, one suggested action) and weekly review (money in, SIP changes, budget for a Monday–Sunday week); pure and tested, plus a loader that reads `/api/finance/history` and `/api/budget?month=` once per visit |
 | `src/lib/fundInsights.ts` | Overview's fund table: per-fund rows, sorting, summary (best, weakest, largest) |

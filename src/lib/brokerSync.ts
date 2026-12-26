@@ -1,5 +1,5 @@
 import "server-only";
-import { enabledDataSources, growwMcpUrl, indmoneyMcpUrl } from "@/lib/config";
+import { enabledDataSources, indmoneyMcpUrl } from "@/lib/config";
 import { KiteError, fetchMfOrders, fetchPortfolio, mapFunds, mapSips, mapStocks } from "@/lib/kite";
 import { clearSession, getKite, markSynced, tokenValid } from "@/lib/kiteStore";
 import { fetchPortfolioViaMcp } from "@/lib/kiteMcp";
@@ -36,10 +36,10 @@ import type { Holding } from "@/lib/types";
  *
  * - **Zerodha**: the person's own Kite Connect app when it's logged in (adds
  *   SIPs and fund orders), otherwise Kite quick connect (Kite MCP).
- * - **Groww** (and any other `mcp-oauth` broker): the broker's MCP server,
+ * - **INDmoney** (and any other `mcp-oauth` broker): the broker's MCP server,
  *   holdings tools found at run time (src/lib/mcpClient.ts), the token
  *   refreshed when the server gave a refresh token.
- * - **Uploads** (Angel One's holdings CSV): nothing to read live; their
+ * - **Uploads** (Groww's and Angel One's holdings files): nothing to read live; their
  *   holdings stay from the last upload.
  *
  * Every read merges into one snapshot (`consolidate`): brokers read now
@@ -49,7 +49,7 @@ import type { Holding } from "@/lib/types";
 type KiteStatus = PortfolioPayload["kite"];
 
 /** Where an MCP broker's server is. */
-const MCP_SERVERS: Partial<Record<BrokerId, () => string>> = { groww: growwMcpUrl, indmoney: indmoneyMcpUrl };
+const MCP_SERVERS: Partial<Record<BrokerId, () => string>> = { indmoney: indmoneyMcpUrl };
 
 /** The MCP server URL for a broker that connects with MCP OAuth (Zerodha has its own route). */
 const mcpServerFor = (broker: BrokerId): string | null => MCP_SERVERS[broker]?.() ?? null;
@@ -333,7 +333,7 @@ export async function connectionViews(userId: string): Promise<{ connections: Br
   for (const connection of stored ?? []) {
     const label = brokerDefinition(connection.broker).label;
     if (connection.method === "upload") {
-      views.push({ id: connection.id, broker: connection.broker, via: connection.broker === "cas" ? "CAS statement" : "CSV upload", status: "uploaded", detail: connection.broker === "cas" ? "Funds no connected broker holds, from your last statement." : null, account: null, lastSyncedAt: connection.lastSyncedAt, ...held(connection.broker), canSync: false, canDisconnect: true });
+      views.push({ id: connection.id, broker: connection.broker, via: connection.broker === "cas" ? "CAS statement" : "Holdings file", status: "uploaded", detail: connection.broker === "cas" ? "Funds no connected broker holds, from your last statement." : null, account: null, lastSyncedAt: connection.lastSyncedAt, ...held(connection.broker), canSync: false, canDisconnect: true });
       continue;
     }
     const refreshable = Boolean(connection.refreshToken && connection.clientId);

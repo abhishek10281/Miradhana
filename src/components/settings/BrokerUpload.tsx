@@ -2,11 +2,30 @@
 
 import { useState } from "react";
 import { brokerDefinition, type BrokerId } from "@/lib/brokers";
+import { holdingsTable } from "@/lib/holdingsCsv";
+import { readSpreadsheetRows } from "@/lib/spreadsheetRows";
+
+/** Where to find the file, for the brokers whose steps are known. */
+const DOWNLOAD_STEPS: Partial<Record<BrokerId, string>> = {
+  groww: "On Groww, open your profile, then Reports, and download the stocks holdings statement. Funds held at Groww come in with a CAS statement instead.",
+  angelone: "Download your holdings from Angel One (Portfolio → Holdings → Download).",
+};
+
+/** The holdings table inside a broker's Excel or CSV file, or what's wrong with the file. */
+async function tableIn(file: File): Promise<{ csv: string } | { error: string }> {
+  try {
+    const csv = holdingsTable(await readSpreadsheetRows(file));
+    return csv ? { csv } : { error: "No holdings table in that file. It needs a stock name or ISIN column and a quantity column." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Couldn't read that file. Download it again, or save it as .xlsx or CSV." };
+  }
+}
 
 /**
- * Settings → Brokers → upload: the holdings CSV a broker lets you download
- * (Angel One), read in the browser and sent as text to
- * `POST /api/brokers/upload`. It replaces that broker's holdings only.
+ * Settings → Brokers → upload: the holdings file a broker lets you download
+ * (Groww, Angel One), Excel or CSV. It is read in the browser, and only its
+ * holdings table is sent to `POST /api/brokers/upload`, without the lines
+ * around it that name the person. It replaces that broker's holdings only.
  * Calls `onSaved` after a successful upload so the list and portfolio reload.
  */
 export function BrokerUpload({ broker, onSaved, onCancel }: { broker: BrokerId; onSaved: () => Promise<void> | void; onCancel: () => void }) {
@@ -19,7 +38,10 @@ export function BrokerUpload({ broker, onSaved, onCancel }: { broker: BrokerId; 
   const readFile = async (file: File | undefined) => {
     if (!file) return;
     setFileName(file.name);
-    setCsv(await file.text());
+    setStatus(null);
+    const read = await tableIn(file);
+    setCsv("csv" in read ? read.csv : "");
+    if ("error" in read) setStatus({ error: read.error });
   };
   const upload = async () => {
     setBusy(true);
@@ -41,12 +63,12 @@ export function BrokerUpload({ broker, onSaved, onCancel }: { broker: BrokerId; 
   return (
     <div className="broker-upload" role="group" aria-label={`Upload holdings from ${label}`}>
       <p className="small" style={{ margin: 0 }}>
-        <b>Upload holdings from {label}.</b> <span className="mute">Download your holdings as CSV from {label} (Portfolio → Holdings → Download), then choose the file. It replaces your {label} holdings; other brokers stay.</span>
+        <b>Upload holdings from {label}.</b> <span className="mute">{DOWNLOAD_STEPS[broker]} Then choose the file. It is read here, and only the holdings are saved, not your name or client code. It replaces your {label} holdings; other brokers stay.</span>
       </p>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <label className="btn">
           {fileName ? "Choose another file" : "Choose a file"}
-          <input type="file" accept=".csv,text/csv" hidden onChange={(event) => readFile(event.target.files?.[0])} />
+          <input type="file" accept=".xlsx,.csv,text/csv" hidden onChange={(event) => readFile(event.target.files?.[0])} />
         </label>
         <button className="btn primary" type="button" disabled={busy || !csv.trim()} onClick={upload}>
           {busy ? "Saving…" : "Save holdings"}

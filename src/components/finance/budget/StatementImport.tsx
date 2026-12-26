@@ -2,19 +2,9 @@
 
 import { useRef, useState } from "react";
 import { fmtDate, inrFull } from "@/lib/format";
-import { parseCsv } from "@/lib/insights";
 import { detectSalary, parseStatement, type Account, type BudgetTransaction, type CategoryRule } from "@/lib/budget";
-import { readXlsx } from "@/lib/xlsx";
+import { readSpreadsheetRows } from "@/lib/spreadsheetRows";
 import { budgetRequest } from "@/lib/budgetClient";
-
-/** Reads a statement file on this device: CSV as text, .xlsx through the built-in reader. */
-async function readRows(upload: File): Promise<string[][]> {
-  const name = upload.name.toLowerCase();
-  if (name.endsWith(".xlsx")) return readXlsx(await upload.arrayBuffer());
-  if (name.endsWith(".xls")) throw new Error("Old Excel (.xls) files can't be read here. Open it and save as .xlsx or CSV, then import that.");
-  if (name.endsWith(".pdf")) throw new Error("PDF statements aren't supported yet. Download the statement as CSV or Excel from your bank's website.");
-  return parseCsv((await upload.text()).replace(/^﻿/, ""));
-}
 
 /**
  * Import a bank statement or card bill (CSV or Excel .xlsx). The file is read
@@ -34,7 +24,7 @@ export function StatementImport({ rules, onImported }: { rules: CategoryRule[]; 
     setPreview(null);
     if (upload.size > 5_000_000) return setMessage({ text: "That file is over 5 MB. Export a shorter date range.", bad: true });
     try {
-      const parsed = parseStatement(await readRows(upload), account, rules);
+      const parsed = parseStatement(await readSpreadsheetRows(upload), account, rules);
       if (parsed.error) return setMessage({ text: `${parsed.error} Export the statement with a date, a description and amount (or withdrawal and deposit) columns.`, bad: true });
       if (!parsed.transactions.length) return setMessage({ text: "No transactions found in that file.", bad: true });
       setMessage(null);

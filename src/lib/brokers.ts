@@ -50,9 +50,9 @@ export const BROKERS: readonly BrokerDefinition[] = [
     id: "groww",
     color: "var(--b-groww)",
     label: "Groww",
-    method: "mcp-oauth",
-    dataSources: ["groww-mcp"],
-    description: "Groww's sign-in doesn't accept Miradhana yet. Bring funds in with a CAS statement and stocks as a CSV.",
+    method: "upload",
+    dataSources: ["manual"],
+    description: "Upload the stock holdings statement you download from Groww. Funds held there come in with a CAS statement.",
   },
   {
     id: "indmoney",
@@ -69,7 +69,7 @@ export const BROKERS: readonly BrokerDefinition[] = [
     label: "Angel One",
     method: "upload",
     dataSources: ["manual"],
-    description: "Upload the holdings CSV you download from Angel One. A live connection is planned.",
+    description: "Upload the holdings file you download from Angel One. A live connection is planned.",
   },
   {
     id: "cas",
@@ -270,6 +270,24 @@ const sameFund = (one: Holding, other: Holding) => one.id === other.id;
 const sameStock = (one: StockHolding, other: StockHolding) => one.symbol === other.symbol || (one.isin !== "" && one.isin === other.isin);
 
 /**
+ * The same stock under one symbol. Groww's and Angel One's files can name the
+ * company ("HDFC BANK LTD") where Zerodha gives the ticker ("HDFCBANK"), so
+ * rows with the same ISIN take Zerodha's symbol, or else the shortest one.
+ * Rows without an ISIN stay as they are.
+ */
+function oneSymbolPerIsin(stocks: StockHolding[]): StockHolding[] {
+  const isTicker = (stock: StockHolding) => stock.brokers?.some((part) => part.broker === "zerodha") ?? false;
+  const named = new Map<string, StockHolding>();
+  for (const stock of stocks) {
+    if (!stock.isin || stock.symbol === stock.isin) continue;
+    const known = named.get(stock.isin);
+    const better = !known || (isTicker(stock) !== isTicker(known) ? isTicker(stock) : stock.symbol.length < known.symbol.length);
+    if (better) named.set(stock.isin, stock);
+  }
+  return stocks.map((stock) => ({ ...stock, symbol: named.get(stock.isin)?.symbol ?? stock.symbol }));
+}
+
+/**
  * The portfolio after a sync: brokers read now replace their holdings, the
  * last saved holdings of brokers in `keep` that weren't read stay as they
  * were, and anything else (a disconnected broker, the demo) drops out.
@@ -309,7 +327,7 @@ export function consolidate(saved: { funds: Holding[]; stocks: StockHolding[] },
       else stocks.push(...tagWithBroker([stock], read.broker));
     }
   }
-  return { funds: mergeFunds(funds), stocks: mergeStocks(stocks), leftOut };
+  return { funds: mergeFunds(funds), stocks: mergeStocks(oneSymbolPerIsin(stocks)), leftOut };
 }
 
 const holdingCount = (count: number) => `${count} holding${count === 1 ? "" : "s"}`;
@@ -353,7 +371,7 @@ export interface BrokerConnectionView {
   /** `zerodha-mcp`, `zerodha-app`, `groww`, `angelone`, `manual` or `demo-<broker>` */
   id: string;
   broker: BrokerId;
-  /** how it's connected, in words: "Kite quick connect", "Groww MCP", "CSV upload"… */
+  /** how it's connected, in words: "Kite quick connect", "INDmoney MCP", "Holdings file"… */
   via: string;
   status: ConnectionStatus;
   /** one line under the status, when there is something to say */
@@ -398,7 +416,7 @@ export interface Connector {
   /** matches the connection id it makes: `zerodha-mcp`, `zerodha-app`, `groww`, `indmoney`, `angelone`, `cas` */
   id: string;
   broker: BrokerId;
-  /** the card's title: "Kite quick connect", "Groww MCP"… */
+  /** the card's title: "Kite quick connect", "INDmoney MCP"… */
   label: string;
   method: ConnectMethod;
   /** what it brings in, in a few words */
@@ -417,9 +435,9 @@ export interface Connector {
 const CONNECTORS: readonly Omit<Connector, "on" | "disabled" | "connected">[] = [
   { id: "zerodha-mcp", broker: "zerodha", label: "Kite quick connect", method: "mcp-oauth", reads: "Mutual funds and stocks", dataSource: "kite-mcp" },
   { id: "zerodha-app", broker: "zerodha", label: "Your own Kite app", method: "api-key", reads: "Mutual funds, stocks and SIPs", dataSource: "kite" },
-  { id: "groww", broker: "groww", label: "Groww MCP", method: "mcp-oauth", reads: "Stocks, once Groww accepts Miradhana", dataSource: "groww-mcp" },
+  { id: "groww", broker: "groww", label: "Groww holdings file", method: "upload", reads: "Stocks from its Excel file", dataSource: "manual" },
   { id: "indmoney", broker: "indmoney", label: "INDmoney MCP", method: "mcp-oauth", reads: "Indian stocks and mutual funds", dataSource: "indmoney-mcp" },
-  { id: "angelone", broker: "angelone", label: "Angel One holdings file", method: "upload", reads: "Mutual funds and stocks from its CSV", dataSource: "manual" },
+  { id: "angelone", broker: "angelone", label: "Angel One holdings file", method: "upload", reads: "Stocks from its Excel or CSV file", dataSource: "manual" },
   { id: "cas", broker: "cas", label: "CAS statement", method: "upload", reads: "Every mutual fund folio, any platform", dataSource: "manual" },
 ];
 
@@ -442,7 +460,7 @@ export function connectorCatalog(sources: readonly DataSourceKey[], connectionId
 }
 
 /** Why a broker can't connect on this install; the note under its Connect button says which. */
-type ConnectBlock = "public-demo" | "not-accepted" | "switched-off" | "needs-setup" | "needs-migration";
+type ConnectBlock = "public-demo" | "switched-off" | "needs-setup" | "needs-migration";
 
 /** What a broker row's Connect does here: open the broker's sign-in, the Kite keys form or an upload, or explain why it can't. */
 type ConnectAction =
@@ -483,16 +501,8 @@ export function signInPath(connector: Pick<Connector, "id" | "broker">): string 
   return `/api/brokers/${connector.broker}/login?next=${next}`;
 }
 
-/**
- * Brokers whose sign-in turns Miradhana away. Groww's MCP server gives every
- * app the client it made for Claude, which accepts only the return addresses
- * Groww already knows ("Invalid redirect URL", tried 25 Dec 2026).
- */
-const NOT_ACCEPTED: ReadonlySet<string> = new Set(["groww"]);
-
 /** What Connect does for `connector`, or why it can't work here. */
 function connectAction(connector: Connector, usable: boolean, ready: ConnectReadiness): ConnectAction {
-  if (!ready.demo && NOT_ACCEPTED.has(connector.id)) return { kind: "blocked", reason: "not-accepted", dataSource: connector.dataSource };
   if (!usable) return { kind: "blocked", reason: ready.demo ? "public-demo" : "switched-off", dataSource: connector.dataSource };
   if (ready.needsMigration && connector.broker !== "zerodha") return { kind: "blocked", reason: "needs-migration", dataSource: connector.dataSource };
   if (connector.method !== "upload" && (!ready.database || !ready.encryption)) return { kind: "blocked", reason: "needs-setup", dataSource: connector.dataSource };
@@ -506,7 +516,7 @@ function connectAction(connector: Connector, usable: boolean, ready: ConnectRead
  * each with one Connect. It uses the first connector this install can use and
  * opens the broker's sign-in, the Kite keys form or an upload. Every row has
  * a Connect, even where it can't work here; there it is `blocked` and its note
- * says why: the public demo, a broker that turns Miradhana away, the data source switched off, no database or
+ * says why: the public demo, the data source switched off, no database or
  * encryption key for a sign-in, or the brokers migration not applied.
  */
 export function brokerRows(connectors: readonly Connector[], ready: ConnectReadiness): BrokerRow[] {
@@ -529,7 +539,7 @@ export function brokerRows(connectors: readonly Connector[], ready: ConnectReadi
 
 /** Made-up connections for the demo: one per broker the demo portfolio holds, from its holdings. */
 export function demoConnections(split: BrokerShare[], asOf: string | null): BrokerConnectionView[] {
-  const via: Partial<Record<BrokerId, string>> = { zerodha: "Kite quick connect", groww: "Groww MCP", angelone: "CSV upload" };
+  const via: Partial<Record<BrokerId, string>> = { zerodha: "Kite quick connect", groww: "Holdings file", angelone: "Holdings file" };
   return split
     .filter((share) => share.broker !== "manual" && share.broker !== "demo")
     .sort((left, right) => byRegistryOrder(left.broker, right.broker))

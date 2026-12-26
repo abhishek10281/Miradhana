@@ -26,7 +26,7 @@ request that changes a feature.
 | Money | Net worth, monthly budget with statement import, income tax under both regimes, salary slips |
 | Overview | Morning card, alerts, weekly review, by-broker split |
 | Ask | Ask box on every page, 24 ready-made questions, typed questions with a local model |
-| Brokers | Zerodha (quick connect or own app), Groww, INDmoney, Angel One by file, CAS statement, one portfolio with a pill per broker |
+| Brokers | Zerodha (quick connect or own app), INDmoney, Groww and Angel One by file, CAS statement, one portfolio with a pill per broker |
 | Look | The owner's logo, gold and blue theme by day and night, long pages split into tabs, a public landing page with a goal planner |
 | Data and sign-in | Built-in database, Supabase, your own Postgres, MySQL, MariaDB or SQLite file, encrypted secrets, Google sign-in with invites by email, a database of their own for each invited person, the demo at `/demo`, export and deletion |
 | Self-hosting | Runs with no settings, modules and data sources to switch on, one-command migrations, setup check, guide |
@@ -79,7 +79,6 @@ decisions come first. To take one on, follow [Plan a new feature](#plan-a-new-fe
 | --- | --- | --- |
 | One MCP server for your brokers | Ask about every connected broker, file and saved holding from Miradhana's own screen or from Claude, through the same read-only tools. Feature list and slices: [specs/broker-mcp-router.md](../specs/broker-mcp-router.md). | The owner's go-ahead |
 | Angel One live | Connect through SmartAPI instead of uploading the holdings file. | An API key 🔑 |
-| Groww holdings file | Upload the holdings statement you download from Groww, like Angel One's. Its sign-in turns Miradhana away. | The column headings of Groww's file |
 | Summary and demat CAS | Read the other two kinds of CAS statement. | Nothing |
 
 ### Planned: Ask, alerts and phone
@@ -609,12 +608,14 @@ from Insights, over 20 years.
 ### ✅ Several brokers, one portfolio: Zerodha, Groww, INDmoney, Angel One
 
 - Zerodha by quick connect or your own app, INDmoney (Indian stocks and funds) by signing in on their
-  own page, Angel One by uploading its holdings file.
+  own page, Groww and Angel One by uploading the holdings file they give you (Excel or CSV).
 - One portfolio: a broker pill on every fund and stock, a broker filter, and a By-broker card on Overview. Each broker's own logo is in Settings → Brokers.
 - Accounts linked inside INDmoney are counted once: a broker you connect directly wins.
 - Read-only. Every tool call is checked against a list of read tools, so Miradhana can never place an order.
-- Groww's sign-in was tried on 25 Dec 2026 and turns Miradhana away ("Invalid redirect URL"), so its Connect says so and points to
-  the CAS statement and the CSV import. INDmoney and Zerodha haven't connected a real account yet.
+- Groww's sign-in was tried on 25 Dec 2026 and turns Miradhana away ("Invalid redirect URL"), so its Connect
+  uploads the stock holdings statement instead. The file is read in the browser and only the table is sent, without your name or client code.
+  A stock held at Groww and Zerodha is one stock, matched by ISIN. The layout comes from public importers; no real file has been tried yet.
+- INDmoney and Zerodha haven't connected a real account yet.
 - Design record: [specs/brokers.md](../specs/brokers.md).
 
 ### ✅ Settings → Brokers: one list, a Connect for every broker
@@ -661,8 +662,8 @@ Anyone can run Miradhana with nothing configured, then plug in a database, Googl
 - Eight modules (`src/lib/modules.ts`): Overview, Plan, Insights, Budget, Tax, Stocks, History, Ask. `MIRADHANA_MODULES`
   picks them for the install; Settings → Modules hides them per person. A module that is off redirects home and its
   API answers 404.
-- Six data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
-  connect, Groww, INDmoney. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,groww-mcp,indmoney-mcp` since 23 Dec 2026, so every broker
+- Five data sources (`src/lib/dataSources.ts`): demo data, manual entry and CSV, Kite with your own app keys, Kite quick
+  connect, INDmoney. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,indmoney-mcp` since 23 Dec 2026, so every broker
   that signs in on its own page is one click away); the routes of a source that is off answer 404.
 - Holdings CSV import (Settings → Your holdings): paste or upload `type,name,id,category,units,invested,current,sip`, saved as a
   snapshot from source "manual". Logic in `src/lib/holdingsCsv.ts`.

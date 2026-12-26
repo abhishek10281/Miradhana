@@ -19,7 +19,7 @@ const ok = (condition: boolean, message: string) => {
 process.env.SUPABASE_URL = "http://database.test";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
 process.env.MIRADHANA_ALLOW_OPEN = "true";
-process.env.MIRADHANA_DATA_SOURCES = "manual,groww-mcp";
+process.env.MIRADHANA_DATA_SOURCES = "manual,indmoney-mcp";
 
 // "server-only" throws outside Next.js; here it has nothing to guard.
 const requireModule = createRequire(__filename);

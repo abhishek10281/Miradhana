@@ -16,8 +16,8 @@ const MAX_BODY_BYTES = 1_000_000;
 
 /**
  * POST /api/brokers/upload: holdings from a broker that connects by file.
- * - Angel One: body `{ broker, csv }`, the broker's holdings export or
- *   Miradhana's template (src/lib/holdingsCsv.ts, `parseBrokerHoldingsCsv`).
+ * - Groww, Angel One: body `{ broker, csv }`, the holdings table the browser
+ *   cut out of the broker's file (`holdingsTable`), or Miradhana's template (src/lib/holdingsCsv.ts, `parseBrokerHoldingsCsv`).
  *   Answers `{ saved, stocks, problems }`.
  * - CAS statement: body `{ broker: "cas", funds }`, the fund rows the browser
  *   read from the PDF (src/lib/cas.ts, `validateCasUpload`); anything shaped

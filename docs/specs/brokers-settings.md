@@ -23,12 +23,11 @@ owner asked for one settings page for every broker connector.
    Each row says what it reads and how it connects.
 3. Every row has one action, **Connect** (**Import** for the CAS), until it
    has a real connection. Connect does what the install allows:
-   - Groww: says that its sign-in doesn't accept Miradhana yet, and what to do instead.
    - Zerodha and INDmoney: open the broker's own sign-in page and come
      back here (Kite quick connect, INDmoney MCP). With only your
      own Kite app on, it opens
      the Kite keys form instead.
-   - Angel One and the CAS: open the upload under the row.
+   - Groww, Angel One and the CAS: open the upload under the row.
    - Where it can't work here, it opens a note under the row saying why and
      what fixes it: the public demo ("run your own"), the broker switched off
      (the `MIRADHANA_DATA_SOURCES` key to add), no database or encryption key
@@ -85,8 +84,8 @@ None.
 
 ## Logic
 
-`src/lib/brokers.ts`: `CONNECTORS` lists the five connectors (Kite quick
-connect, your own Kite app, Groww MCP, Angel One holdings file, CAS
+`src/lib/brokers.ts`: `CONNECTORS` lists the six connectors (Kite quick
+connect, your own Kite app, Groww's holdings file, INDmoney MCP, Angel One's holdings file, CAS
 statement) with the data source each needs; `connectorCatalog(sources)`
 marks which are on, which are disabled on the demo (all but the CAS, which
 counts as on there), and which have a connection of their own (the demo's
@@ -97,7 +96,7 @@ can use) and what Connect does (`sign-in` with its address from
 source that switches it on).
 
 Since 23 Dec 2026 the default data sources include `kite-mcp` and
-`groww-mcp` ([decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)),
+`indmoney-mcp` ([decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)),
 so on a normal install with a database and an encryption key every broker
 connects in one click.
 

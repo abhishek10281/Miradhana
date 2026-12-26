@@ -101,7 +101,7 @@ file under 100 lines and delete what stops being true.
   ([0016](docs/decisions/0016-broker-mcp-router.md)).
 - 23 Dec 2026, **Every broker has a Connect.** Settings → Brokers is one list,
   one row per broker, and Connect always does something: signs in, opens the
-  upload, or says what the install is missing. Zerodha quick connect and Groww
+  upload, or says what the install is missing. Zerodha quick connect and INDmoney
   are on by default ([0015](docs/decisions/0015-sign-in-brokers-on-by-default.md)).
 - 23 Dec 2026, **Ask is a full-screen chat with ready-made questions up front**, laid
   out like a chat assistant. Without a model its box finds a ready-made question and
@@ -146,5 +146,5 @@ What is in progress, planned and waiting for the owner is in
   existing answers; the chat's hand-over and microphone button go there later.
 - INDmoney can list holdings linked from other brokers; count those shares once.
 - Numbers taken: decisions up to 0020, migrations up to 0013.
-- Groww's sign-in refuses Miradhana ("Invalid redirect URL", 25 Dec 2026): its Connect explains, and a holdings file upload is
-  planned. Zerodha hasn't connected a real account yet.
+- Groww's sign-in refuses Miradhana ("Invalid redirect URL", 25 Dec 2026): its Connect uploads
+  the stock statement Groww gives you instead, read in the browser. The layout comes from public importers, not from a real file yet. Zerodha hasn't connected a real account yet.
