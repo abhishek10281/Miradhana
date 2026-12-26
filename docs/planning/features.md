@@ -615,6 +615,8 @@ from Insights, over 20 years.
 - Groww's sign-in was tried on 25 Dec 2026 and turns Miradhana away ("Invalid redirect URL"), so its Connect
   uploads the stock holdings statement instead. The file is read in the browser and only the table is sent, without your name or client code.
   A stock held at Groww and Zerodha is one stock, matched by ISIN. The layout comes from public importers; no real file has been tried yet.
+- INDmoney was tried on 26 Dec 2026 and refuses the live site's address until it approves it ("Unapproved
+  redirect URI"), so Connect says that and names other ways in. A copy on your own computer (`localhost`) is accepted.
 - INDmoney and Zerodha haven't connected a real account yet.
 - Design record: [specs/brokers.md](../specs/brokers.md).
 

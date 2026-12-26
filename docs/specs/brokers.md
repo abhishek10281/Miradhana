@@ -38,6 +38,19 @@ it sits at, without ever being able to trade.
 
 ## INDmoney (23 Dec 2026)
 
+- **Tried 26 Dec 2026: INDmoney refuses the hosted address.** It registers an
+  app only when the return address is one it has approved. For
+  `https://miradhana.vercel.app` it answers `400 invalid_redirect_uri`
+  ("Unapproved redirect URI"); for `http://localhost:3000` it registers
+  Miradhana and opens its sign-in page. So Connect can work on a copy that runs
+  on your own computer, and on a hosted copy only once INDmoney approves its
+  address. Connect asks every time, so it starts working by itself then.
+  Until then it returns with `not-approved` and points to the CAS statement and
+  the CSV import.
+- **Read access only.** INDmoney lists the scopes `portfolio:read`,
+  `market:read` and `insights:write`. Miradhana leaves out every scope that
+  does more than read, at every broker.
+
 - The owner asked for INDmoney. It runs an official, read-only MCP server
   (`https://mcp.indmoney.com/mcp`, `INDMONEY_MCP_URL` to change it) with
   OAuth 2.1 and PKCE, so it has its own sign-in routes on the shared
@@ -155,5 +168,8 @@ Migration `0010_brokers.sql`:
 ## Open questions
 
 - Nobody has uploaded a real Groww file yet.
-- Zerodha and INDmoney haven't connected a real account yet.
+- INDmoney has to approve `https://miradhana.vercel.app/api/brokers/indmoney/callback`
+  before anyone can connect it on the live site.
+- Zerodha and INDmoney haven't connected a real account yet. On 26 Dec 2026
+  Zerodha registered the live address and opened its consent page.
 - Angel One live connection (SmartAPI with the person's own key) is planned.

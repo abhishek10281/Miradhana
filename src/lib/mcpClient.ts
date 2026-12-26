@@ -46,12 +46,16 @@ import type { Holding } from "./types";
 
 const PROTOCOL = "2025-06-18";
 
-/** An error from an MCP server or its OAuth endpoints. `needsLogin`: the token was refused, sign in again. */
+/**
+ * An error from an MCP server or its OAuth endpoints. `needsLogin`: the token
+ * was refused, sign in again. Code `address-not-approved`: the broker only
+ * registers apps at addresses it has approved, and this install's isn't one.
+ */
 export class McpError extends Error {
   constructor(
     message: string,
     public needsLogin = false,
-    public code: "no-holdings-tool" | "unreadable" | null = null,
+    public code: "no-holdings-tool" | "unreadable" | "address-not-approved" | null = null,
   ) {
     super(message);
   }
@@ -122,7 +126,9 @@ export async function discoverAuth(serverUrl: string, options: { base?: string }
 /**
  * Register Miradhana as a public OAuth client for this redirect URL (RFC 7591);
  * returns its client id. Asks for refresh tokens and the server's scopes unless
- * `options` says otherwise (Kite MCP registers as it always has).
+ * `options` says otherwise (Kite MCP registers as it always has). Throws
+ * `McpError` with code `address-not-approved` when the server refuses the
+ * redirect URL itself, as INDmoney does for web addresses it hasn't approved.
  */
 export async function registerClient(endpoints: AuthEndpoints, redirectUri: string, options: { grantTypes?: string[]; scope?: string | null } = {}): Promise<string> {
   if (!endpoints.registrationEndpoint) throw new McpError("This server doesn't let apps register themselves");
@@ -142,6 +148,7 @@ export async function registerClient(endpoints: AuthEndpoints, redirectUri: stri
     signal: AbortSignal.timeout(10000),
   });
   const registration = (await response.json().catch(() => ({}))) as { client_id?: string; error_description?: string; error?: string };
+  if (!response.ok && registration.error === "invalid_redirect_uri") throw new McpError(registration.error_description ?? "The redirect URL isn't approved", false, "address-not-approved");
   if (!response.ok || !registration.client_id) throw new McpError(registration.error_description ?? registration.error ?? `client registration failed (${response.status})`);
   return registration.client_id;
 }

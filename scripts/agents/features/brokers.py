@@ -37,6 +37,11 @@ async def check(run: FeatureRun) -> None:
     if not await run.page.get_by_text("database refused to save the connection").count():
         run.problem("a connection the database refused to save doesn't say so")
 
+    await run.open("/settings/brokers?broker=not-approved&which=indmoney")
+    if not await run.page.get_by_text("INDmoney only accepts apps at addresses it has approved").count():
+        run.problem("a broker that hasn't approved this install's address doesn't say so")
+    await run.shot("not-approved")
+
     await run.open("/settings/brokers")
     if not await run.page.get_by_role("heading", name="Brokers", exact=True).count():
         run.problem("/settings/brokers has no 'Brokers' heading")

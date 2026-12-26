@@ -145,6 +145,8 @@ What is in progress, planned and waiting for the owner is in
 - Ask box: `src/components/AskBar.tsx` only finds pages and
   existing answers; the chat's hand-over and microphone button go there later.
 - INDmoney can list holdings linked from other brokers; count those shares once.
+- INDmoney only registers addresses it has approved: `localhost` works,
+  `miradhana.vercel.app` was refused on 26 Dec 2026.
 - Numbers taken: decisions up to 0020, migrations up to 0013.
 - Groww's sign-in refuses Miradhana ("Invalid redirect URL", 25 Dec 2026): its Connect uploads
   the stock statement Groww gives you instead, read in the browser. The layout comes from public importers, not from a real file yet. Zerodha hasn't connected a real account yet.

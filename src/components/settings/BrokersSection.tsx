@@ -57,6 +57,11 @@ const SIGN_IN_MESSAGES: Record<string, SignInMessage> = {
       `${label} isn't connected: Miradhana's database refused to save the connection. An owner can open the setup check to see why.`,
     bad: true,
   },
+  "not-approved": {
+    text: (label) =>
+      `${label} only accepts apps at addresses it has approved, and this Miradhana address isn't one yet, so trying again won't help. Until it is, import a CAS statement for your funds and add your stocks as a CSV in Your holdings. Both are further down this page.`,
+    bad: true,
+  },
   unavailable: {
     text: (label) =>
       `${label}'s sign-in service didn't respond. Try again in a minute.`,

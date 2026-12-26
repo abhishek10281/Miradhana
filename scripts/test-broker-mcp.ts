@@ -132,6 +132,9 @@ ok(fallback.authorizationEndpoint === "https://mcp.example.in/authorize" && fall
 const fromMeta = endpointsFrom("https://mcp.example.in/mcp", "https://mcp.example.in", { authorization_endpoint: "https://auth.example.in/a", token_endpoint: "javascript:alert(1)", scopes_supported: ["read", "bad scope"] });
 ok(fromMeta.authorizationEndpoint === "https://auth.example.in/a" && fromMeta.tokenEndpoint === "https://mcp.example.in/token" && fromMeta.registrationEndpoint === null && fromMeta.scopes.join() === "read", "endpointsFrom: metadata wins when it's an https URL; no registration offered; odd scopes dropped");
 
+const indmoneyScopes = endpointsFrom("https://mcp.example.in/mcp", "https://mcp.example.in", null, ["portfolio:read", "market:read", "insights:write", "orders", "trade.place"]);
+ok(indmoneyScopes.scopes.join() === "portfolio:read,market:read", "endpointsFrom: only scopes that read are asked for, never write, order or trade");
+
 // --- the client against a stand-in broker MCP server
 interface Stand {
   url: string;
@@ -167,6 +170,8 @@ async function standIn(options: { hintOnly?: boolean; tools?: { name: string; in
       return send(200, { issuer: `${origin}/auth`, authorization_endpoint: `${origin}/auth/authorize`, token_endpoint: `${origin}/auth/token`, registration_endpoint: `${origin}/auth/register` });
     if (request.method === "POST" && path === "/auth/register") {
       const registration = JSON.parse(body) as { redirect_uris: string[]; token_endpoint_auth_method: string };
+      if (registration.redirect_uris[0].includes("not-approved.example")) return send(400, { error: "invalid_redirect_uri", error_description: "Unapproved redirect URI" });
+      if (registration.redirect_uris[0].includes("broken.example")) return send(400, { error: "invalid_client_metadata" });
       return send(201, { client_id: `client-for-${registration.redirect_uris[0].length}`, token_endpoint_auth_method: registration.token_endpoint_auth_method });
     }
     if (request.method === "GET" && path === "/auth/authorize") {
@@ -235,6 +240,10 @@ async function clientTests() {
   const redirectUri = "http://127.0.0.1/api/brokers/groww/callback";
   const clientId = await registerClient(endpoints, redirectUri);
   ok(clientId === `client-for-${redirectUri.length}`, "registerClient: dynamic client registration returns a client id");
+  const refusal = async (address: string) => registerClient(endpoints, address).then(() => null, (error: unknown) => (error instanceof McpError ? error : null));
+  const notApproved = await refusal("https://not-approved.example/api/brokers/indmoney/callback");
+  ok(notApproved?.code === "address-not-approved" && notApproved.message === "Unapproved redirect URI", "registerClient: a broker that refuses this install's address says so");
+  ok((await refusal("https://broken.example/callback"))?.code === null, "registerClient: any other refusal isn't blamed on the address");
   const { verifier, challenge } = pkce();
   const signIn = authorizeUrl(endpoints, { clientId, redirectUri, challenge, state: "state-1" });
   const signInUrl = new URL(signIn);

@@ -754,6 +754,9 @@ above it. Those files name companies, not tickers, so `consolidate` gives rows
 with the same ISIN one symbol.
 When the database refuses to save a client id or a connection, `mustSave`
 (`src/lib/db.ts`) throws `NotSaved` and the sign-in returns with `not-saved`.
+When a broker refuses to register the install's address, as INDmoney does for
+addresses it hasn't approved, `registerClient` throws `McpError` with code
+`address-not-approved` and the sign-in returns with `not-approved`.
 
 ```mermaid
 sequenceDiagram
@@ -761,12 +764,12 @@ sequenceDiagram
   actor U as User
   participant S as Settings → Brokers
   participant L as /api/brokers/indmoney/login
-  participant G as INDmoney MCP (mcp.indmoney.in)
+  participant G as INDmoney MCP (mcp.indmoney.com)
   participant C as /api/brokers/indmoney/callback
   participant D as Database
   U->>S: Connect INDmoney
   S->>L: GET
-  L->>G: discover OAuth metadata, register client (once)
+  L->>G: discover OAuth metadata, register client (once; refused address: back to Settings, ?broker=not-approved)
   L->>D: save the client id (refused: back to Settings, ?broker=not-saved)
   L-->>U: redirect to INDmoney's sign-in (PKCE, state cookie)
   U->>G: signs in on INDmoney's page

@@ -404,19 +404,23 @@ export interface AuthEndpoints {
   tokenEndpoint: string;
   /** null when the server doesn't offer dynamic client registration */
   registrationEndpoint: string | null;
-  /** scopes the server lists, joined for the `scope` parameter (empty: none sent) */
+  /** the read scopes the server lists, joined for the `scope` parameter (empty: none sent) */
   scopes: string[];
 }
+
+/** Scopes that allow more than reading ("insights:write", "orders"); Miradhana never asks for them. */
+const ACTION_SCOPE = /(^|[^a-z])(write|trade|trading|orders?|manage|admin|delete)([^a-z]|$)/i;
 
 /**
  * Endpoints from authorization-server metadata, each falling back to
  * `<base>/authorize`, `/token` and `/register` (the MCP spec's defaults for
- * servers without metadata) when missing or not an allowed URL.
+ * servers without metadata) when missing or not an allowed URL. Of the scopes
+ * the server lists, only those that read are kept.
  */
 export function endpointsFrom(resource: string, base: string, metadata: Record<string, unknown> | null, resourceScopes: unknown = null): AuthEndpoints {
   const pickUrl = (key: string, fallback: string) => (isAllowedEndpoint(metadata?.[key]) ? (metadata![key] as string) : fallback);
   const trimmed = base.replace(/\/$/, "");
-  const scopes = (Array.isArray(resourceScopes) ? resourceScopes : Array.isArray(metadata?.scopes_supported) ? (metadata!.scopes_supported as unknown[]) : []).filter((scope): scope is string => typeof scope === "string" && /^[\x21-\x7e]+$/.test(scope));
+  const scopes = (Array.isArray(resourceScopes) ? resourceScopes : Array.isArray(metadata?.scopes_supported) ? (metadata!.scopes_supported as unknown[]) : []).filter((scope): scope is string => typeof scope === "string" && /^[\x21-\x7e]+$/.test(scope) && !ACTION_SCOPE.test(scope));
   return {
     resource,
     authorizationEndpoint: pickUrl("authorization_endpoint", `${trimmed}/authorize`),
