@@ -121,6 +121,10 @@ was tried on a live account.
 | 5paisa | Runs on the person's computer only | Not checked | Yes | Needs API keys, TOTP secret and PIN in a file: don't use |
 | Angel One | None found; community ones only ([comparison][journal]) | Its holdings file, uploaded | n/a | n/a |
 
+Tried on 26 Dec 2026 with the live site's address: Zerodha, Upstox, FYERS and
+Dhan register Miradhana and open their login; INDmoney and Groww refuse it. See
+[brokers](brokers.md#upstox-fyers-and-dhan-26-dec-2026).
+
 What follows from this:
 
 - **The router can't be MCP all the way down.** Angel One and CAS are files.

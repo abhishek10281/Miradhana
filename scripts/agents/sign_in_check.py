@@ -280,7 +280,7 @@ async def check_width(browser: Browser, port: str, secret: str, width_name: str,
         status = (await page.request.fetch(f"{base_url}{route}", method=method, data={})).status
         if status != 403:
             problem(f"{method} {route} in the demo answered {status}, not 403")
-    for route in ["/api/setup", "/api/settings/database", "/api/settings/encryption", "/api/kite-mcp/login", "/api/kite/login", "/api/brokers/groww/login", "/api/brokers/indmoney/login"]:
+    for route in ["/api/setup", "/api/settings/database", "/api/settings/encryption", "/api/kite-mcp/login", "/api/kite/login", "/api/brokers/groww/login", "/api/brokers/indmoney/login", "/api/brokers/upstox/login"]:
         status = (await page.request.get(f"{base_url}{route}", max_redirects=0)).status
         if status != 404:
             problem(f"{route} in the demo answered {status}, not 404")

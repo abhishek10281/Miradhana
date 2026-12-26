@@ -15,7 +15,7 @@ import type { StockHolding } from "./portfolioData";
 import type { BrokerPart, Holding } from "./types";
 
 /** A broker, or another place holdings come from (a CAS statement, manual entry, the demo). */
-export type BrokerId = "zerodha" | "groww" | "indmoney" | "angelone" | "cas" | "manual" | "demo";
+export type BrokerId = "zerodha" | "groww" | "indmoney" | "upstox" | "fyers" | "dhan" | "angelone" | "cas" | "manual" | "demo";
 
 /** How a connection is made: sign-in on the broker's MCP server (OAuth), the person's own API key, or a file they upload. */
 export type ConnectMethod = "mcp-oauth" | "api-key" | "upload";
@@ -62,6 +62,30 @@ export const BROKERS: readonly BrokerDefinition[] = [
     dataSources: ["indmoney-mcp"],
     description: "Sign in on INDmoney's page: Indian stocks and mutual funds through INDmoney's official MCP server.",
     showsLinkedAccounts: true,
+  },
+  {
+    id: "upstox",
+    color: "var(--b-upstox)",
+    label: "Upstox",
+    method: "mcp-oauth",
+    dataSources: ["upstox-mcp"],
+    description: "Sign in on Upstox's page: stocks and mutual funds through Upstox's official MCP server. It asks again once a day.",
+  },
+  {
+    id: "fyers",
+    color: "var(--b-fyers)",
+    label: "FYERS",
+    method: "mcp-oauth",
+    dataSources: ["fyers-mcp"],
+    description: "Sign in on FYERS' page: stocks and mutual funds through FYERS' official MCP server.",
+  },
+  {
+    id: "dhan",
+    color: "var(--b-dhan)",
+    label: "Dhan",
+    method: "mcp-oauth",
+    dataSources: ["dhan-mcp"],
+    description: "Sign in on Dhan's page: stocks through Dhan's official MCP server. Miradhana only reads, though that server can place orders.",
   },
   {
     id: "angelone",
@@ -437,6 +461,9 @@ const CONNECTORS: readonly Omit<Connector, "on" | "disabled" | "connected">[] = 
   { id: "zerodha-app", broker: "zerodha", label: "Your own Kite app", method: "api-key", reads: "Mutual funds, stocks and SIPs", dataSource: "kite" },
   { id: "groww", broker: "groww", label: "Groww holdings file", method: "upload", reads: "Stocks from its Excel file", dataSource: "manual" },
   { id: "indmoney", broker: "indmoney", label: "INDmoney MCP", method: "mcp-oauth", reads: "Indian stocks and mutual funds", dataSource: "indmoney-mcp" },
+  { id: "upstox", broker: "upstox", label: "Upstox MCP", method: "mcp-oauth", reads: "Stocks and mutual funds", dataSource: "upstox-mcp" },
+  { id: "fyers", broker: "fyers", label: "FYERS MCP", method: "mcp-oauth", reads: "Stocks and mutual funds", dataSource: "fyers-mcp" },
+  { id: "dhan", broker: "dhan", label: "Dhan MCP", method: "mcp-oauth", reads: "Stocks", dataSource: "dhan-mcp" },
   { id: "angelone", broker: "angelone", label: "Angel One holdings file", method: "upload", reads: "Stocks from its Excel or CSV file", dataSource: "manual" },
   { id: "cas", broker: "cas", label: "CAS statement", method: "upload", reads: "Every mutual fund folio, any platform", dataSource: "manual" },
 ];
@@ -492,7 +519,7 @@ export interface ConnectReadiness {
 }
 
 /** The brokers Settings → Brokers gives a row each, in order. */
-const ROW_BROKERS: readonly BrokerId[] = ["zerodha", "groww", "indmoney", "angelone", "cas"];
+const ROW_BROKERS: readonly BrokerId[] = ["zerodha", "groww", "indmoney", "upstox", "fyers", "dhan", "angelone", "cas"];
 
 /** Where a sign-in connector sends the person, coming back to Settings → Brokers. */
 export function signInPath(connector: Pick<Connector, "id" | "broker">): string {
@@ -512,7 +539,7 @@ function connectAction(connector: Connector, usable: boolean, ready: ConnectRead
 }
 
 /**
- * Settings → Brokers as one row per broker (Zerodha, Groww, Angel One, CAS),
+ * Settings → Brokers as one row per broker (Zerodha, Groww, Upstox, CAS…),
  * each with one Connect. It uses the first connector this install can use and
  * opens the broker's sign-in, the Kite keys form or an upload. Every row has
  * a Connect, even where it can't work here; there it is `blocked` and its note

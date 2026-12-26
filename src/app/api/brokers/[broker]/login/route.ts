@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { requireUser } from "@/lib/apiAuth";
 import { NotSaved, dbConfigured } from "@/lib/db";
 import { encrypt, encryptionConfigured } from "@/lib/crypto";
-import { authorizeUrl, discoverAuth, pkce, registerClient } from "@/lib/mcpClient";
+import { McpError, authorizeUrl, discoverAuth, pkce, registerClient } from "@/lib/mcpClient";
 import { mcpClientId } from "@/lib/brokerStore";
 import { signInBroker } from "@/lib/brokerSync";
 
@@ -11,11 +11,12 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/brokers/<broker>/login?next=/settings: sign in to a broker's MCP
- * server (Groww). Finds its OAuth endpoints, registers Miradhana as a client
+ * server (INDmoney). Finds its OAuth endpoints, registers Miradhana as a client
  * the first time, and sends the person to the broker's own sign-in page with
  * PKCE. The state and verifier wait in encrypted, httpOnly cookies for 10
  * minutes. Off (404) for brokers that don't sign in this way or whose data
- * source is off.
+ * source is off. Goes back with `?broker=not-approved` when the broker refuses
+ * to register this install's address.
  */
 export async function GET(request: NextRequest, context: { params: Promise<{ broker: string }> }) {
   const user = await requireUser();
@@ -37,7 +38,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ bro
     const clientId = await mcpClientId(target.serverUrl, redirectUri, () => registerClient(endpoints, redirectUri));
     signInUrl = authorizeUrl(endpoints, { clientId, redirectUri, challenge, state });
   } catch (error) {
-    return back(error instanceof NotSaved ? "not-saved" : "unavailable");
+    if (error instanceof NotSaved) return back("not-saved");
+    return back(error instanceof McpError && error.code === "address-not-approved" ? "not-approved" : "unavailable");
   }
   const cookie = { httpOnly: true, secure: true, sameSite: "lax" as const, path: `/api/brokers/${target.broker}`, maxAge: 600 };
   const response = NextResponse.redirect(signInUrl);

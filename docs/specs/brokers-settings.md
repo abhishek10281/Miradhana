@@ -18,12 +18,12 @@ owner asked for one settings page for every broker connector.
    card and every "connect" link go straight to Settings → Brokers.
 2. Settings → Brokers is one list, **Brokers**, under one line of totals
    (connections, holdings, value today). It has a row per broker, in order:
-   Zerodha, Groww, INDmoney, Angel One, then the CAS statement (funds bought
+   Zerodha, Groww, INDmoney, Upstox, FYERS, Dhan, Angel One, then the CAS statement (funds bought
    anywhere).
    Each row says what it reads and how it connects.
 3. Every row has one action, **Connect** (**Import** for the CAS), until it
    has a real connection. Connect does what the install allows:
-   - Zerodha and INDmoney: open the broker's own sign-in page and come
+   - Zerodha, INDmoney, Upstox, FYERS and Dhan: open the broker's own sign-in page and come
      back here (Kite quick connect, INDmoney MCP). With only your
      own Kite app on, it opens
      the Kite keys form instead.
@@ -49,7 +49,7 @@ owner asked for one settings page for every broker connector.
   their row. Loading shows skeleton rows.
 - Each row starts with the broker's logo tile (`BrokerLogo`), so you see
   which broker Connect signs you in to: Zerodha's mark (Simple Icons, a CC0
-  collection), and Groww's, INDmoney's and Angel One's from the logos their
+  collection), and the others' from the logos their
   own websites serve (downloaded on the owner's Mac on 23 Dec 2026, at his
   pick, and inlined as code, not image files). The CAS statement and your
   own holdings get a document and a list icon in their colour. Names and
@@ -85,7 +85,7 @@ None.
 ## Logic
 
 `src/lib/brokers.ts`: `CONNECTORS` lists the six connectors (Kite quick
-connect, your own Kite app, Groww's holdings file, INDmoney MCP, Angel One's holdings file, CAS
+connect, your own Kite app, Groww's holdings file, INDmoney MCP, Upstox MCP, FYERS MCP, Dhan MCP, Angel One's holdings file, CAS
 statement) with the data source each needs; `connectorCatalog(sources)`
 marks which are on, which are disabled on the demo (all but the CAS, which
 counts as on there), and which have a connection of their own (the demo's
@@ -96,7 +96,7 @@ can use) and what Connect does (`sign-in` with its address from
 source that switches it on).
 
 Since 23 Dec 2026 the default data sources include `kite-mcp` and
-`indmoney-mcp` ([decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)),
+`indmoney-mcp`, `upstox-mcp`, `fyers-mcp`, `dhan-mcp` ([decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)),
 so on a normal install with a database and an encryption key every broker
 connects in one click.
 

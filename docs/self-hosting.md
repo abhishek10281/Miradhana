@@ -277,7 +277,7 @@ All optional. Sign-in needs its four together.
 | Variable | What it is |
 | --- | --- |
 | `MIRADHANA_MODULES` | Comma-separated module keys on for this install: `overview`, `plan`, `insights`, `budget`, `tax`, `stocks`, `history`, `ask`. Default: all. |
-| `MIRADHANA_DATA_SOURCES` | Comma-separated data sources: `demo`, `manual`, `kite`, `kite-mcp`, `indmoney-mcp`; or `all` / `none`. Default: `demo,manual,kite-mcp,indmoney-mcp`. |
+| `MIRADHANA_DATA_SOURCES` | Comma-separated data sources: `demo`, `manual`, `kite`, `kite-mcp`, `indmoney-mcp`, `upstox-mcp`, `fyers-mcp`, `dhan-mcp`; or `all` / `none`. Default: `demo,manual,kite-mcp,indmoney-mcp,upstox-mcp,fyers-mcp,dhan-mcp`. |
 | `MIRADHANA_DATA_DIR` | Folder for the built-in database. Unset: in memory. Ignored with Supabase. |
 | `SUPABASE_URL` | Supabase project URL, `https://<project>.supabase.co` (a `/rest/v1` at the end is left out). `NEXT_PUBLIC_SUPABASE_URL` (set by Vercel's Supabase integration) also works. Replaces the built-in database. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key. Server only. |
@@ -294,6 +294,9 @@ All optional. Sign-in needs its four together.
 | `MIRADHANA_ALLOW_OPEN` | `true` lets Supabase run without sign-in (one shared local user). Private networks only. |
 | `KITE_MCP_URL` | Your own Kite MCP server for quick connect, instead of `https://mcp.kite.trade`. |
 | `INDMONEY_MCP_URL` | Another INDmoney MCP address, instead of `https://mcp.indmoney.com/mcp`. |
+| `UPSTOX_MCP_URL` | Another Upstox MCP address, instead of `https://mcp.upstox.com/mcp`. |
+| `FYERS_MCP_URL` | Another FYERS MCP address, instead of `https://mcp.fyers.in/mcp`. |
+| `DHAN_MCP_URL` | Another Dhan MCP address, instead of `https://mcp.dhan.co/mcp`. |
 | `MFAPI_URL` | Fund NAV data instead of `https://api.mfapi.in`. |
 | `MIRADHANA_ASK_ENGINE` | `local` lets people type their own questions in Ask, answered by a model in Ollama. Default: `builtin`, suggested questions only |
 | `MIRADHANA_ASK_MODEL` | the Ollama model, e.g. `qwen3:14b`. Default: `qwen3:8b` |

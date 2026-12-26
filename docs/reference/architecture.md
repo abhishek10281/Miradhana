@@ -49,7 +49,7 @@ flowchart LR
   kc["Kite Connect API<br/>api.kite.trade<br/>(user's own app, optional)"]
   own[("Your own SQL database<br/>by connection string<br/>(optional)")]
   mcp["Kite MCP<br/>mcp.kite.trade<br/>(quick connect, optional)"]
-  brokers["INDmoney MCP<br/>(read tools only, optional)"]
+  brokers["INDmoney, Upstox, FYERS, Dhan MCP<br/>(read tools only, optional)"]
   ollama["Ollama<br/>same machine or private network<br/>(typed questions in Ask, optional)"]
   mfapi["mfapi.in<br/>public NAV history<br/>(no key, cached a day)"]
 
@@ -333,8 +333,8 @@ modules from their own menu (`hiddenModules`, a synced setting); hiding is
 cosmetic, the install's choice is enforced.
 
 **Data sources.** `src/lib/dataSources.ts` lists `demo`, `manual`, `kite`,
-`kite-mcp` and `indmoney-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
-`demo,manual,kite-mcp,indmoney-mcp`, [decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)).
+`kite-mcp`, `indmoney-mcp`, `upstox-mcp`, `fyers-mcp` and `dhan-mcp`; `MIRADHANA_DATA_SOURCES` picks them (default
+`demo,manual,kite-mcp,indmoney-mcp,upstox-mcp,fyers-mcp,dhan-mcp`, [decision 0015](../decisions/0015-sign-in-brokers-on-by-default.md)).
 
 ```mermaid
 sequenceDiagram
@@ -713,7 +713,7 @@ sequenceDiagram
 
 ## 4k. Brokers: one portfolio from several
 
-`src/lib/brokers.ts` is the broker registry: Zerodha and INDmoney connect by
+`src/lib/brokers.ts` is the broker registry: Zerodha, INDmoney, Upstox, FYERS and Dhan connect by
 signing in on the broker's MCP server (`mcp-oauth`), Groww and Angel One by uploading
 their holdings file (`upload`), and a CAS statement (`cas`, `upload`) is read in the
 browser by `src/lib/cas.ts` (only fund rows reach the server, and only the part
@@ -754,6 +754,9 @@ above it. Those files name companies, not tickers, so `consolidate` gives rows
 with the same ISIN one symbol.
 When the database refuses to save a client id or a connection, `mustSave`
 (`src/lib/db.ts`) throws `NotSaved` and the sign-in returns with `not-saved`.
+When a broker refuses to register the install's address, as INDmoney does for
+addresses it hasn't approved, `registerClient` throws `McpError` with code
+`address-not-approved` and the sign-in returns with `not-approved`.
 
 ```mermaid
 sequenceDiagram
@@ -761,12 +764,12 @@ sequenceDiagram
   actor U as User
   participant S as Settings → Brokers
   participant L as /api/brokers/indmoney/login
-  participant G as INDmoney MCP (mcp.indmoney.in)
+  participant G as INDmoney MCP (mcp.indmoney.com)
   participant C as /api/brokers/indmoney/callback
   participant D as Database
   U->>S: Connect INDmoney
   S->>L: GET
-  L->>G: discover OAuth metadata, register client (once)
+  L->>G: discover OAuth metadata, register client (once; refused address: back to Settings, ?broker=not-approved)
   L->>D: save the client id (refused: back to Settings, ?broker=not-saved)
   L-->>U: redirect to INDmoney's sign-in (PKCE, state cookie)
   U->>G: signs in on INDmoney's page

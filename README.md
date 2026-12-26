@@ -42,7 +42,7 @@ Settings (`/settings`, with Brokers at `/settings/brokers`, Database for owners 
 
 ### Data sources
 
-Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,indmoney-mcp`) lists the ones that are on; `all` turns on every source. **Nothing requires Kite**, and nothing asks for an account until you click Connect.
+Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual,kite-mcp,indmoney-mcp,upstox-mcp,fyers-mcp,dhan-mcp`) lists the ones that are on; `all` turns on every source. **Nothing requires Kite**, and nothing asks for an account until you click Connect.
 
 | Source (key) | What it does | What it needs |
 | --- | --- | --- |
@@ -51,10 +51,13 @@ Where your holdings come from. `MIRADHANA_DATA_SOURCES` (default `demo,manual,ki
 | Kite, own app (`kite`) | Live mutual funds, SIPs, stocks and fund orders from your own free Kite Connect **Personal** app; the API secret is encrypted (AES-256-GCM) before it's stored. Also enables the sync token and Coin SWP/STP ingest | A Kite Connect app with Redirect URL `https://<your-domain>/api/kite/callback`, an encryption key (`MIRADHANA_ENCRYPTION_KEY` or `AUTH_SECRET`) |
 | Kite quick connect (`kite-mcp`) | One click: sign in on Zerodha's page; funds and stocks through Zerodha's hosted Kite MCP service (OAuth with PKCE). No API keys, no SIP list | An encryption key; optional `KITE_MCP_URL` for a self-hosted Kite MCP server |
 | INDmoney (`indmoney-mcp`) | Sign in on INDmoney's own page; Indian stocks and mutual funds through INDmoney's official MCP server (`mcp.indmoney.com`). US stocks and deposits are left out for now | A database and an encryption key; optional `INDMONEY_MCP_URL` |
+| Upstox (`upstox-mcp`) | Sign in on Upstox's own page, once a day; stocks and mutual funds through Upstox's official MCP server (`mcp.upstox.com`) | A database and an encryption key; optional `UPSTOX_MCP_URL` |
+| FYERS (`fyers-mcp`) | Sign in on FYERS' own page; stocks and mutual funds through FYERS' official MCP server (`mcp.fyers.in`) | A database and an encryption key; optional `FYERS_MCP_URL` |
+| Dhan (`dhan-mcp`) | Sign in on Dhan's own page; stocks through Dhan's official MCP server (`mcp.dhan.co`) | A database and an encryption key; optional `DHAN_MCP_URL` |
 
-**Brokers.** Connect as many as you like in **Settings → Brokers**: one list with a **Connect** on every broker. It signs you in on the broker's own page, opens the file upload, or says exactly what your install is missing (usually `MIRADHANA_ENCRYPTION_KEY`). Zerodha (either Kite source), INDmoney, Groww and Angel One by uploading the holdings file you download there, and a CAS statement from CAMS or KFintech for funds bought anywhere else (all part of `manual`). The CAS PDF is read in your browser; only fund rows are saved, never your PAN or contact details. Miradhana merges them into one portfolio: every fund and stock carries a pill for each broker it sits at, lists filter by broker, and Overview shows a "By broker" split. INDmoney also shows accounts you linked from other brokers; a broker you connect directly wins, so the same shares are never counted twice, and Settings names anything left out.
+**Brokers.** Connect as many as you like in **Settings → Brokers**: one list with a **Connect** on every broker. It signs you in on the broker's own page, opens the file upload, or says exactly what your install is missing (usually `MIRADHANA_ENCRYPTION_KEY`). Zerodha (either Kite source), INDmoney, Upstox, FYERS and Dhan by signing in, Groww and Angel One by uploading the holdings file you download there, and a CAS statement from CAMS or KFintech for funds bought anywhere else (all part of `manual`). The CAS PDF is read in your browser; only fund rows are saved, never your PAN or contact details. Miradhana merges them into one portfolio: every fund and stock carries a pill for each broker it sits at, lists filter by broker, and Overview shows a "By broker" split. INDmoney also shows accounts you linked from other brokers; a broker you connect directly wins, so the same shares are never counted twice, and Settings names anything left out.
 
-Miradhana only reads from brokers; it never places orders. Kite's MCP server can place orders (INDmoney's can't), so every tool call is checked against a list of read tools before it is sent. Kite ends every session at 6 AM IST, so it's one sign-in a day.
+Miradhana only reads from brokers; it never places orders. Kite's and Dhan's MCP servers can place orders (INDmoney's and Upstox's can't), so every tool call is checked against a list of read tools before it is sent. Kite ends every session at 6 AM IST, so it's one sign-in a day.
 
 ### Infrastructure (all optional)
 
@@ -74,7 +77,7 @@ Safety rule: with Supabase or your own database and no Google sign-in, or with o
 | Variable | What |
 | --- | --- |
 | `MIRADHANA_MODULES` | comma-separated module keys, e.g. `overview,plan,insights`. Default: all |
-| `MIRADHANA_DATA_SOURCES` | comma-separated source keys (`demo`, `manual`, `kite`, `kite-mcp`, `indmoney-mcp`), `all` or `none`. Default: `demo,manual,kite-mcp,indmoney-mcp` |
+| `MIRADHANA_DATA_SOURCES` | comma-separated source keys (`demo`, `manual`, `kite`, `kite-mcp`, `indmoney-mcp`, `upstox-mcp`, `fyers-mcp`, `dhan-mcp`), `all` or `none`. Default: `demo,manual,kite-mcp,indmoney-mcp,upstox-mcp,fyers-mcp,dhan-mcp` |
 | `MIRADHANA_DATA_DIR` | folder for the built-in database. Default: in memory |
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | use Supabase Postgres instead of the built-in database. Server-only |
 | `MIRADHANA_DATABASE_URL` | your own Postgres, MySQL, MariaDB or SQLite file by connection string, instead of Supabase's API or the built-in database. An owner can also save one in Settings → Database |
@@ -90,6 +93,7 @@ Safety rule: with Supabase or your own database and no Google sign-in, or with o
 | `MIRADHANA_ALLOW_OPEN` | `true` to allow Supabase without sign-in (private networks only) |
 | `KITE_MCP_URL` | a self-hosted Kite MCP server instead of `https://mcp.kite.trade` |
 | `INDMONEY_MCP_URL` | another INDmoney MCP address instead of `https://mcp.indmoney.com/mcp` |
+| `UPSTOX_MCP_URL`, `FYERS_MCP_URL`, `DHAN_MCP_URL` | other MCP addresses instead of `https://mcp.upstox.com/mcp`, `https://mcp.fyers.in/mcp` and `https://mcp.dhan.co/mcp` |
 | `MFAPI_URL` | fund NAV data source instead of `https://api.mfapi.in` |
 | `MIRADHANA_ASK_ENGINE` | `local` lets people type their own questions in Ask, answered by a model in Ollama. Default: `builtin`, suggested questions only |
 | `MIRADHANA_ASK_MODEL` | the Ollama model, e.g. `qwen3:14b`. Default: `qwen3:8b` |
@@ -190,4 +194,4 @@ A new data source works the same way in [`src/lib/dataSources.ts`](src/lib/dataS
 - Features, done and planned: [docs/planning/features.md](docs/planning/features.md) · longer plan: [docs/planning/roadmap.md](docs/planning/roadmap.md) · architecture with diagrams: [docs/reference/architecture.md](docs/reference/architecture.md) · API: [docs/reference/api.md](docs/reference/api.md) · design system: [DESIGN.md](DESIGN.md) · decisions: [docs/decisions](docs/decisions/README.md) · how to contribute: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Stack: Next.js 15 (App Router), React 19, TypeScript, Zustand, Recharts, Postgres (PGlite built in, Supabase or your own database), Auth.js (Google).
 - On a phone: open it in Safari or Chrome and add it to the home screen; the UI uses a tab bar and safe areas.
-- Trademarks: Zerodha, Kite, Groww, INDmoney, Angel One, CAMS and KFintech are trademarks of their owners. Their names and logos appear only to say which broker you connect to, and aren't covered by Miradhana's MIT licence.
+- Trademarks: Zerodha, Kite, Groww, INDmoney, Upstox, FYERS, Dhan, Angel One, CAMS and KFintech are trademarks of their owners. Their names and logos appear only to say which broker you connect to, and aren't covered by Miradhana's MIT licence.

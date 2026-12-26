@@ -1,6 +1,6 @@
 /**
- * The pure half of talking to brokers' MCP servers (Kite MCP, INDmoney MCP,
- * INDmoney MCP):
+ * The pure half of talking to brokers' MCP servers (Kite, INDmoney, Upstox,
+ * FYERS and Dhan MCP):
  *
  * - **The read-only rule.** `assertReadOnlyCall` is the one gate every MCP
  *   tool call goes through (src/lib/mcpClient.ts calls it before anything is
@@ -63,6 +63,9 @@ export const READ_ONLY_TOOLS: ReadonlyMap<string, readonly string[] | null> = ne
   ["profile", null],
 ]);
 
+/** A tool's name as the lists here spell it: lower case, with Upstox's hyphens (`get-holdings`) as underscores. */
+const toolKey = (name: string) => name.trim().toLowerCase().replaceAll("-", "_");
+
 /** Words that mean an action rather than a read; a call that carries one is refused even if its tool is allowed. */
 const ACTION_WORDS = /(^|[^a-z])(place|modify|cancel|order|orders|buy|sell|exit|gtt|trigger|alert|alerts|transfer|withdraw|redeem|switch|basket|pledge|delete|create|update|login|logout)([^a-z]|$)/i;
 
@@ -75,7 +78,7 @@ export class ReadOnlyViolation extends Error {}
  * argument names an action such as placing or cancelling an order.
  */
 export function assertReadOnlyCall(name: string, args: Record<string, unknown>): void {
-  const key = name.trim().toLowerCase();
+  const key = toolKey(name);
   if (!READ_ONLY_TOOLS.has(key) || ACTION_WORDS.test(key)) throw new ReadOnlyViolation(`Miradhana only calls read tools; "${name}" isn't one`);
   const modes = READ_ONLY_TOOLS.get(key);
   if (modes) {
@@ -145,7 +148,7 @@ export function argumentsFor(tool: McpTool): Record<string, unknown> | null {
 
 /** Picks the stock holdings, fund holdings and profile tools from a server's tool list, by name (in order of preference) and shape. */
 export function pickHoldingsTools(tools: McpTool[]): PickedTools {
-  const byName = new Map(tools.map((tool) => [tool.name.trim().toLowerCase(), tool]));
+  const byName = new Map(tools.map((tool) => [toolKey(tool.name), tool]));
   const pick = (names: string[]): PickedTool | null => {
     for (const name of names) {
       const tool = byName.get(name);
@@ -180,13 +183,13 @@ export interface BrokerHoldingRow {
 
 const FIELD_NAMES = {
   symbol: ["trading_symbol", "tradingsymbol", "tradingSymbol", "symbol", "nse_symbol", "ticker", "scrip", "stock_symbol"],
-  isin: ["isin", "ISIN"],
+  isin: ["isin", "ISIN", "instrument_key"],
   name: ["scheme_name", "schemeName", "fund", "fund_name", "company_name", "companyName", "name"],
   exchange: ["exchange"],
-  quantity: ["quantity", "qty", "total_quantity", "totalQuantity", "holding_quantity", "units"],
-  averagePrice: ["average_price", "averagePrice", "avg_price", "avgPrice", "average_buy_price", "buy_average", "avg_cost"],
-  lastPrice: ["ltp", "last_price", "lastPrice", "current_price", "currentPrice", "market_price", "close_price", "last_nav", "nav"],
-  currentValue: ["current_value", "currentValue", "market_value", "marketValue"],
+  quantity: ["quantity", "qty", "total_quantity", "totalQuantity", "totalQty", "holding_quantity", "units"],
+  averagePrice: ["average_price", "averagePrice", "avg_price", "avgPrice", "average_buy_price", "buy_average", "avg_cost", "costPrice", "avgCostPrice"],
+  lastPrice: ["ltp", "last_price", "lastPrice", "lastTradedPrice", "current_price", "currentPrice", "market_price", "close_price", "last_nav", "nav"],
+  currentValue: ["current_value", "currentValue", "market_value", "marketValue", "marketVal"],
   investedValue: ["invested_value", "investedValue", "invested_amount", "buy_value"],
   dayChangePct: ["day_change_percentage", "day_change_percent", "dayChangePerc", "day_change_pct"],
   assetType: ["asset_type", "assetType", "asset_class", "assetClass", "instrument_type", "instrumentType", "holding_type", "holdingType", "type"],
@@ -200,6 +203,19 @@ const numberOf = (value: unknown) => {
 };
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const looksLikeHolding = (row: unknown) => isRecord(row) && fieldOf(row, [...FIELD_NAMES.symbol, ...FIELD_NAMES.isin]) !== undefined && numberOf(fieldOf(row, FIELD_NAMES.quantity)) !== null;
+
+/** An ISIN on its own: Upstox names an instrument "NSE_EQ|INE009A01021". */
+const plainIsin = (value: unknown) => String(value ?? "").split("|").pop()!.trim();
+
+/** A ticker on its own: FYERS writes "NSE:INFY-EQ". */
+const plainSymbol = (value: string) => value.toUpperCase().replace(/^(NSE|BSE):/, "").replace(/-(EQ|BE|BZ|SM|ST)$/, "");
+
+/** NSE or BSE from what the broker sends: its name, a symbol that starts with it, or NSE when it's a number or "ALL". */
+function exchangeOf(sent: unknown, symbol: string): string {
+  const named = String(sent ?? "").trim().toUpperCase();
+  if (/^[A-Z]+$/.test(named) && named !== "ALL") return named;
+  return /^BSE:/i.test(symbol) ? "BSE" : "NSE";
+}
 
 /** The first list of holding-like rows in a value: the value itself, or under keys like data, holdings or payload (three levels at most). */
 function holdingRowsIn(value: unknown, depth = 0): Record<string, unknown>[] | null {
@@ -231,13 +247,14 @@ export function readHoldings(value: unknown): BrokerHoldingRow[] | null {
       const current = numberOf(fieldOf(row, FIELD_NAMES.currentValue));
       const averagePrice = numberOf(fieldOf(row, FIELD_NAMES.averagePrice)) ?? (invested !== null && quantity ? invested / quantity : 0);
       const lastPrice = numberOf(fieldOf(row, FIELD_NAMES.lastPrice)) ?? (current !== null && quantity ? current / quantity : null);
-      const isin = String(fieldOf(row, FIELD_NAMES.isin) ?? "");
-      const symbol = String(fieldOf(row, FIELD_NAMES.symbol) ?? isin).toUpperCase();
+      const isin = plainIsin(fieldOf(row, FIELD_NAMES.isin));
+      const sentSymbol = String(fieldOf(row, FIELD_NAMES.symbol) ?? isin);
+      const symbol = plainSymbol(sentSymbol);
       return {
         symbol,
         isin,
         name: String(fieldOf(row, FIELD_NAMES.name) ?? symbol),
-        exchange: String(fieldOf(row, FIELD_NAMES.exchange) ?? "NSE").toUpperCase(),
+        exchange: exchangeOf(fieldOf(row, FIELD_NAMES.exchange), sentSymbol),
         quantity,
         averagePrice,
         lastPrice,
@@ -275,13 +292,16 @@ export function splitMixedRows(rows: BrokerHoldingRow[]): { funds: BrokerHolding
   return { funds, stocks, skipped };
 }
 
-/** The broker Miradhana connects that a name means ("Zerodha", "Kite", "Groww", "Angel One", "INDmoney"), or null for any other (ICICI Direct, Upstox…). */
+/** The broker Miradhana connects that a name means ("Zerodha", "Kite", "Groww", "Angel One", "INDmoney"), or null for any other (ICICI Direct, Kotak…). */
 export function brokerNamed(name: string): BrokerId | null {
   const lower = name.toLowerCase();
   if (/zerodha|kite|(^|[^a-z])coin([^a-z]|$)/.test(lower)) return "zerodha";
   if (/groww/.test(lower)) return "groww";
   if (/angel/.test(lower)) return "angelone";
   if (/ind ?money/.test(lower)) return "indmoney";
+  if (/upstox/.test(lower)) return "upstox";
+  if (/fyers/.test(lower)) return "fyers";
+  if (/(^|[^a-z])dhan([^a-z]|$)/.test(lower)) return "dhan";
   return null;
 }
 
@@ -404,19 +424,23 @@ export interface AuthEndpoints {
   tokenEndpoint: string;
   /** null when the server doesn't offer dynamic client registration */
   registrationEndpoint: string | null;
-  /** scopes the server lists, joined for the `scope` parameter (empty: none sent) */
+  /** the read scopes the server lists, joined for the `scope` parameter (empty: none sent) */
   scopes: string[];
 }
+
+/** Scopes that allow more than reading ("insights:write", "orders"); Miradhana never asks for them. */
+const ACTION_SCOPE = /(^|[^a-z])(write|trade|trading|orders?|manage|admin|delete)([^a-z]|$)/i;
 
 /**
  * Endpoints from authorization-server metadata, each falling back to
  * `<base>/authorize`, `/token` and `/register` (the MCP spec's defaults for
- * servers without metadata) when missing or not an allowed URL.
+ * servers without metadata) when missing or not an allowed URL. Of the scopes
+ * the server lists, only those that read are kept.
  */
 export function endpointsFrom(resource: string, base: string, metadata: Record<string, unknown> | null, resourceScopes: unknown = null): AuthEndpoints {
   const pickUrl = (key: string, fallback: string) => (isAllowedEndpoint(metadata?.[key]) ? (metadata![key] as string) : fallback);
   const trimmed = base.replace(/\/$/, "");
-  const scopes = (Array.isArray(resourceScopes) ? resourceScopes : Array.isArray(metadata?.scopes_supported) ? (metadata!.scopes_supported as unknown[]) : []).filter((scope): scope is string => typeof scope === "string" && /^[\x21-\x7e]+$/.test(scope));
+  const scopes = (Array.isArray(resourceScopes) ? resourceScopes : Array.isArray(metadata?.scopes_supported) ? (metadata!.scopes_supported as unknown[]) : []).filter((scope): scope is string => typeof scope === "string" && /^[\x21-\x7e]+$/.test(scope) && !ACTION_SCOPE.test(scope));
   return {
     resource,
     authorizationEndpoint: pickUrl("authorization_endpoint", `${trimmed}/authorize`),

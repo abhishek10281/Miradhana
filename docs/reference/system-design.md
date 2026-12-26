@@ -152,7 +152,7 @@ and [0017](../decisions/0017-demo-route.md).
 | --- | --- | --- | --- |
 | Zerodha, quick connect | Sign-in on Zerodha's page (Kite MCP) | Encrypted access token | Until 6 AM India time at the latest |
 | Zerodha, own Kite app | Your API key and secret, then sign-in | API key, encrypted secret and access token | Until 6 AM India time |
-| INDmoney | Sign-in on the broker's page (its MCP server) | Encrypted access token, and refresh token when the broker gives one | As long as the broker says; renewed when it can be |
+| INDmoney, Upstox, FYERS, Dhan | Sign-in on the broker's page (its MCP server) | Encrypted access token, and refresh token when the broker gives one | As long as the broker says; renewed when it can be |
 | Groww, Angel One | Upload the broker's holdings file, read in the browser | Holdings only | Until the next upload |
 | CAS statement | Read in the browser | Fund rows only | Until the next upload |
 | Sync script | Personal Kite sync token | Hash of the token | Until it is replaced or removed |
@@ -359,7 +359,7 @@ anyone. The most important comes first. A fix starts as a row in
 | Two syncs at the same moment aren't kept apart | Two open tabs could each save the same change, counting a money move twice | A lock per person around compare-and-save |
 | Two token renewals at the same moment aren't kept apart | With a broker that replaces its refresh token each time, the slower one could mark the connection signed out | The same lock around renewal |
 | The own Kite app has no time limit on its calls | A stalled Kite could hold up the portfolio | The same 20-second limit as the MCP brokers |
-| Disconnecting INDmoney or quick connect deletes the token here only | The token stays valid at the broker until it ends | Ask the broker to cancel it, where it offers that |
+| Disconnecting a sign-in broker or quick connect deletes the token here only | The token stays valid at the broker until it ends | Ask the broker to cancel it, where it offers that |
 | A session can't be ended from the server | A stolen cookie works until it ends, the person's access is removed, or `AUTH_SECRET` changes | A session list in the database |
 | Counters for failed tries are per copy of the server | Several copies allow more tries in total | Keep the counters in the database |
 | A database on someone's own computer can't be reached from a hosted install | An invited person needs a cloud database, or has to run Miradhana themselves | A helper program on that computer, planned next |

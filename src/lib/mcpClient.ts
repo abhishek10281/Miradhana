@@ -22,8 +22,8 @@ import type { StockHolding } from "./portfolioData";
 import type { Holding } from "./types";
 
 /**
- * A small client for brokers' hosted MCP servers (Zerodha's Kite MCP, Groww's
- * MCP), used on the server only:
+ * A small client for brokers' hosted MCP servers (Zerodha's Kite MCP,
+ * INDmoney, Upstox, FYERS and Dhan), used on the server only:
  *
  * - **Sign-in** with OAuth 2.1 the way MCP servers expect it: discover the
  *   authorization server (protected-resource metadata, then
@@ -46,12 +46,16 @@ import type { Holding } from "./types";
 
 const PROTOCOL = "2025-06-18";
 
-/** An error from an MCP server or its OAuth endpoints. `needsLogin`: the token was refused, sign in again. */
+/**
+ * An error from an MCP server or its OAuth endpoints. `needsLogin`: the token
+ * was refused, sign in again. Code `address-not-approved`: the broker only
+ * registers apps at addresses it has approved, and this install's isn't one.
+ */
 export class McpError extends Error {
   constructor(
     message: string,
     public needsLogin = false,
-    public code: "no-holdings-tool" | "unreadable" | null = null,
+    public code: "no-holdings-tool" | "unreadable" | "address-not-approved" | null = null,
   ) {
     super(message);
   }
@@ -122,7 +126,9 @@ export async function discoverAuth(serverUrl: string, options: { base?: string }
 /**
  * Register Miradhana as a public OAuth client for this redirect URL (RFC 7591);
  * returns its client id. Asks for refresh tokens and the server's scopes unless
- * `options` says otherwise (Kite MCP registers as it always has).
+ * `options` says otherwise (Kite MCP registers as it always has). Throws
+ * `McpError` with code `address-not-approved` when the server refuses the
+ * redirect URL itself, as INDmoney does for web addresses it hasn't approved.
  */
 export async function registerClient(endpoints: AuthEndpoints, redirectUri: string, options: { grantTypes?: string[]; scope?: string | null } = {}): Promise<string> {
   if (!endpoints.registrationEndpoint) throw new McpError("This server doesn't let apps register themselves");
@@ -142,6 +148,7 @@ export async function registerClient(endpoints: AuthEndpoints, redirectUri: stri
     signal: AbortSignal.timeout(10000),
   });
   const registration = (await response.json().catch(() => ({}))) as { client_id?: string; error_description?: string; error?: string };
+  if (!response.ok && registration.error === "invalid_redirect_uri") throw new McpError(registration.error_description ?? "The redirect URL isn't approved", false, "address-not-approved");
   if (!response.ok || !registration.client_id) throw new McpError(registration.error_description ?? registration.error ?? `client registration failed (${response.status})`);
   return registration.client_id;
 }
@@ -350,8 +357,12 @@ function rowsToHoldings(rows: BrokerHoldingRow[], kind: "mixed" | "stocks" | "fu
 export async function fetchMcpHoldings(serverUrl: string, token: string, label: string, linkedAccountsOf: BrokerId | null = null): Promise<McpHoldings> {
   const session = await McpSession.open(serverUrl, token, label);
   try {
-    const picked = pickHoldingsTools(await session.listTools());
-    if (!picked.stocks && !picked.funds && !picked.mixed) throw new McpError(`${label}'s MCP server has no holdings tool Miradhana can read yet`, false, "no-holdings-tool");
+    const tools = await session.listTools();
+    const picked = pickHoldingsTools(tools);
+    if (!picked.stocks && !picked.funds && !picked.mixed) {
+      const near = tools.map((tool) => tool.name).filter((name) => /holding|portfolio/i.test(name)).slice(0, 4);
+      throw new McpError(`${label}'s MCP server has no holdings tool Miradhana can read yet${near.length ? ` (it offers ${near.join(", ")})` : ""}`, false, "no-holdings-tool");
+    }
     const result: Omit<McpHoldings, "account"> = { funds: [], stocks: [], linked: [], unsure: { funds: [], stocks: [] }, unpriced: 0, skipped: 0 };
     const tally = (mapped: ReturnType<typeof rowsToHoldings>) => {
       result.unpriced += mapped.unpriced;

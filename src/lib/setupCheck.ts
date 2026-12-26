@@ -108,7 +108,7 @@ export function environmentChecks(env: Environment): SetupCheck[] {
   }
 
   // A warning only when the owner listed a sign-in broker; the defaults switch them on too, but an empty environment stays all "info".
-  const signInOn = present(env, "MIRADHANA_DATA_SOURCES") && sources.some((source) => source === "kite" || source === "kite-mcp" || source === "indmoney-mcp");
+  const signInOn = present(env, "MIRADHANA_DATA_SOURCES") && sources.some((source) => source === "kite" || source.endsWith("-mcp"));
   const encryptionKey = env.MIRADHANA_ENCRYPTION_KEY?.trim();
   checks.push(
     !encryptionKey

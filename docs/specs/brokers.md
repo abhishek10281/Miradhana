@@ -38,6 +38,19 @@ it sits at, without ever being able to trade.
 
 ## INDmoney (23 Dec 2026)
 
+- **Tried 26 Dec 2026: INDmoney refuses the hosted address.** It registers an
+  app only when the return address is one it has approved. For
+  `https://miradhana.vercel.app` it answers `400 invalid_redirect_uri`
+  ("Unapproved redirect URI"); for `http://localhost:3000` it registers
+  Miradhana and opens its sign-in page. So Connect can work on a copy that runs
+  on your own computer, and on a hosted copy only once INDmoney approves its
+  address. Connect asks every time, so it starts working by itself then.
+  Until then it returns with `not-approved` and points to the CAS statement and
+  the CSV import.
+- **Read access only.** INDmoney lists the scopes `portfolio:read`,
+  `market:read` and `insights:write`. Miradhana leaves out every scope that
+  does more than read, at every broker.
+
 - The owner asked for INDmoney. It runs an official, read-only MCP server
   (`https://mcp.indmoney.com/mcp`, `INDMONEY_MCP_URL` to change it) with
   OAuth 2.1 and PKCE, so it has its own sign-in routes on the shared
@@ -152,8 +165,35 @@ Migration `0010_brokers.sql`:
 - `scripts/agents/features/portfolio_error.py`: pages say the portfolio couldn't
   be loaded, never that it is empty, and Try again brings it back.
 
+## Upstox, FYERS and Dhan (26 Dec 2026)
+
+The owner asked for every broker whose MCP server has an authorise screen. Each
+was tried from Miradhana's own client with the live site's address:
+
+| Broker | Server | Registers Miradhana | Then | Tools used |
+| --- | --- | --- | --- | --- |
+| Upstox | `mcp.upstox.com/mcp` | yes | its login page | `get-holdings`, `get-mf-holdings`, `get-profile` |
+| FYERS | `mcp.fyers.in/mcp` | yes | its login page | `get_holdings`, `get_mutual_fund_holdings` |
+| Dhan | `mcp.dhan.co/mcp` | yes | its login page | `get_holdings` (assumed: Dhan's tool list wasn't found) |
+| INDmoney | `mcp.indmoney.com/mcp` | refused | nothing until it approves the address | see above |
+| Kotak Neo | `neo.kotaksecurities.com/mcp-server/mcp` | has no registration | a QR login through the chat, so it isn't offered | none |
+
+- They use the same routes and client as INDmoney. Tool names with hyphens count
+  as their underscore spelling in the read-only list, and an order tool stays
+  refused either way.
+- Field names follow the brokers' published APIs: Upstox's `instrument_key`
+  carries the ISIN, FYERS writes `NSE:INFY-EQ` and `costPrice`, Dhan `totalQty`,
+  `avgCostPrice` and `lastTradedPrice`.
+- If a server has no holdings tool Miradhana knows, the connection names the ones
+  that come close, so the first real sign-in shows what to add.
+- Their logos are the icons upstox.com, fyers.in and dhan.co serve, inlined
+  like the other brokers' (26 Dec 2026).
+
 ## Open questions
 
 - Nobody has uploaded a real Groww file yet.
-- Zerodha and INDmoney haven't connected a real account yet.
+- INDmoney has to approve `https://miradhana.vercel.app/api/brokers/indmoney/callback`
+  before anyone can connect it on the live site.
+- No sign-in broker has connected a real account yet. On 26 Dec 2026
+  Zerodha registered the live address and opened its consent page.
 - Angel One live connection (SmartAPI with the person's own key) is planned.
