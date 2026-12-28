@@ -630,6 +630,7 @@ from Insights, over 20 years.
 ### ✅ Settings → Brokers: one list, a Connect for every broker
 
 - One row per broker. Connect signs you in, opens the upload, or says what the install is missing.
+- The broker's sign-in opens in a pop-up that closes when you're done (since 28 Dec 2026); on a phone it uses the same tab.
 - Design record: [specs/brokers-settings.md](../specs/brokers-settings.md).
 
 ### ✅ CAS statement import: funds bought anywhere else

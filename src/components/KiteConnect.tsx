@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { BrokerSignInLink } from "@/components/brokers/BrokerSignInLink";
 import { useToast } from "@/components/Toast";
 import { kiteConnected, useMe } from "@/lib/me";
 import { usePortfolioStore } from "@/lib/portfolio";
@@ -142,9 +143,9 @@ export function KiteConnect() {
               </dl>
             )}
             <div className="row-actions">
-              <a className={`btn ${kite.hasKeys ? "" : "primary"}`} href={quickHref}>
+              <BrokerSignInLink className={`btn ${kite.hasKeys ? "" : "primary"}`} href={quickHref}>
                 {kiteMcp.connected ? "Sign in again" : kiteMcp.used ? "Log in with Kite" : "Connect with Kite"}
-              </a>
+              </BrokerSignInLink>
               {connected && (
                 <button className="btn" type="button" disabled={refreshing} onClick={refetch}>
                   {refreshing ? "Refetching…" : "Refetch from Kite"}
@@ -238,9 +239,9 @@ export function KiteConnect() {
                   </div>
                 </dl>
                 <div className="row-actions">
-                  <a className="btn primary" href={appHref}>
+                  <BrokerSignInLink className="btn primary" href={appHref}>
                     {kite.connected ? "Log in with Kite again" : "Log in with Kite"}
-                  </a>
+                  </BrokerSignInLink>
                   {kite.connected && (
                     <button className="btn" type="button" disabled={busy} onClick={() => post("/api/kite/logout")}>
                       End today&apos;s session

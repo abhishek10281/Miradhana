@@ -49,6 +49,8 @@ if [ ${#failures[@]} -eq 0 ]; then
   wait "$app_pid" 2>/dev/null
   # The same build with Google sign-in switched on, on the port just freed (the check starts its own servers).
   step sign-in python3 scripts/agents/sign_in_check.py "$app_port" "$log_folder/sign-in"
+  # A broker's sign-in in its pop-up and in the same tab, against a stand-in broker.
+  step broker-sign-in python3 scripts/agents/broker_sign_in_check.py "$app_port" "$log_folder/broker-sign-in"
   # Invited people and their own databases, on the same real server (a SQLite file can't be one).
   case "${CHECK_DATABASE_URL:-}" in "" | sqlite:*) ;; *) step people python3 scripts/agents/people_check.py "$app_port" "$log_folder/people" ;; esac
 fi

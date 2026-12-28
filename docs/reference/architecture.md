@@ -747,6 +747,13 @@ its connections under it. **Connect** always does something: it signs in, opens
 the upload, or says which data source or key this install is missing. Your own
 Kite app, the Kite sync token and manual holdings follow. Every sign-in returns there.
 
+A broker's sign-in opens in a pop-up (`BrokerSignInLink`, `src/lib/popup.ts`):
+the same `login` route with `next=/settings/brokers/done`, a page outside the
+app that reports the outcome over a `BroadcastChannel` and closes. The page
+behind it then reloads with the same `?broker=` or `?kite=` as before. On a
+phone, or with pop-ups blocked, it is an ordinary link in the same tab. A
+pop-up changes nothing about which addresses a broker accepts.
+
 Groww's sign-in accepts just the apps it already knows, so Groww uploads a file
 too. `BrokerUpload` opens Excel or CSV in the browser (`readSpreadsheetRows`) and
 sends only the holdings table (`holdingsTable`), without the name and client code
@@ -1046,6 +1053,7 @@ Details and branch names: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 | `src/lib/stockInsights.ts` | stock concentration warnings and movers |
 | `scripts/test-*.ts` | unit tests (`npm test`, run in CI) |
 | `scripts/dev/fake-supabase.ts` | the built-in database with demo data behind a Supabase-compatible API (`npm run db:fake`) |
+| `scripts/agents/broker_sign_in_check.py` | connects Upstox and Zerodha against a stand-in broker: in the pop-up, with it blocked, and on a phone |
 | `scripts/agents/smoke.py`, `sign_in_check.py`, `verify.sh` | demo-mode smoke test of every page; the same build with Google sign-in on (Google's addresses are answered by `google-addresses.mjs`, so it needs no internet); the full local gate |
 | `src/components/KiteConnect.tsx` | the Kite widget on Settings → Brokers, and how a sign-in went (shown by `DataStatus.tsx`, the one line per page about where the numbers come from) |
 | `src/components/StateSync.tsx`, `PortfolioLoader.tsx` | browser ↔ server sync |

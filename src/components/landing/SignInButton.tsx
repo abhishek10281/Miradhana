@@ -2,9 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { googleAddress, signInHere } from "@/app/signin/actions";
+import { openPopup } from "@/lib/popup";
 import { SIGN_IN_CHANNEL, landingAddress, type SignInResult } from "@/lib/signIn";
-
-const POPUP = { width: 500, height: 660 };
 
 function GoogleG() {
   return (
@@ -15,14 +14,6 @@ function GoogleG() {
       <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z" />
     </svg>
   );
-}
-
-/** An empty window in the middle of this one, or null on a phone or when the browser blocks it. It has to open within the click, before Google's address is known. */
-function openPopup(): Window | null {
-  if (window.matchMedia("(max-width: 700px), (pointer: coarse)").matches) return null;
-  const left = Math.round(window.screenX + (window.outerWidth - POPUP.width) / 2);
-  const top = Math.round(window.screenY + (window.outerHeight - POPUP.height) / 2);
-  return window.open("", SIGN_IN_CHANNEL, `popup,width=${POPUP.width},height=${POPUP.height},left=${left},top=${top}`);
 }
 
 /**
@@ -52,7 +43,7 @@ export function SignInButton({ next, label = "Sign in with Google", className }:
     <form
       action={signInHere}
       onSubmit={(event) => {
-        const popup = openPopup();
+        const popup = openPopup(SIGN_IN_CHANNEL);
         if (!popup) return;
         event.preventDefault();
         popup.focus();

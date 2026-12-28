@@ -23,8 +23,10 @@ owner asked for one settings page for every broker connector.
    Each row says what it reads and how it connects.
 3. Every row has one action, **Connect** (**Import** for the CAS), until it
    has a real connection. Connect does what the install allows:
-   - Zerodha, INDmoney, Upstox, FYERS and Dhan: open the broker's own sign-in page and come
-     back here (Kite quick connect, INDmoney MCP). With only your
+   - Zerodha, INDmoney, Upstox, FYERS and Dhan: open the broker's own sign-in page in a
+     pop-up, which closes at the end while this page reloads with the outcome
+     (Kite quick connect, INDmoney MCP). On a phone, or when the browser blocks
+     the pop-up, the same tab goes there and comes back. With only your
      own Kite app on, it opens
      the Kite keys form instead.
    - Groww, Angel One and the CAS: open the upload under the row.
@@ -118,6 +120,9 @@ status. A switched-off broker's note names the environment setting, never a valu
   under its broker with no buttons when made up, that the General tab no
   longer carries brokers, and that Overview's "Manage brokers" link lands on
   the page. `cas.py` imports its statement from the CAS row.
+- `scripts/test-broker-sign-in.ts` and `scripts/agents/broker_sign_in_check.py`:
+  the pop-up's addresses, and a whole sign-in against a stand-in broker that
+  cuts its link to the opening window; agreed, refused, blocked and on a phone.
 - Smoke: `/settings/brokers` is in the page list.
 
 ## Open questions
