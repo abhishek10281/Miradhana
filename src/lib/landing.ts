@@ -5,6 +5,7 @@
  * app would work out differently. Pure; tested in scripts/test-landing.ts.
  */
 import { demoOnly } from "./brokers";
+import { BROKER_SIGN_IN_DONE_PATH } from "./brokerSignIn";
 import type { AccessMode } from "./config";
 import type { DataSourceKey } from "./dataSources";
 import { simulateGoal, type GoalInputs } from "./goalSimulator";
@@ -13,8 +14,8 @@ import { SIGN_IN_DONE_PATH } from "./signIn";
 /** Address of the landing page. */
 export const LANDING_PATH = "/";
 
-/** Screens without the menu, the ask box or anyone's data: the landing page and the page that ends sign-in. */
-export const isOutsideApp = (pathname: string | null) => pathname === LANDING_PATH || pathname === SIGN_IN_DONE_PATH;
+/** Screens without the menu, the ask box or anyone's data: the landing page and the pages that end a sign-in. */
+export const isOutsideApp = (pathname: string | null) => pathname === LANDING_PATH || pathname === SIGN_IN_DONE_PATH || pathname === BROKER_SIGN_IN_DONE_PATH;
 
 /** What the landing page's buttons can open, which depends on how the install is set up. */
 export interface LandingDoors {

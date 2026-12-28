@@ -6,6 +6,7 @@ import { usePortfolio, usePortfolioStore } from "@/lib/portfolio";
 import { useToast } from "@/components/Toast";
 import { AppLink } from "@/components/AppLink";
 import { Suspense } from "react";
+import { BrokerSignInLink } from "@/components/brokers/BrokerSignInLink";
 import { KiteSignInResult } from "@/components/KiteConnect";
 import { kiteLoginHref, useMe } from "@/lib/me";
 import { brokerNames } from "@/lib/brokers";
@@ -53,7 +54,7 @@ export function DataStatus() {
       <>
         Kite session ended (they reset daily at 6 AM).{" "}
         {portfolio.asOf && <>Showing {fmtDate(portfolio.asOf, false)}. </>}
-        <a href={kiteLoginHref(me, here)}>Log in with Kite</a>
+        <BrokerSignInLink href={kiteLoginHref(me, here)}>Log in with Kite</BrokerSignInLink>
       </>
     );
     tone = "warn";
@@ -64,7 +65,7 @@ export function DataStatus() {
     text = (
       <>
         {portfolio.asOf ? `Saved snapshot from ${fmtDate(portfolio.asOf, false)}. ` : ""}
-        {canSignIn ? <a href={kiteLoginHref(me, here)}>Connect Kite</a> : <AppLink href="/settings/brokers">Connect a broker</AppLink>} for live numbers.
+        {canSignIn ? <BrokerSignInLink href={kiteLoginHref(me, here)}>Connect Kite</BrokerSignInLink> : <AppLink href="/settings/brokers">Connect a broker</AppLink>} for live numbers.
       </>
     );
   } else {

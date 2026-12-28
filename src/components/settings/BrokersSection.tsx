@@ -18,6 +18,7 @@ import { inr } from "@/lib/format";
 import { useMe } from "@/lib/me";
 import { usePortfolioStore } from "@/lib/portfolio";
 import { BrokerLogo } from "@/components/brokers/BrokerLogo";
+import { BrokerSignInLink } from "@/components/brokers/BrokerSignInLink";
 import { useToast } from "@/components/Toast";
 import { BrokerUpload } from "./BrokerUpload";
 import { CasUpload } from "./CasUpload";
@@ -126,7 +127,7 @@ function readsLine(row: BrokerRow) {
 /**
  * Settings → Brokers in one list, distilled: a row per broker (Zerodha, Groww,
  * Angel One, then the CAS statement), each with one Connect. Connect opens the
- * broker's own sign-in, the Kite keys form or an upload; where it can't work
+ * broker's own sign-in in a pop-up, the Kite keys form or an upload; where it can't work
  * on this install it opens a note saying exactly why and what switches it on.
  * A broker's connections sit under its row with their status, holdings, last
  * sync and their own Sync, Upload again and Disconnect. Every connection is
@@ -345,9 +346,9 @@ export function BrokersSection() {
     switch (row.connect.kind) {
       case "sign-in":
         return (
-          <a className="btn sm primary" href={row.connect.href} aria-label={name}>
+          <BrokerSignInLink className="btn sm primary" href={row.connect.href} aria-label={name}>
             {text}
-          </a>
+          </BrokerSignInLink>
         );
       case "keys":
         return (
@@ -427,11 +428,16 @@ export function BrokersSection() {
         </div>
         {!fake && (
           <div className="row-actions">
-            {again && (
-              <a className="btn sm primary" href={again}>
-                Sign in again
-              </a>
-            )}
+            {again &&
+              (again === "#kite" ? (
+                <a className="btn sm primary" href={again}>
+                  Sign in again
+                </a>
+              ) : (
+                <BrokerSignInLink className="btn sm primary" href={again}>
+                  Sign in again
+                </BrokerSignInLink>
+              ))}
             {canSync && (
               <button
                 type="button"

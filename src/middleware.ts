@@ -10,7 +10,7 @@ import { demoOnly } from "@/lib/brokers";
 import { dataSourceForPath } from "@/lib/dataSources";
 import { SIGN_IN_DONE_PATH, landingAddress, opensPage, safeReturnPath, withoutSessionRenewal } from "@/lib/signIn";
 
-/** Routes with no session: the landing page, the end of sign-in, and the token routes that check their own Kite sync token. */
+/** Routes with no session: the landing page, the ends of a sign-in, and the token routes that check their own Kite sync token. */
 const isPublicPath = (pathname: string) => isOutsideApp(pathname) || pathname.startsWith("/api/auth") || pathname === "/api/portfolio/ingest" || pathname === "/api/finance/coin-ingest";
 
 /** Sends the browser to another of Miradhana's addresses. */

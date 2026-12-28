@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { HOME_PATH } from "@/lib/appPath";
 import { useFunds, useSettings } from "@/lib/store";
 import { usePortfolio } from "@/lib/portfolio";
+import { BrokerSignInLink } from "@/components/brokers/BrokerSignInLink";
 import { kiteConnected, kiteLoginHref, useMe } from "@/lib/me";
 import { useFundOrders } from "@/lib/useFundOrders";
 import { useOverviewData } from "@/lib/useOverviewData";
@@ -60,11 +61,16 @@ export function MorningCard() {
         <p className={`morning-action${action.id === "all-clear" ? " clear" : ""}`} role="status">
           <span className="morning-action-label">Next</span>
           <span>{action.text}</span>
-          {action.href && (
-            <AppLink href={action.href} className="btn sm primary">
-              {action.id === "kite-login" ? "Log in" : "Go"}
-            </AppLink>
-          )}
+          {action.href &&
+            (action.id === "kite-login" ? (
+              <BrokerSignInLink href={action.href} className="btn sm primary">
+                Log in
+              </BrokerSignInLink>
+            ) : (
+              <AppLink href={action.href} className="btn sm primary">
+                Go
+              </AppLink>
+            ))}
         </p>
       )}
       <div className="figs morning-figs">
